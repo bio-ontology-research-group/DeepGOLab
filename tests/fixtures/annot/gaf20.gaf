@@ -1,0 +1,10 @@
+!gaf-version: 2.0
+!date-generated: 2015-01-02
+!go-version: http://purl.obolibrary.org/obo/go/releases/2015-01-01/go.owl
+UniProtKB	P11111	AAA		GO:0005515	PMID:1	IPI	UniProtKB:P22222	F	Alpha	A	protein	taxon:9606	20150101	UniProt		
+UniProtKB	P11111	AAA		GO:0005515	PMID:1	IPI	UniProtKB:P22222	F	Alpha	A	protein	taxon:9606	20150101	UniProt		
+UniProtKB	P11111	AAA	NOT	GO:0006915	PMID:2	IMP		P	Alpha	A	protein	taxon:9606	20160202	UniProt		
+UniProtKB	P11111	AAA		GO:0045309	PMID:3	IDA		F	Alpha	A	protein	taxon:9606	20170303	UniProt		
+UniProtKB	P22222	BBB	contributes_to	GO:0004672	PMID:4	IEA		F	Beta	B	protein	taxon:10090	20180404	InterPro		
+UniProtKB	P22222	BBB		GO:0006917	PMID:5	IDA		P	Beta	B	protein	taxon:10090	20190505	UniProt		
+RGD	R00001	CCC		GO:0005737	RGD:9	IDA		C	Gamma	G	protein	taxon:10116	20200606	RGD		
