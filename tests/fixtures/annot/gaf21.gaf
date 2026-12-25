@@ -1,0 +1,5 @@
+!gaf-version: 2.1
+!Generated: 2021-12-01
+UniProtKB	P11111	AAA		GO:0042802	PMID:6	EXP		F	Alpha	A	protein	taxon:9606	20210101	UniProt		
+UniProtKB	P33333	DDD	NOT|colocalizes_with	GO:0005737	PMID:7	IDA		C	Delta	D	protein	taxon:9606	20211111	UniProt		
+UniProtKB	P33333	DDD		GO:0008152	PMID:8	TAS		P	Delta	D	protein	taxon:9606	notadate	UniProt		

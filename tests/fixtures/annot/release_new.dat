@@ -1,0 +1,37 @@
+ID   AAA_TEST              Reviewed;           3 AA.
+AC   P1;
+DT   01-JAN-2000, integrated into UniProtKB/Swiss-Prot.
+DT   01-JAN-2000, sequence version 1.
+DT   01-JAN-2020, entry version 7.
+OX   NCBI_TaxID=9606;
+DR   GO; GO:0005515; F:some name; IPI:IntAct.
+SQ   SEQUENCE   3 AA;  100 MW;  0000000000000000 CRC64;
+     MKV
+//
+ID   BBB_TEST              Reviewed;           3 AA.
+AC   P2;
+DT   01-FEB-2000, integrated into UniProtKB/Swiss-Prot.
+DT   01-JUN-2018, sequence version 1.
+DT   01-JAN-2020, entry version 7.
+OX   NCBI_TaxID=9606;
+SQ   SEQUENCE   3 AA;  100 MW;  0000000000000000 CRC64;
+     AAW
+//
+ID   EEE_TEST              Reviewed;           3 AA.
+AC   P5; P3;
+DT   01-MAY-2000, integrated into UniProtKB/Swiss-Prot.
+DT   01-MAY-2000, sequence version 1.
+DT   01-JAN-2020, entry version 7.
+OX   NCBI_TaxID=10090;
+SQ   SEQUENCE   3 AA;  100 MW;  0000000000000000 CRC64;
+     CCC
+//
+ID   FFF_TEST              Reviewed;           3 AA.
+AC   P6;
+DT   01-JUN-2019, integrated into UniProtKB/Swiss-Prot.
+DT   01-JUN-2019, sequence version 1.
+DT   01-JAN-2020, entry version 7.
+OX   NCBI_TaxID=7227;
+SQ   SEQUENCE   3 AA;  100 MW;  0000000000000000 CRC64;
+     FFF
+//
