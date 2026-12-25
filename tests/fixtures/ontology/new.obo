@@ -1,0 +1,113 @@
+format-version: 1.2
+data-version: releases/2021-01-01
+ontology: go
+
+[Term]
+id: GO:0000001
+name: mf root
+namespace: molecular_function
+
+[Term]
+id: GO:0000002
+name: binding
+namespace: molecular_function
+alt_id: GO:0000099
+alt_id: GO:0000003
+is_a: GO:0000001 ! parent
+
+[Term]
+id: GO:0000004
+name: catalytic activity
+namespace: molecular_function
+is_a: GO:0000001 ! parent
+
+[Term]
+id: GO:0000005
+name: obsolete kinase activity
+namespace: molecular_function
+alt_id: GO:0000098
+is_obsolete: true
+replaced_by: GO:0000006
+
+[Term]
+id: GO:0000006
+name: protein kinase activity
+namespace: molecular_function
+is_a: GO:0000004 ! parent
+
+[Term]
+id: GO:0000010
+name: bp root
+namespace: biological_process
+
+[Term]
+id: GO:0000011
+name: process A
+namespace: biological_process
+is_a: GO:0000010 ! parent
+
+[Term]
+id: GO:0000012
+name: obsolete signaling
+namespace: biological_process
+is_obsolete: true
+replaced_by: GO:0000016
+replaced_by: GO:0000017
+
+[Term]
+id: GO:0000013
+name: obsolete regulation of A
+namespace: biological_process
+is_obsolete: true
+consider: GO:0000011
+
+[Term]
+id: GO:0000014
+name: obsolete step of A
+namespace: biological_process
+is_obsolete: true
+
+[Term]
+id: GO:0000016
+name: signaling in
+namespace: biological_process
+is_a: GO:0000010 ! parent
+
+[Term]
+id: GO:0000017
+name: signaling out
+namespace: biological_process
+is_a: GO:0000010 ! parent
+
+[Term]
+id: GO:0000020
+name: cc root
+namespace: cellular_component
+
+[Term]
+id: GO:0000021
+name: membrane
+namespace: cellular_component
+is_a: GO:0000020 ! parent
+
+[Term]
+id: GO:0000022
+name: membrane complex
+namespace: cellular_component
+is_a: GO:0000020 ! parent
+relationship: part_of GO:0000021 ! whole
+
+[Term]
+id: GO:0000030
+name: obsolete old thing
+namespace: molecular_function
+is_obsolete: true
+replaced_by: GO:0000003
+
+[Typedef]
+id: part_of
+name: part of
+
+[Typedef]
+id: regulates
+name: regulates
