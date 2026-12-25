@@ -1,0 +1,43 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "protfunc"
+version = "0.1.0"
+description = "Composable protein function prediction: ontology, snapshots, splits, encoders, predictors, combiners, metrics, recipes"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "pyarrow>=15",
+  "polars>=1.0",
+  "pydantic>=2.6",
+  "pyyaml>=6",
+  "click>=8.1",
+  "tqdm",
+]
+
+[project.optional-dependencies]
+nn = ["torch>=2.3", "transformers>=4.44", "safetensors"]
+ml = ["scikit-learn>=1.4", "lightgbm>=4"]
+knn = ["faiss-cpu"]
+owl = ["mowl-borg"]
+dev = ["pytest>=8", "pytest-xdist", "ruff", "maturin>=1.7,<2", "cafaeval", "pandas"]
+
+[project.scripts]
+protfunc = "protfunc.cli:main"
+
+[tool.maturin]
+manifest-path = "crates/pf-py/Cargo.toml"
+python-source = "python"
+module-name = "protfunc._core"
+features = ["pyo3/extension-module"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs downloaded data or long runtime", "gpu: needs a GPU", "tools: needs external binaries (diamond, mmseqs)"]
+
+[tool.ruff]
+line-length = 110

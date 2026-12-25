@@ -1,0 +1,17 @@
+[package]
+name = "pf-py"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+numpy = "0.30.0"
+pf-annot = { version = "0.1.0", path = "../pf-annot" }
+pf-metrics = { version = "0.1.0", path = "../pf-metrics" }
+pf-ontology = { version = "0.1.0", path = "../pf-ontology" }
+pf-split = { version = "0.1.0", path = "../pf-split" }
+pf-transfer = { version = "0.1.0", path = "../pf-transfer" }
+pyo3 = { version = "0.30.1", features = ["extension-module", "abi3-py311"] }
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
