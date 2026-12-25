@@ -24,6 +24,7 @@ nn = ["torch>=2.3", "transformers>=4.44", "safetensors", "sentencepiece"]
 ml = ["scikit-learn>=1.4", "lightgbm>=4"]
 knn = ["faiss-cpu"]
 owl = ["mowl-borg"]
+data = ["pandas>=1.5"]
 dev = ["pytest>=8", "pytest-xdist", "ruff", "maturin>=1.7,<2", "cafaeval", "pandas"]
 
 [project.scripts]
