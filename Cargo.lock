@@ -206,6 +206,9 @@ dependencies = [
 [[package]]
 name = "pf-transfer"
 version = "0.1.0"
+dependencies = [
+ "rayon",
+]
 
 [[package]]
 name = "portable-atomic"
