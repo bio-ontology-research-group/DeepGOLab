@@ -238,6 +238,9 @@ dependencies = [
 [[package]]
 name = "pf-metrics"
 version = "0.1.0"
+dependencies = [
+ "rayon",
+]
 
 [[package]]
 name = "pf-ontology"

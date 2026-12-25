@@ -1,0 +1,37 @@
+format-version: 1.2
+data-version: releases/2020-01-01
+ontology: go
+
+[Term]
+id: GO:0000001
+name: mf root
+namespace: molecular_function
+
+[Term]
+id: GO:0000002
+name: mf a
+namespace: molecular_function
+is_a: GO:0000001 ! mf root
+
+[Term]
+id: GO:0000003
+name: mf b
+namespace: molecular_function
+is_a: GO:0000001 ! mf root
+
+[Term]
+id: GO:0000004
+name: mf a1
+namespace: molecular_function
+is_a: GO:0000002 ! mf a
+
+[Term]
+id: GO:0000005
+name: bp root
+namespace: biological_process
+
+[Term]
+id: GO:0000006
+name: bp a
+namespace: biological_process
+is_a: GO:0000005 ! bp root

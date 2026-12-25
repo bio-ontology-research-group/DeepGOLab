@@ -1,0 +1,2906 @@
+format-version: 1.2
+data-version: releases/2021-02-03
+ontology: synth
+
+[Term]
+id: GO:1000000
+name: molecular_function root
+namespace: molecular_function
+
+[Term]
+id: GO:1000001
+name: molecular_function term 1
+namespace: molecular_function
+is_a: GO:1000000 ! parent
+
+[Term]
+id: GO:1000002
+name: molecular_function term 2
+namespace: molecular_function
+is_a: GO:1000000 ! parent
+
+[Term]
+id: GO:1000003
+name: molecular_function term 3
+namespace: molecular_function
+is_a: GO:1000002 ! parent
+
+[Term]
+id: GO:1000004
+name: molecular_function term 4
+namespace: molecular_function
+is_a: GO:1000002 ! parent
+
+[Term]
+id: GO:1000005
+name: molecular_function term 5
+namespace: molecular_function
+is_a: GO:1000003 ! parent
+relationship: part_of GO:1000004 ! parent
+
+[Term]
+id: GO:1000006
+name: molecular_function term 6
+namespace: molecular_function
+is_a: GO:1000000 ! parent
+relationship: part_of GO:1000001 ! parent
+
+[Term]
+id: GO:1000007
+name: molecular_function term 7
+namespace: molecular_function
+is_a: GO:1000006 ! parent
+
+[Term]
+id: GO:1000008
+name: molecular_function term 8
+namespace: molecular_function
+is_a: GO:1000003 ! parent
+relationship: part_of GO:1000004 ! parent
+
+[Term]
+id: GO:1000009
+name: molecular_function term 9
+namespace: molecular_function
+is_a: GO:1000006 ! parent
+
+[Term]
+id: GO:1000010
+name: molecular_function term 10
+namespace: molecular_function
+is_a: GO:1000005 ! parent
+relationship: part_of GO:1000007 ! parent
+
+[Term]
+id: GO:1000011
+name: molecular_function term 11
+namespace: molecular_function
+is_a: GO:1000000 ! parent
+
+[Term]
+id: GO:1000012
+name: molecular_function term 12
+namespace: molecular_function
+is_a: GO:1000007 ! parent
+
+[Term]
+id: GO:1000013
+name: molecular_function term 13
+namespace: molecular_function
+is_a: GO:1000009 ! parent
+
+[Term]
+id: GO:1000014
+name: molecular_function term 14
+namespace: molecular_function
+is_a: GO:1000004 ! parent
+relationship: part_of GO:1000011 ! parent
+
+[Term]
+id: GO:1000015
+name: molecular_function term 15
+namespace: molecular_function
+is_a: GO:1000014 ! parent
+relationship: part_of GO:1000007 ! parent
+
+[Term]
+id: GO:1000016
+name: molecular_function term 16
+namespace: molecular_function
+is_a: GO:1000009 ! parent
+
+[Term]
+id: GO:1000017
+name: molecular_function term 17
+namespace: molecular_function
+is_a: GO:1000000 ! parent
+
+[Term]
+id: GO:1000018
+name: molecular_function term 18
+namespace: molecular_function
+is_a: GO:1000001 ! parent
+
+[Term]
+id: GO:1000019
+name: molecular_function term 19
+namespace: molecular_function
+is_a: GO:1000018 ! parent
+relationship: part_of GO:1000009 ! parent
+
+[Term]
+id: GO:1000020
+name: molecular_function term 20
+namespace: molecular_function
+is_a: GO:1000016 ! parent
+relationship: part_of GO:1000003 ! parent
+
+[Term]
+id: GO:1000021
+name: molecular_function term 21
+namespace: molecular_function
+is_a: GO:1000009 ! parent
+
+[Term]
+id: GO:1000022
+name: molecular_function term 22
+namespace: molecular_function
+is_a: GO:1000015 ! parent
+
+[Term]
+id: GO:1000023
+name: molecular_function term 23
+namespace: molecular_function
+is_a: GO:1000008 ! parent
+
+[Term]
+id: GO:1000024
+name: molecular_function term 24
+namespace: molecular_function
+is_a: GO:1000002 ! parent
+
+[Term]
+id: GO:1000025
+name: molecular_function term 25
+namespace: molecular_function
+is_a: GO:1000022 ! parent
+relationship: part_of GO:1000018 ! parent
+
+[Term]
+id: GO:1000026
+name: molecular_function term 26
+namespace: molecular_function
+is_a: GO:1000001 ! parent
+
+[Term]
+id: GO:1000027
+name: molecular_function term 27
+namespace: molecular_function
+is_a: GO:1000017 ! parent
+
+[Term]
+id: GO:1000028
+name: molecular_function term 28
+namespace: molecular_function
+is_a: GO:1000023 ! parent
+
+[Term]
+id: GO:1000029
+name: molecular_function term 29
+namespace: molecular_function
+is_a: GO:1000021 ! parent
+relationship: part_of GO:1000027 ! parent
+
+[Term]
+id: GO:1000030
+name: molecular_function term 30
+namespace: molecular_function
+is_a: GO:1000006 ! parent
+relationship: part_of GO:1000013 ! parent
+
+[Term]
+id: GO:1000031
+name: molecular_function term 31
+namespace: molecular_function
+is_a: GO:1000006 ! parent
+
+[Term]
+id: GO:1000032
+name: molecular_function term 32
+namespace: molecular_function
+is_a: GO:1000011 ! parent
+relationship: part_of GO:1000001 ! parent
+
+[Term]
+id: GO:1000033
+name: molecular_function term 33
+namespace: molecular_function
+is_a: GO:1000007 ! parent
+
+[Term]
+id: GO:1000034
+name: molecular_function term 34
+namespace: molecular_function
+is_a: GO:1000010 ! parent
+relationship: part_of GO:1000033 ! parent
+
+[Term]
+id: GO:1000035
+name: molecular_function term 35
+namespace: molecular_function
+is_a: GO:1000019 ! parent
+relationship: part_of GO:1000031 ! parent
+
+[Term]
+id: GO:1000036
+name: molecular_function term 36
+namespace: molecular_function
+is_a: GO:1000025 ! parent
+relationship: part_of GO:1000010 ! parent
+
+[Term]
+id: GO:1000037
+name: molecular_function term 37
+namespace: molecular_function
+is_a: GO:1000005 ! parent
+
+[Term]
+id: GO:1000038
+name: molecular_function term 38
+namespace: molecular_function
+is_a: GO:1000008 ! parent
+relationship: part_of GO:1000019 ! parent
+
+[Term]
+id: GO:1000039
+name: molecular_function term 39
+namespace: molecular_function
+is_a: GO:1000004 ! parent
+relationship: part_of GO:1000035 ! parent
+
+[Term]
+id: GO:1000040
+name: molecular_function term 40
+namespace: molecular_function
+is_a: GO:1000029 ! parent
+
+[Term]
+id: GO:1000041
+name: molecular_function term 41
+namespace: molecular_function
+is_a: GO:1000036 ! parent
+
+[Term]
+id: GO:1000042
+name: molecular_function term 42
+namespace: molecular_function
+is_a: GO:1000021 ! parent
+
+[Term]
+id: GO:1000043
+name: molecular_function term 43
+namespace: molecular_function
+is_a: GO:1000020 ! parent
+
+[Term]
+id: GO:1000044
+name: molecular_function term 44
+namespace: molecular_function
+is_a: GO:1000038 ! parent
+relationship: part_of GO:1000012 ! parent
+
+[Term]
+id: GO:1000045
+name: molecular_function term 45
+namespace: molecular_function
+is_a: GO:1000036 ! parent
+relationship: part_of GO:1000001 ! parent
+
+[Term]
+id: GO:1000046
+name: molecular_function term 46
+namespace: molecular_function
+is_a: GO:1000039 ! parent
+relationship: part_of GO:1000029 ! parent
+
+[Term]
+id: GO:1000047
+name: molecular_function term 47
+namespace: molecular_function
+is_a: GO:1000020 ! parent
+relationship: part_of GO:1000033 ! parent
+
+[Term]
+id: GO:1000048
+name: molecular_function term 48
+namespace: molecular_function
+is_a: GO:1000026 ! parent
+
+[Term]
+id: GO:1000049
+name: molecular_function term 49
+namespace: molecular_function
+is_a: GO:1000024 ! parent
+relationship: part_of GO:1000044 ! parent
+
+[Term]
+id: GO:1000050
+name: molecular_function term 50
+namespace: molecular_function
+is_a: GO:1000039 ! parent
+
+[Term]
+id: GO:1000051
+name: molecular_function term 51
+namespace: molecular_function
+is_a: GO:1000029 ! parent
+
+[Term]
+id: GO:1000052
+name: molecular_function term 52
+namespace: molecular_function
+is_a: GO:1000022 ! parent
+relationship: part_of GO:1000042 ! parent
+
+[Term]
+id: GO:1000053
+name: molecular_function term 53
+namespace: molecular_function
+is_a: GO:1000024 ! parent
+
+[Term]
+id: GO:1000054
+name: molecular_function term 54
+namespace: molecular_function
+is_a: GO:1000018 ! parent
+
+[Term]
+id: GO:1000055
+name: molecular_function term 55
+namespace: molecular_function
+is_a: GO:1000005 ! parent
+relationship: part_of GO:1000047 ! parent
+
+[Term]
+id: GO:1000056
+name: molecular_function term 56
+namespace: molecular_function
+is_a: GO:1000002 ! parent
+relationship: part_of GO:1000025 ! parent
+
+[Term]
+id: GO:1000057
+name: molecular_function term 57
+namespace: molecular_function
+is_a: GO:1000043 ! parent
+
+[Term]
+id: GO:1000058
+name: molecular_function term 58
+namespace: molecular_function
+is_a: GO:1000000 ! parent
+relationship: part_of GO:1000034 ! parent
+
+[Term]
+id: GO:1000059
+name: molecular_function term 59
+namespace: molecular_function
+is_a: GO:1000055 ! parent
+relationship: part_of GO:1000000 ! parent
+
+[Term]
+id: GO:1000060
+name: molecular_function term 60
+namespace: molecular_function
+is_a: GO:1000013 ! parent
+
+[Term]
+id: GO:1000061
+name: molecular_function term 61
+namespace: molecular_function
+is_a: GO:1000044 ! parent
+
+[Term]
+id: GO:1000062
+name: molecular_function term 62
+namespace: molecular_function
+is_a: GO:1000056 ! parent
+relationship: part_of GO:1000007 ! parent
+
+[Term]
+id: GO:1000063
+name: molecular_function term 63
+namespace: molecular_function
+is_a: GO:1000034 ! parent
+relationship: part_of GO:1000051 ! parent
+
+[Term]
+id: GO:1000064
+name: molecular_function term 64
+namespace: molecular_function
+is_a: GO:1000056 ! parent
+
+[Term]
+id: GO:1000065
+name: molecular_function term 65
+namespace: molecular_function
+is_a: GO:1000029 ! parent
+relationship: part_of GO:1000040 ! parent
+
+[Term]
+id: GO:1000066
+name: molecular_function term 66
+namespace: molecular_function
+is_a: GO:1000040 ! parent
+
+[Term]
+id: GO:1000067
+name: molecular_function term 67
+namespace: molecular_function
+is_a: GO:1000064 ! parent
+relationship: part_of GO:1000065 ! parent
+
+[Term]
+id: GO:1000068
+name: molecular_function term 68
+namespace: molecular_function
+is_a: GO:1000001 ! parent
+
+[Term]
+id: GO:1000069
+name: molecular_function term 69
+namespace: molecular_function
+is_a: GO:1000060 ! parent
+
+[Term]
+id: GO:1000070
+name: molecular_function term 70
+namespace: molecular_function
+is_a: GO:1000035 ! parent
+
+[Term]
+id: GO:1000071
+name: molecular_function term 71
+namespace: molecular_function
+is_a: GO:1000049 ! parent
+relationship: part_of GO:1000028 ! parent
+
+[Term]
+id: GO:1000072
+name: molecular_function term 72
+namespace: molecular_function
+is_a: GO:1000014 ! parent
+
+[Term]
+id: GO:1000073
+name: molecular_function term 73
+namespace: molecular_function
+is_a: GO:1000042 ! parent
+
+[Term]
+id: GO:1000074
+name: molecular_function term 74
+namespace: molecular_function
+is_a: GO:1000050 ! parent
+relationship: part_of GO:1000054 ! parent
+
+[Term]
+id: GO:1000075
+name: molecular_function term 75
+namespace: molecular_function
+is_a: GO:1000013 ! parent
+
+[Term]
+id: GO:1000076
+name: molecular_function term 76
+namespace: molecular_function
+is_a: GO:1000017 ! parent
+relationship: part_of GO:1000025 ! parent
+
+[Term]
+id: GO:1000077
+name: molecular_function term 77
+namespace: molecular_function
+is_a: GO:1000047 ! parent
+relationship: part_of GO:1000053 ! parent
+
+[Term]
+id: GO:1000078
+name: molecular_function term 78
+namespace: molecular_function
+is_a: GO:1000051 ! parent
+relationship: part_of GO:1000063 ! parent
+
+[Term]
+id: GO:1000079
+name: molecular_function term 79
+namespace: molecular_function
+is_a: GO:1000016 ! parent
+relationship: part_of GO:1000038 ! parent
+
+[Term]
+id: GO:1000080
+name: molecular_function term 80
+namespace: molecular_function
+is_a: GO:1000072 ! parent
+relationship: part_of GO:1000007 ! parent
+
+[Term]
+id: GO:1000081
+name: molecular_function term 81
+namespace: molecular_function
+is_a: GO:1000029 ! parent
+
+[Term]
+id: GO:1000082
+name: molecular_function term 82
+namespace: molecular_function
+is_a: GO:1000020 ! parent
+
+[Term]
+id: GO:1000083
+name: molecular_function term 83
+namespace: molecular_function
+is_a: GO:1000077 ! parent
+relationship: part_of GO:1000020 ! parent
+
+[Term]
+id: GO:1000084
+name: molecular_function term 84
+namespace: molecular_function
+is_a: GO:1000009 ! parent
+relationship: part_of GO:1000076 ! parent
+
+[Term]
+id: GO:1000085
+name: molecular_function term 85
+namespace: molecular_function
+is_a: GO:1000050 ! parent
+
+[Term]
+id: GO:1000086
+name: molecular_function term 86
+namespace: molecular_function
+is_a: GO:1000037 ! parent
+
+[Term]
+id: GO:1000087
+name: molecular_function term 87
+namespace: molecular_function
+is_a: GO:1000062 ! parent
+
+[Term]
+id: GO:1000088
+name: molecular_function term 88
+namespace: molecular_function
+is_a: GO:1000061 ! parent
+relationship: part_of GO:1000012 ! parent
+
+[Term]
+id: GO:1000089
+name: molecular_function term 89
+namespace: molecular_function
+is_a: GO:1000070 ! parent
+relationship: part_of GO:1000063 ! parent
+
+[Term]
+id: GO:1000090
+name: molecular_function term 90
+namespace: molecular_function
+is_a: GO:1000080 ! parent
+relationship: part_of GO:1000086 ! parent
+
+[Term]
+id: GO:1000091
+name: molecular_function term 91
+namespace: molecular_function
+is_a: GO:1000086 ! parent
+
+[Term]
+id: GO:1000092
+name: molecular_function term 92
+namespace: molecular_function
+is_a: GO:1000064 ! parent
+
+[Term]
+id: GO:1000093
+name: molecular_function term 93
+namespace: molecular_function
+is_a: GO:1000037 ! parent
+
+[Term]
+id: GO:1000094
+name: molecular_function term 94
+namespace: molecular_function
+is_a: GO:1000047 ! parent
+
+[Term]
+id: GO:1000095
+name: molecular_function term 95
+namespace: molecular_function
+is_a: GO:1000080 ! parent
+relationship: part_of GO:1000030 ! parent
+
+[Term]
+id: GO:1000096
+name: molecular_function term 96
+namespace: molecular_function
+is_a: GO:1000010 ! parent
+
+[Term]
+id: GO:1000097
+name: molecular_function term 97
+namespace: molecular_function
+is_a: GO:1000064 ! parent
+relationship: part_of GO:1000054 ! parent
+
+[Term]
+id: GO:1000098
+name: molecular_function term 98
+namespace: molecular_function
+is_a: GO:1000090 ! parent
+relationship: part_of GO:1000010 ! parent
+
+[Term]
+id: GO:1000099
+name: molecular_function term 99
+namespace: molecular_function
+is_a: GO:1000080 ! parent
+relationship: part_of GO:1000064 ! parent
+
+[Term]
+id: GO:1000100
+name: molecular_function term 100
+namespace: molecular_function
+is_a: GO:1000034 ! parent
+relationship: part_of GO:1000066 ! parent
+
+[Term]
+id: GO:1000101
+name: molecular_function term 101
+namespace: molecular_function
+is_a: GO:1000038 ! parent
+
+[Term]
+id: GO:1000102
+name: molecular_function term 102
+namespace: molecular_function
+is_a: GO:1000059 ! parent
+relationship: part_of GO:1000012 ! parent
+
+[Term]
+id: GO:1000103
+name: molecular_function term 103
+namespace: molecular_function
+is_a: GO:1000052 ! parent
+relationship: part_of GO:1000061 ! parent
+
+[Term]
+id: GO:1000104
+name: molecular_function term 104
+namespace: molecular_function
+is_a: GO:1000051 ! parent
+
+[Term]
+id: GO:1000105
+name: molecular_function term 105
+namespace: molecular_function
+is_a: GO:1000015 ! parent
+
+[Term]
+id: GO:1000106
+name: molecular_function term 106
+namespace: molecular_function
+is_a: GO:1000089 ! parent
+relationship: part_of GO:1000033 ! parent
+
+[Term]
+id: GO:1000107
+name: molecular_function term 107
+namespace: molecular_function
+is_a: GO:1000104 ! parent
+
+[Term]
+id: GO:1000108
+name: molecular_function term 108
+namespace: molecular_function
+is_a: GO:1000032 ! parent
+
+[Term]
+id: GO:1000109
+name: molecular_function term 109
+namespace: molecular_function
+is_a: GO:1000047 ! parent
+
+[Term]
+id: GO:1000110
+name: molecular_function term 110
+namespace: molecular_function
+is_a: GO:1000006 ! parent
+relationship: part_of GO:1000091 ! parent
+
+[Term]
+id: GO:1000111
+name: molecular_function term 111
+namespace: molecular_function
+is_a: GO:1000066 ! parent
+relationship: part_of GO:1000040 ! parent
+
+[Term]
+id: GO:1000112
+name: molecular_function term 112
+namespace: molecular_function
+is_a: GO:1000020 ! parent
+relationship: part_of GO:1000056 ! parent
+
+[Term]
+id: GO:1000113
+name: molecular_function term 113
+namespace: molecular_function
+is_a: GO:1000085 ! parent
+
+[Term]
+id: GO:1000114
+name: molecular_function term 114
+namespace: molecular_function
+is_a: GO:1000052 ! parent
+
+[Term]
+id: GO:1000115
+name: molecular_function term 115
+namespace: molecular_function
+is_a: GO:1000103 ! parent
+
+[Term]
+id: GO:1000116
+name: molecular_function term 116
+namespace: molecular_function
+is_a: GO:1000059 ! parent
+relationship: part_of GO:1000048 ! parent
+
+[Term]
+id: GO:1000117
+name: molecular_function term 117
+namespace: molecular_function
+is_a: GO:1000018 ! parent
+relationship: part_of GO:1000085 ! parent
+
+[Term]
+id: GO:1000118
+name: molecular_function term 118
+namespace: molecular_function
+is_a: GO:1000070 ! parent
+relationship: part_of GO:1000045 ! parent
+
+[Term]
+id: GO:1000119
+name: molecular_function term 119
+namespace: molecular_function
+is_a: GO:1000080 ! parent
+
+[Term]
+id: GO:1000120
+name: molecular_function term 120
+namespace: molecular_function
+is_a: GO:1000078 ! parent
+
+[Term]
+id: GO:1000121
+name: molecular_function term 121
+namespace: molecular_function
+is_a: GO:1000078 ! parent
+
+[Term]
+id: GO:1000122
+name: molecular_function term 122
+namespace: molecular_function
+is_a: GO:1000103 ! parent
+
+[Term]
+id: GO:1000123
+name: molecular_function term 123
+namespace: molecular_function
+is_a: GO:1000042 ! parent
+relationship: part_of GO:1000085 ! parent
+
+[Term]
+id: GO:1000124
+name: molecular_function term 124
+namespace: molecular_function
+is_a: GO:1000115 ! parent
+
+[Term]
+id: GO:1000125
+name: molecular_function term 125
+namespace: molecular_function
+is_a: GO:1000080 ! parent
+
+[Term]
+id: GO:1000126
+name: molecular_function term 126
+namespace: molecular_function
+is_a: GO:1000062 ! parent
+relationship: part_of GO:1000030 ! parent
+
+[Term]
+id: GO:1000127
+name: molecular_function term 127
+namespace: molecular_function
+is_a: GO:1000120 ! parent
+
+[Term]
+id: GO:1000128
+name: molecular_function term 128
+namespace: molecular_function
+is_a: GO:1000014 ! parent
+relationship: part_of GO:1000012 ! parent
+
+[Term]
+id: GO:1000129
+name: molecular_function term 129
+namespace: molecular_function
+is_a: GO:1000084 ! parent
+
+[Term]
+id: GO:1000130
+name: molecular_function term 130
+namespace: molecular_function
+is_a: GO:1000121 ! parent
+relationship: part_of GO:1000032 ! parent
+
+[Term]
+id: GO:1000131
+name: molecular_function term 131
+namespace: molecular_function
+is_a: GO:1000066 ! parent
+relationship: part_of GO:1000031 ! parent
+
+[Term]
+id: GO:1000132
+name: molecular_function term 132
+namespace: molecular_function
+is_a: GO:1000076 ! parent
+
+[Term]
+id: GO:1000133
+name: molecular_function term 133
+namespace: molecular_function
+is_a: GO:1000127 ! parent
+relationship: part_of GO:1000058 ! parent
+
+[Term]
+id: GO:1000134
+name: molecular_function term 134
+namespace: molecular_function
+is_a: GO:1000030 ! parent
+relationship: part_of GO:1000037 ! parent
+
+[Term]
+id: GO:1000135
+name: molecular_function term 135
+namespace: molecular_function
+is_a: GO:1000006 ! parent
+
+[Term]
+id: GO:1000136
+name: molecular_function term 136
+namespace: molecular_function
+is_a: GO:1000028 ! parent
+
+[Term]
+id: GO:1000137
+name: molecular_function term 137
+namespace: molecular_function
+is_a: GO:1000006 ! parent
+
+[Term]
+id: GO:1000138
+name: molecular_function term 138
+namespace: molecular_function
+is_a: GO:1000130 ! parent
+
+[Term]
+id: GO:1000139
+name: molecular_function term 139
+namespace: molecular_function
+is_a: GO:1000109 ! parent
+
+[Term]
+id: GO:1000140
+name: molecular_function term 140
+namespace: molecular_function
+is_a: GO:1000044 ! parent
+relationship: part_of GO:1000026 ! parent
+
+[Term]
+id: GO:1000141
+name: molecular_function term 141
+namespace: molecular_function
+is_a: GO:1000096 ! parent
+
+[Term]
+id: GO:1000142
+name: molecular_function term 142
+namespace: molecular_function
+is_a: GO:1000063 ! parent
+relationship: part_of GO:1000019 ! parent
+
+[Term]
+id: GO:1000143
+name: molecular_function term 143
+namespace: molecular_function
+is_a: GO:1000000 ! parent
+
+[Term]
+id: GO:1000144
+name: molecular_function term 144
+namespace: molecular_function
+is_a: GO:1000088 ! parent
+
+[Term]
+id: GO:1000145
+name: molecular_function term 145
+namespace: molecular_function
+is_a: GO:1000083 ! parent
+
+[Term]
+id: GO:1000146
+name: molecular_function term 146
+namespace: molecular_function
+is_a: GO:1000028 ! parent
+relationship: part_of GO:1000021 ! parent
+
+[Term]
+id: GO:1000147
+name: molecular_function term 147
+namespace: molecular_function
+is_a: GO:1000110 ! parent
+relationship: part_of GO:1000025 ! parent
+
+[Term]
+id: GO:1000148
+name: molecular_function term 148
+namespace: molecular_function
+is_a: GO:1000007 ! parent
+
+[Term]
+id: GO:1000149
+name: molecular_function term 149
+namespace: molecular_function
+is_a: GO:1000079 ! parent
+relationship: part_of GO:1000120 ! parent
+
+[Term]
+id: GO:2000000
+name: biological_process root
+namespace: biological_process
+
+[Term]
+id: GO:2000001
+name: biological_process term 1
+namespace: biological_process
+is_a: GO:2000000 ! parent
+
+[Term]
+id: GO:2000002
+name: biological_process term 2
+namespace: biological_process
+is_a: GO:2000001 ! parent
+
+[Term]
+id: GO:2000003
+name: biological_process term 3
+namespace: biological_process
+is_a: GO:2000002 ! parent
+
+[Term]
+id: GO:2000004
+name: biological_process term 4
+namespace: biological_process
+is_a: GO:2000001 ! parent
+
+[Term]
+id: GO:2000005
+name: biological_process term 5
+namespace: biological_process
+is_a: GO:2000003 ! parent
+
+[Term]
+id: GO:2000006
+name: biological_process term 6
+namespace: biological_process
+is_a: GO:2000003 ! parent
+
+[Term]
+id: GO:2000007
+name: biological_process term 7
+namespace: biological_process
+is_a: GO:2000003 ! parent
+
+[Term]
+id: GO:2000008
+name: biological_process term 8
+namespace: biological_process
+is_a: GO:2000000 ! parent
+
+[Term]
+id: GO:2000009
+name: biological_process term 9
+namespace: biological_process
+is_a: GO:2000003 ! parent
+
+[Term]
+id: GO:2000010
+name: biological_process term 10
+namespace: biological_process
+is_a: GO:2000008 ! parent
+
+[Term]
+id: GO:2000011
+name: biological_process term 11
+namespace: biological_process
+is_a: GO:2000002 ! parent
+relationship: part_of GO:2000006 ! parent
+
+[Term]
+id: GO:2000012
+name: biological_process term 12
+namespace: biological_process
+is_a: GO:2000006 ! parent
+
+[Term]
+id: GO:2000013
+name: biological_process term 13
+namespace: biological_process
+is_a: GO:2000000 ! parent
+relationship: part_of GO:2000012 ! parent
+
+[Term]
+id: GO:2000014
+name: biological_process term 14
+namespace: biological_process
+is_a: GO:2000004 ! parent
+
+[Term]
+id: GO:2000015
+name: biological_process term 15
+namespace: biological_process
+is_a: GO:2000002 ! parent
+
+[Term]
+id: GO:2000016
+name: biological_process term 16
+namespace: biological_process
+is_a: GO:2000003 ! parent
+relationship: part_of GO:2000009 ! parent
+
+[Term]
+id: GO:2000017
+name: biological_process term 17
+namespace: biological_process
+is_a: GO:2000015 ! parent
+relationship: part_of GO:2000012 ! parent
+
+[Term]
+id: GO:2000018
+name: biological_process term 18
+namespace: biological_process
+is_a: GO:2000015 ! parent
+relationship: part_of GO:2000012 ! parent
+
+[Term]
+id: GO:2000019
+name: biological_process term 19
+namespace: biological_process
+is_a: GO:2000014 ! parent
+
+[Term]
+id: GO:2000020
+name: biological_process term 20
+namespace: biological_process
+is_a: GO:2000004 ! parent
+relationship: part_of GO:2000017 ! parent
+
+[Term]
+id: GO:2000021
+name: biological_process term 21
+namespace: biological_process
+is_a: GO:2000000 ! parent
+
+[Term]
+id: GO:2000022
+name: biological_process term 22
+namespace: biological_process
+is_a: GO:2000010 ! parent
+relationship: part_of GO:2000019 ! parent
+
+[Term]
+id: GO:2000023
+name: biological_process term 23
+namespace: biological_process
+is_a: GO:2000008 ! parent
+relationship: part_of GO:2000012 ! parent
+
+[Term]
+id: GO:2000024
+name: biological_process term 24
+namespace: biological_process
+is_a: GO:2000012 ! parent
+
+[Term]
+id: GO:2000025
+name: biological_process term 25
+namespace: biological_process
+is_a: GO:2000004 ! parent
+relationship: part_of GO:2000011 ! parent
+
+[Term]
+id: GO:2000026
+name: biological_process term 26
+namespace: biological_process
+is_a: GO:2000006 ! parent
+
+[Term]
+id: GO:2000027
+name: biological_process term 27
+namespace: biological_process
+is_a: GO:2000017 ! parent
+
+[Term]
+id: GO:2000028
+name: biological_process term 28
+namespace: biological_process
+is_a: GO:2000019 ! parent
+
+[Term]
+id: GO:2000029
+name: biological_process term 29
+namespace: biological_process
+is_a: GO:2000010 ! parent
+relationship: part_of GO:2000004 ! parent
+
+[Term]
+id: GO:2000030
+name: biological_process term 30
+namespace: biological_process
+is_a: GO:2000027 ! parent
+
+[Term]
+id: GO:2000031
+name: biological_process term 31
+namespace: biological_process
+is_a: GO:2000007 ! parent
+relationship: part_of GO:2000022 ! parent
+
+[Term]
+id: GO:2000032
+name: biological_process term 32
+namespace: biological_process
+is_a: GO:2000003 ! parent
+
+[Term]
+id: GO:2000033
+name: biological_process term 33
+namespace: biological_process
+is_a: GO:2000018 ! parent
+relationship: part_of GO:2000013 ! parent
+
+[Term]
+id: GO:2000034
+name: biological_process term 34
+namespace: biological_process
+is_a: GO:2000012 ! parent
+
+[Term]
+id: GO:2000035
+name: biological_process term 35
+namespace: biological_process
+is_a: GO:2000001 ! parent
+
+[Term]
+id: GO:2000036
+name: biological_process term 36
+namespace: biological_process
+is_a: GO:2000014 ! parent
+
+[Term]
+id: GO:2000037
+name: biological_process term 37
+namespace: biological_process
+is_a: GO:2000022 ! parent
+
+[Term]
+id: GO:2000038
+name: biological_process term 38
+namespace: biological_process
+is_a: GO:2000004 ! parent
+relationship: part_of GO:2000017 ! parent
+
+[Term]
+id: GO:2000039
+name: biological_process term 39
+namespace: biological_process
+is_a: GO:2000008 ! parent
+
+[Term]
+id: GO:2000040
+name: biological_process term 40
+namespace: biological_process
+is_a: GO:2000028 ! parent
+
+[Term]
+id: GO:2000041
+name: biological_process term 41
+namespace: biological_process
+is_a: GO:2000026 ! parent
+relationship: part_of GO:2000040 ! parent
+
+[Term]
+id: GO:2000042
+name: biological_process term 42
+namespace: biological_process
+is_a: GO:2000027 ! parent
+relationship: part_of GO:2000034 ! parent
+
+[Term]
+id: GO:2000043
+name: biological_process term 43
+namespace: biological_process
+is_a: GO:2000033 ! parent
+relationship: part_of GO:2000031 ! parent
+
+[Term]
+id: GO:2000044
+name: biological_process term 44
+namespace: biological_process
+is_a: GO:2000019 ! parent
+relationship: part_of GO:2000006 ! parent
+
+[Term]
+id: GO:2000045
+name: biological_process term 45
+namespace: biological_process
+is_a: GO:2000022 ! parent
+
+[Term]
+id: GO:2000046
+name: biological_process term 46
+namespace: biological_process
+is_a: GO:2000024 ! parent
+relationship: part_of GO:2000023 ! parent
+
+[Term]
+id: GO:2000047
+name: biological_process term 47
+namespace: biological_process
+is_a: GO:2000045 ! parent
+relationship: part_of GO:2000028 ! parent
+
+[Term]
+id: GO:2000048
+name: biological_process term 48
+namespace: biological_process
+is_a: GO:2000006 ! parent
+
+[Term]
+id: GO:2000049
+name: biological_process term 49
+namespace: biological_process
+is_a: GO:2000048 ! parent
+relationship: part_of GO:2000035 ! parent
+
+[Term]
+id: GO:2000050
+name: biological_process term 50
+namespace: biological_process
+is_a: GO:2000023 ! parent
+relationship: part_of GO:2000028 ! parent
+
+[Term]
+id: GO:2000051
+name: biological_process term 51
+namespace: biological_process
+is_a: GO:2000010 ! parent
+relationship: part_of GO:2000022 ! parent
+
+[Term]
+id: GO:2000052
+name: biological_process term 52
+namespace: biological_process
+is_a: GO:2000048 ! parent
+relationship: part_of GO:2000005 ! parent
+
+[Term]
+id: GO:2000053
+name: biological_process term 53
+namespace: biological_process
+is_a: GO:2000038 ! parent
+
+[Term]
+id: GO:2000054
+name: biological_process term 54
+namespace: biological_process
+is_a: GO:2000051 ! parent
+relationship: part_of GO:2000008 ! parent
+
+[Term]
+id: GO:2000055
+name: biological_process term 55
+namespace: biological_process
+is_a: GO:2000003 ! parent
+relationship: part_of GO:2000007 ! parent
+
+[Term]
+id: GO:2000056
+name: biological_process term 56
+namespace: biological_process
+is_a: GO:2000041 ! parent
+relationship: part_of GO:2000019 ! parent
+
+[Term]
+id: GO:2000057
+name: biological_process term 57
+namespace: biological_process
+is_a: GO:2000049 ! parent
+relationship: part_of GO:2000022 ! parent
+
+[Term]
+id: GO:2000058
+name: biological_process term 58
+namespace: biological_process
+is_a: GO:2000007 ! parent
+relationship: part_of GO:2000028 ! parent
+
+[Term]
+id: GO:2000059
+name: biological_process term 59
+namespace: biological_process
+is_a: GO:2000013 ! parent
+
+[Term]
+id: GO:2000060
+name: biological_process term 60
+namespace: biological_process
+is_a: GO:2000053 ! parent
+
+[Term]
+id: GO:2000061
+name: biological_process term 61
+namespace: biological_process
+is_a: GO:2000050 ! parent
+relationship: part_of GO:2000022 ! parent
+
+[Term]
+id: GO:2000062
+name: biological_process term 62
+namespace: biological_process
+is_a: GO:2000023 ! parent
+relationship: part_of GO:2000020 ! parent
+
+[Term]
+id: GO:2000063
+name: biological_process term 63
+namespace: biological_process
+is_a: GO:2000047 ! parent
+relationship: part_of GO:2000003 ! parent
+
+[Term]
+id: GO:2000064
+name: biological_process term 64
+namespace: biological_process
+is_a: GO:2000005 ! parent
+relationship: part_of GO:2000034 ! parent
+
+[Term]
+id: GO:2000065
+name: biological_process term 65
+namespace: biological_process
+is_a: GO:2000051 ! parent
+
+[Term]
+id: GO:2000066
+name: biological_process term 66
+namespace: biological_process
+is_a: GO:2000053 ! parent
+
+[Term]
+id: GO:2000067
+name: biological_process term 67
+namespace: biological_process
+is_a: GO:2000003 ! parent
+
+[Term]
+id: GO:2000068
+name: biological_process term 68
+namespace: biological_process
+is_a: GO:2000066 ! parent
+
+[Term]
+id: GO:2000069
+name: biological_process term 69
+namespace: biological_process
+is_a: GO:2000041 ! parent
+
+[Term]
+id: GO:2000070
+name: biological_process term 70
+namespace: biological_process
+is_a: GO:2000052 ! parent
+
+[Term]
+id: GO:2000071
+name: biological_process term 71
+namespace: biological_process
+is_a: GO:2000061 ! parent
+relationship: part_of GO:2000036 ! parent
+
+[Term]
+id: GO:2000072
+name: biological_process term 72
+namespace: biological_process
+is_a: GO:2000038 ! parent
+relationship: part_of GO:2000053 ! parent
+
+[Term]
+id: GO:2000073
+name: biological_process term 73
+namespace: biological_process
+is_a: GO:2000020 ! parent
+relationship: part_of GO:2000002 ! parent
+
+[Term]
+id: GO:2000074
+name: biological_process term 74
+namespace: biological_process
+is_a: GO:2000014 ! parent
+
+[Term]
+id: GO:2000075
+name: biological_process term 75
+namespace: biological_process
+is_a: GO:2000046 ! parent
+relationship: part_of GO:2000004 ! parent
+
+[Term]
+id: GO:2000076
+name: biological_process term 76
+namespace: biological_process
+is_a: GO:2000072 ! parent
+relationship: part_of GO:2000068 ! parent
+
+[Term]
+id: GO:2000077
+name: biological_process term 77
+namespace: biological_process
+is_a: GO:2000055 ! parent
+
+[Term]
+id: GO:2000078
+name: biological_process term 78
+namespace: biological_process
+is_a: GO:2000059 ! parent
+
+[Term]
+id: GO:2000079
+name: biological_process term 79
+namespace: biological_process
+is_a: GO:2000026 ! parent
+relationship: part_of GO:2000011 ! parent
+
+[Term]
+id: GO:2000080
+name: biological_process term 80
+namespace: biological_process
+is_a: GO:2000006 ! parent
+relationship: part_of GO:2000044 ! parent
+
+[Term]
+id: GO:2000081
+name: biological_process term 81
+namespace: biological_process
+is_a: GO:2000064 ! parent
+relationship: part_of GO:2000005 ! parent
+
+[Term]
+id: GO:2000082
+name: biological_process term 82
+namespace: biological_process
+is_a: GO:2000026 ! parent
+
+[Term]
+id: GO:2000083
+name: biological_process term 83
+namespace: biological_process
+is_a: GO:2000001 ! parent
+
+[Term]
+id: GO:2000084
+name: biological_process term 84
+namespace: biological_process
+is_a: GO:2000042 ! parent
+relationship: part_of GO:2000051 ! parent
+
+[Term]
+id: GO:2000085
+name: biological_process term 85
+namespace: biological_process
+is_a: GO:2000028 ! parent
+relationship: part_of GO:2000001 ! parent
+
+[Term]
+id: GO:2000086
+name: biological_process term 86
+namespace: biological_process
+is_a: GO:2000072 ! parent
+relationship: part_of GO:2000060 ! parent
+
+[Term]
+id: GO:2000087
+name: biological_process term 87
+namespace: biological_process
+is_a: GO:2000070 ! parent
+relationship: part_of GO:2000023 ! parent
+
+[Term]
+id: GO:2000088
+name: biological_process term 88
+namespace: biological_process
+is_a: GO:2000073 ! parent
+
+[Term]
+id: GO:2000089
+name: biological_process term 89
+namespace: biological_process
+is_a: GO:2000044 ! parent
+
+[Term]
+id: GO:2000090
+name: biological_process term 90
+namespace: biological_process
+is_a: GO:2000066 ! parent
+
+[Term]
+id: GO:2000091
+name: biological_process term 91
+namespace: biological_process
+is_a: GO:2000061 ! parent
+relationship: part_of GO:2000074 ! parent
+
+[Term]
+id: GO:2000092
+name: biological_process term 92
+namespace: biological_process
+is_a: GO:2000068 ! parent
+relationship: part_of GO:2000039 ! parent
+
+[Term]
+id: GO:2000093
+name: biological_process term 93
+namespace: biological_process
+is_a: GO:2000061 ! parent
+
+[Term]
+id: GO:2000094
+name: biological_process term 94
+namespace: biological_process
+is_a: GO:2000022 ! parent
+
+[Term]
+id: GO:2000095
+name: biological_process term 95
+namespace: biological_process
+is_a: GO:2000017 ! parent
+
+[Term]
+id: GO:2000096
+name: biological_process term 96
+namespace: biological_process
+is_a: GO:2000068 ! parent
+relationship: part_of GO:2000061 ! parent
+
+[Term]
+id: GO:2000097
+name: biological_process term 97
+namespace: biological_process
+is_a: GO:2000013 ! parent
+relationship: part_of GO:2000044 ! parent
+
+[Term]
+id: GO:2000098
+name: biological_process term 98
+namespace: biological_process
+is_a: GO:2000062 ! parent
+relationship: part_of GO:2000019 ! parent
+
+[Term]
+id: GO:2000099
+name: biological_process term 99
+namespace: biological_process
+is_a: GO:2000011 ! parent
+relationship: part_of GO:2000051 ! parent
+
+[Term]
+id: GO:2000100
+name: biological_process term 100
+namespace: biological_process
+is_a: GO:2000097 ! parent
+relationship: part_of GO:2000007 ! parent
+
+[Term]
+id: GO:2000101
+name: biological_process term 101
+namespace: biological_process
+is_a: GO:2000051 ! parent
+
+[Term]
+id: GO:2000102
+name: biological_process term 102
+namespace: biological_process
+is_a: GO:2000047 ! parent
+
+[Term]
+id: GO:2000103
+name: biological_process term 103
+namespace: biological_process
+is_a: GO:2000060 ! parent
+
+[Term]
+id: GO:2000104
+name: biological_process term 104
+namespace: biological_process
+is_a: GO:2000041 ! parent
+relationship: part_of GO:2000073 ! parent
+
+[Term]
+id: GO:2000105
+name: biological_process term 105
+namespace: biological_process
+is_a: GO:2000043 ! parent
+
+[Term]
+id: GO:2000106
+name: biological_process term 106
+namespace: biological_process
+is_a: GO:2000087 ! parent
+relationship: part_of GO:2000022 ! parent
+
+[Term]
+id: GO:2000107
+name: biological_process term 107
+namespace: biological_process
+is_a: GO:2000009 ! parent
+
+[Term]
+id: GO:2000108
+name: biological_process term 108
+namespace: biological_process
+is_a: GO:2000077 ! parent
+
+[Term]
+id: GO:2000109
+name: biological_process term 109
+namespace: biological_process
+is_a: GO:2000055 ! parent
+
+[Term]
+id: GO:2000110
+name: biological_process term 110
+namespace: biological_process
+is_a: GO:2000076 ! parent
+
+[Term]
+id: GO:2000111
+name: biological_process term 111
+namespace: biological_process
+is_a: GO:2000007 ! parent
+relationship: part_of GO:2000028 ! parent
+
+[Term]
+id: GO:2000112
+name: biological_process term 112
+namespace: biological_process
+is_a: GO:2000011 ! parent
+
+[Term]
+id: GO:2000113
+name: biological_process term 113
+namespace: biological_process
+is_a: GO:2000027 ! parent
+relationship: part_of GO:2000016 ! parent
+
+[Term]
+id: GO:2000114
+name: biological_process term 114
+namespace: biological_process
+is_a: GO:2000003 ! parent
+
+[Term]
+id: GO:2000115
+name: biological_process term 115
+namespace: biological_process
+is_a: GO:2000078 ! parent
+relationship: part_of GO:2000081 ! parent
+
+[Term]
+id: GO:2000116
+name: biological_process term 116
+namespace: biological_process
+is_a: GO:2000054 ! parent
+relationship: part_of GO:2000074 ! parent
+
+[Term]
+id: GO:2000117
+name: biological_process term 117
+namespace: biological_process
+is_a: GO:2000109 ! parent
+relationship: part_of GO:2000011 ! parent
+
+[Term]
+id: GO:2000118
+name: biological_process term 118
+namespace: biological_process
+is_a: GO:2000012 ! parent
+
+[Term]
+id: GO:2000119
+name: biological_process term 119
+namespace: biological_process
+is_a: GO:2000023 ! parent
+
+[Term]
+id: GO:2000120
+name: biological_process term 120
+namespace: biological_process
+is_a: GO:2000075 ! parent
+relationship: part_of GO:2000074 ! parent
+
+[Term]
+id: GO:2000121
+name: biological_process term 121
+namespace: biological_process
+is_a: GO:2000108 ! parent
+relationship: part_of GO:2000100 ! parent
+
+[Term]
+id: GO:2000122
+name: biological_process term 122
+namespace: biological_process
+is_a: GO:2000015 ! parent
+relationship: part_of GO:2000059 ! parent
+
+[Term]
+id: GO:2000123
+name: biological_process term 123
+namespace: biological_process
+is_a: GO:2000110 ! parent
+
+[Term]
+id: GO:2000124
+name: biological_process term 124
+namespace: biological_process
+is_a: GO:2000060 ! parent
+
+[Term]
+id: GO:2000125
+name: biological_process term 125
+namespace: biological_process
+is_a: GO:2000090 ! parent
+relationship: part_of GO:2000102 ! parent
+
+[Term]
+id: GO:2000126
+name: biological_process term 126
+namespace: biological_process
+is_a: GO:2000073 ! parent
+relationship: part_of GO:2000084 ! parent
+
+[Term]
+id: GO:2000127
+name: biological_process term 127
+namespace: biological_process
+is_a: GO:2000101 ! parent
+
+[Term]
+id: GO:2000128
+name: biological_process term 128
+namespace: biological_process
+is_a: GO:2000036 ! parent
+relationship: part_of GO:2000073 ! parent
+
+[Term]
+id: GO:2000129
+name: biological_process term 129
+namespace: biological_process
+is_a: GO:2000103 ! parent
+relationship: part_of GO:2000062 ! parent
+
+[Term]
+id: GO:2000130
+name: biological_process term 130
+namespace: biological_process
+is_a: GO:2000100 ! parent
+
+[Term]
+id: GO:2000131
+name: biological_process term 131
+namespace: biological_process
+is_a: GO:2000079 ! parent
+relationship: part_of GO:2000003 ! parent
+
+[Term]
+id: GO:2000132
+name: biological_process term 132
+namespace: biological_process
+is_a: GO:2000125 ! parent
+relationship: part_of GO:2000099 ! parent
+
+[Term]
+id: GO:2000133
+name: biological_process term 133
+namespace: biological_process
+is_a: GO:2000073 ! parent
+relationship: part_of GO:2000090 ! parent
+
+[Term]
+id: GO:2000134
+name: biological_process term 134
+namespace: biological_process
+is_a: GO:2000132 ! parent
+relationship: part_of GO:2000102 ! parent
+
+[Term]
+id: GO:2000135
+name: biological_process term 135
+namespace: biological_process
+is_a: GO:2000014 ! parent
+
+[Term]
+id: GO:2000136
+name: biological_process term 136
+namespace: biological_process
+is_a: GO:2000123 ! parent
+
+[Term]
+id: GO:2000137
+name: biological_process term 137
+namespace: biological_process
+is_a: GO:2000108 ! parent
+
+[Term]
+id: GO:2000138
+name: biological_process term 138
+namespace: biological_process
+is_a: GO:2000092 ! parent
+
+[Term]
+id: GO:2000139
+name: biological_process term 139
+namespace: biological_process
+is_a: GO:2000025 ! parent
+relationship: part_of GO:2000016 ! parent
+
+[Term]
+id: GO:2000140
+name: biological_process term 140
+namespace: biological_process
+is_a: GO:2000088 ! parent
+relationship: part_of GO:2000073 ! parent
+
+[Term]
+id: GO:2000141
+name: biological_process term 141
+namespace: biological_process
+is_a: GO:2000009 ! parent
+
+[Term]
+id: GO:2000142
+name: biological_process term 142
+namespace: biological_process
+is_a: GO:2000109 ! parent
+
+[Term]
+id: GO:2000143
+name: biological_process term 143
+namespace: biological_process
+is_a: GO:2000107 ! parent
+relationship: part_of GO:2000057 ! parent
+
+[Term]
+id: GO:2000144
+name: biological_process term 144
+namespace: biological_process
+is_a: GO:2000039 ! parent
+
+[Term]
+id: GO:2000145
+name: biological_process term 145
+namespace: biological_process
+is_a: GO:2000118 ! parent
+relationship: part_of GO:2000070 ! parent
+
+[Term]
+id: GO:2000146
+name: biological_process term 146
+namespace: biological_process
+is_a: GO:2000063 ! parent
+relationship: part_of GO:2000012 ! parent
+
+[Term]
+id: GO:2000147
+name: biological_process term 147
+namespace: biological_process
+is_a: GO:2000041 ! parent
+
+[Term]
+id: GO:2000148
+name: biological_process term 148
+namespace: biological_process
+is_a: GO:2000014 ! parent
+
+[Term]
+id: GO:2000149
+name: biological_process term 149
+namespace: biological_process
+is_a: GO:2000127 ! parent
+
+[Term]
+id: GO:3000000
+name: cellular_component root
+namespace: cellular_component
+
+[Term]
+id: GO:3000001
+name: cellular_component term 1
+namespace: cellular_component
+is_a: GO:3000000 ! parent
+
+[Term]
+id: GO:3000002
+name: cellular_component term 2
+namespace: cellular_component
+is_a: GO:3000001 ! parent
+relationship: part_of GO:3000000 ! parent
+
+[Term]
+id: GO:3000003
+name: cellular_component term 3
+namespace: cellular_component
+is_a: GO:3000002 ! parent
+
+[Term]
+id: GO:3000004
+name: cellular_component term 4
+namespace: cellular_component
+is_a: GO:3000001 ! parent
+
+[Term]
+id: GO:3000005
+name: cellular_component term 5
+namespace: cellular_component
+is_a: GO:3000001 ! parent
+relationship: part_of GO:3000003 ! parent
+
+[Term]
+id: GO:3000006
+name: cellular_component term 6
+namespace: cellular_component
+is_a: GO:3000004 ! parent
+relationship: part_of GO:3000002 ! parent
+
+[Term]
+id: GO:3000007
+name: cellular_component term 7
+namespace: cellular_component
+is_a: GO:3000004 ! parent
+relationship: part_of GO:3000005 ! parent
+
+[Term]
+id: GO:3000008
+name: cellular_component term 8
+namespace: cellular_component
+is_a: GO:3000003 ! parent
+
+[Term]
+id: GO:3000009
+name: cellular_component term 9
+namespace: cellular_component
+is_a: GO:3000005 ! parent
+
+[Term]
+id: GO:3000010
+name: cellular_component term 10
+namespace: cellular_component
+is_a: GO:3000003 ! parent
+
+[Term]
+id: GO:3000011
+name: cellular_component term 11
+namespace: cellular_component
+is_a: GO:3000000 ! parent
+
+[Term]
+id: GO:3000012
+name: cellular_component term 12
+namespace: cellular_component
+is_a: GO:3000011 ! parent
+
+[Term]
+id: GO:3000013
+name: cellular_component term 13
+namespace: cellular_component
+is_a: GO:3000009 ! parent
+
+[Term]
+id: GO:3000014
+name: cellular_component term 14
+namespace: cellular_component
+is_a: GO:3000004 ! parent
+
+[Term]
+id: GO:3000015
+name: cellular_component term 15
+namespace: cellular_component
+is_a: GO:3000005 ! parent
+
+[Term]
+id: GO:3000016
+name: cellular_component term 16
+namespace: cellular_component
+is_a: GO:3000012 ! parent
+
+[Term]
+id: GO:3000017
+name: cellular_component term 17
+namespace: cellular_component
+is_a: GO:3000016 ! parent
+relationship: part_of GO:3000015 ! parent
+
+[Term]
+id: GO:3000018
+name: cellular_component term 18
+namespace: cellular_component
+is_a: GO:3000012 ! parent
+
+[Term]
+id: GO:3000019
+name: cellular_component term 19
+namespace: cellular_component
+is_a: GO:3000018 ! parent
+relationship: part_of GO:3000005 ! parent
+
+[Term]
+id: GO:3000020
+name: cellular_component term 20
+namespace: cellular_component
+is_a: GO:3000016 ! parent
+
+[Term]
+id: GO:3000021
+name: cellular_component term 21
+namespace: cellular_component
+is_a: GO:3000000 ! parent
+relationship: part_of GO:3000002 ! parent
+
+[Term]
+id: GO:3000022
+name: cellular_component term 22
+namespace: cellular_component
+is_a: GO:3000021 ! parent
+
+[Term]
+id: GO:3000023
+name: cellular_component term 23
+namespace: cellular_component
+is_a: GO:3000010 ! parent
+
+[Term]
+id: GO:3000024
+name: cellular_component term 24
+namespace: cellular_component
+is_a: GO:3000012 ! parent
+relationship: part_of GO:3000000 ! parent
+
+[Term]
+id: GO:3000025
+name: cellular_component term 25
+namespace: cellular_component
+is_a: GO:3000009 ! parent
+
+[Term]
+id: GO:3000026
+name: cellular_component term 26
+namespace: cellular_component
+is_a: GO:3000021 ! parent
+
+[Term]
+id: GO:3000027
+name: cellular_component term 27
+namespace: cellular_component
+is_a: GO:3000018 ! parent
+
+[Term]
+id: GO:3000028
+name: cellular_component term 28
+namespace: cellular_component
+is_a: GO:3000022 ! parent
+
+[Term]
+id: GO:3000029
+name: cellular_component term 29
+namespace: cellular_component
+is_a: GO:3000020 ! parent
+
+[Term]
+id: GO:3000030
+name: cellular_component term 30
+namespace: cellular_component
+is_a: GO:3000029 ! parent
+relationship: part_of GO:3000000 ! parent
+
+[Term]
+id: GO:3000031
+name: cellular_component term 31
+namespace: cellular_component
+is_a: GO:3000025 ! parent
+
+[Term]
+id: GO:3000032
+name: cellular_component term 32
+namespace: cellular_component
+is_a: GO:3000005 ! parent
+
+[Term]
+id: GO:3000033
+name: cellular_component term 33
+namespace: cellular_component
+is_a: GO:3000029 ! parent
+relationship: part_of GO:3000022 ! parent
+
+[Term]
+id: GO:3000034
+name: cellular_component term 34
+namespace: cellular_component
+is_a: GO:3000019 ! parent
+relationship: part_of GO:3000007 ! parent
+
+[Term]
+id: GO:3000035
+name: cellular_component term 35
+namespace: cellular_component
+is_a: GO:3000007 ! parent
+relationship: part_of GO:3000022 ! parent
+
+[Term]
+id: GO:3000036
+name: cellular_component term 36
+namespace: cellular_component
+is_a: GO:3000017 ! parent
+
+[Term]
+id: GO:3000037
+name: cellular_component term 37
+namespace: cellular_component
+is_a: GO:3000015 ! parent
+
+[Term]
+id: GO:3000038
+name: cellular_component term 38
+namespace: cellular_component
+is_a: GO:3000016 ! parent
+
+[Term]
+id: GO:3000039
+name: cellular_component term 39
+namespace: cellular_component
+is_a: GO:3000018 ! parent
+relationship: part_of GO:3000033 ! parent
+
+[Term]
+id: GO:3000040
+name: cellular_component term 40
+namespace: cellular_component
+is_a: GO:3000025 ! parent
+
+[Term]
+id: GO:3000041
+name: cellular_component term 41
+namespace: cellular_component
+is_a: GO:3000017 ! parent
+relationship: part_of GO:3000001 ! parent
+
+[Term]
+id: GO:3000042
+name: cellular_component term 42
+namespace: cellular_component
+is_a: GO:3000035 ! parent
+
+[Term]
+id: GO:3000043
+name: cellular_component term 43
+namespace: cellular_component
+is_a: GO:3000009 ! parent
+
+[Term]
+id: GO:3000044
+name: cellular_component term 44
+namespace: cellular_component
+is_a: GO:3000032 ! parent
+relationship: part_of GO:3000017 ! parent
+
+[Term]
+id: GO:3000045
+name: cellular_component term 45
+namespace: cellular_component
+is_a: GO:3000042 ! parent
+
+[Term]
+id: GO:3000046
+name: cellular_component term 46
+namespace: cellular_component
+is_a: GO:3000042 ! parent
+
+[Term]
+id: GO:3000047
+name: cellular_component term 47
+namespace: cellular_component
+is_a: GO:3000046 ! parent
+relationship: part_of GO:3000032 ! parent
+
+[Term]
+id: GO:3000048
+name: cellular_component term 48
+namespace: cellular_component
+is_a: GO:3000004 ! parent
+relationship: part_of GO:3000046 ! parent
+
+[Term]
+id: GO:3000049
+name: cellular_component term 49
+namespace: cellular_component
+is_a: GO:3000004 ! parent
+relationship: part_of GO:3000030 ! parent
+
+[Term]
+id: GO:3000050
+name: cellular_component term 50
+namespace: cellular_component
+is_a: GO:3000011 ! parent
+relationship: part_of GO:3000030 ! parent
+
+[Term]
+id: GO:3000051
+name: cellular_component term 51
+namespace: cellular_component
+is_a: GO:3000025 ! parent
+relationship: part_of GO:3000036 ! parent
+
+[Term]
+id: GO:3000052
+name: cellular_component term 52
+namespace: cellular_component
+is_a: GO:3000031 ! parent
+relationship: part_of GO:3000044 ! parent
+
+[Term]
+id: GO:3000053
+name: cellular_component term 53
+namespace: cellular_component
+is_a: GO:3000009 ! parent
+relationship: part_of GO:3000052 ! parent
+
+[Term]
+id: GO:3000054
+name: cellular_component term 54
+namespace: cellular_component
+is_a: GO:3000020 ! parent
+
+[Term]
+id: GO:3000055
+name: cellular_component term 55
+namespace: cellular_component
+is_a: GO:3000020 ! parent
+relationship: part_of GO:3000011 ! parent
+
+[Term]
+id: GO:3000056
+name: cellular_component term 56
+namespace: cellular_component
+is_a: GO:3000005 ! parent
+relationship: part_of GO:3000043 ! parent
+
+[Term]
+id: GO:3000057
+name: cellular_component term 57
+namespace: cellular_component
+is_a: GO:3000056 ! parent
+
+[Term]
+id: GO:3000058
+name: cellular_component term 58
+namespace: cellular_component
+is_a: GO:3000012 ! parent
+
+[Term]
+id: GO:3000059
+name: cellular_component term 59
+namespace: cellular_component
+is_a: GO:3000052 ! parent
+relationship: part_of GO:3000047 ! parent
+
+[Term]
+id: GO:3000060
+name: cellular_component term 60
+namespace: cellular_component
+is_a: GO:3000047 ! parent
+relationship: part_of GO:3000037 ! parent
+
+[Term]
+id: GO:3000061
+name: cellular_component term 61
+namespace: cellular_component
+is_a: GO:3000048 ! parent
+
+[Term]
+id: GO:3000062
+name: cellular_component term 62
+namespace: cellular_component
+is_a: GO:3000008 ! parent
+
+[Term]
+id: GO:3000063
+name: cellular_component term 63
+namespace: cellular_component
+is_a: GO:3000061 ! parent
+
+[Term]
+id: GO:3000064
+name: cellular_component term 64
+namespace: cellular_component
+is_a: GO:3000055 ! parent
+
+[Term]
+id: GO:3000065
+name: cellular_component term 65
+namespace: cellular_component
+is_a: GO:3000051 ! parent
+relationship: part_of GO:3000018 ! parent
+
+[Term]
+id: GO:3000066
+name: cellular_component term 66
+namespace: cellular_component
+is_a: GO:3000058 ! parent
+relationship: part_of GO:3000004 ! parent
+
+[Term]
+id: GO:3000067
+name: cellular_component term 67
+namespace: cellular_component
+is_a: GO:3000021 ! parent
+
+[Term]
+id: GO:3000068
+name: cellular_component term 68
+namespace: cellular_component
+is_a: GO:3000024 ! parent
+
+[Term]
+id: GO:3000069
+name: cellular_component term 69
+namespace: cellular_component
+is_a: GO:3000020 ! parent
+
+[Term]
+id: GO:3000070
+name: cellular_component term 70
+namespace: cellular_component
+is_a: GO:3000024 ! parent
+
+[Term]
+id: GO:3000071
+name: cellular_component term 71
+namespace: cellular_component
+is_a: GO:3000025 ! parent
+relationship: part_of GO:3000036 ! parent
+
+[Term]
+id: GO:3000072
+name: cellular_component term 72
+namespace: cellular_component
+is_a: GO:3000011 ! parent
+
+[Term]
+id: GO:3000073
+name: cellular_component term 73
+namespace: cellular_component
+is_a: GO:3000003 ! parent
+
+[Term]
+id: GO:3000074
+name: cellular_component term 74
+namespace: cellular_component
+is_a: GO:3000024 ! parent
+relationship: part_of GO:3000057 ! parent
+
+[Term]
+id: GO:3000075
+name: cellular_component term 75
+namespace: cellular_component
+is_a: GO:3000052 ! parent
+
+[Term]
+id: GO:3000076
+name: cellular_component term 76
+namespace: cellular_component
+is_a: GO:3000045 ! parent
+relationship: part_of GO:3000067 ! parent
+
+[Term]
+id: GO:3000077
+name: cellular_component term 77
+namespace: cellular_component
+is_a: GO:3000011 ! parent
+
+[Term]
+id: GO:3000078
+name: cellular_component term 78
+namespace: cellular_component
+is_a: GO:3000036 ! parent
+relationship: part_of GO:3000059 ! parent
+
+[Term]
+id: GO:3000079
+name: cellular_component term 79
+namespace: cellular_component
+is_a: GO:3000047 ! parent
+
+[Term]
+id: GO:3000080
+name: cellular_component term 80
+namespace: cellular_component
+is_a: GO:3000055 ! parent
+
+[Term]
+id: GO:3000081
+name: cellular_component term 81
+namespace: cellular_component
+is_a: GO:3000011 ! parent
+
+[Term]
+id: GO:3000082
+name: cellular_component term 82
+namespace: cellular_component
+is_a: GO:3000069 ! parent
+
+[Term]
+id: GO:3000083
+name: cellular_component term 83
+namespace: cellular_component
+is_a: GO:3000010 ! parent
+relationship: part_of GO:3000081 ! parent
+
+[Term]
+id: GO:3000084
+name: cellular_component term 84
+namespace: cellular_component
+is_a: GO:3000058 ! parent
+relationship: part_of GO:3000019 ! parent
+
+[Term]
+id: GO:3000085
+name: cellular_component term 85
+namespace: cellular_component
+is_a: GO:3000051 ! parent
+
+[Term]
+id: GO:3000086
+name: cellular_component term 86
+namespace: cellular_component
+is_a: GO:3000067 ! parent
+relationship: part_of GO:3000081 ! parent
+
+[Term]
+id: GO:3000087
+name: cellular_component term 87
+namespace: cellular_component
+is_a: GO:3000084 ! parent
+
+[Term]
+id: GO:3000088
+name: cellular_component term 88
+namespace: cellular_component
+is_a: GO:3000041 ! parent
+
+[Term]
+id: GO:3000089
+name: cellular_component term 89
+namespace: cellular_component
+is_a: GO:3000003 ! parent
+
+[Term]
+id: GO:3000090
+name: cellular_component term 90
+namespace: cellular_component
+is_a: GO:3000052 ! parent
+
+[Term]
+id: GO:3000091
+name: cellular_component term 91
+namespace: cellular_component
+is_a: GO:3000060 ! parent
+
+[Term]
+id: GO:3000092
+name: cellular_component term 92
+namespace: cellular_component
+is_a: GO:3000011 ! parent
+
+[Term]
+id: GO:3000093
+name: cellular_component term 93
+namespace: cellular_component
+is_a: GO:3000060 ! parent
+
+[Term]
+id: GO:3000094
+name: cellular_component term 94
+namespace: cellular_component
+is_a: GO:3000080 ! parent
+
+[Term]
+id: GO:3000095
+name: cellular_component term 95
+namespace: cellular_component
+is_a: GO:3000091 ! parent
+relationship: part_of GO:3000063 ! parent
+
+[Term]
+id: GO:3000096
+name: cellular_component term 96
+namespace: cellular_component
+is_a: GO:3000021 ! parent
+relationship: part_of GO:3000029 ! parent
+
+[Term]
+id: GO:3000097
+name: cellular_component term 97
+namespace: cellular_component
+is_a: GO:3000085 ! parent
+
+[Term]
+id: GO:3000098
+name: cellular_component term 98
+namespace: cellular_component
+is_a: GO:3000047 ! parent
+relationship: part_of GO:3000075 ! parent
+
+[Term]
+id: GO:3000099
+name: cellular_component term 99
+namespace: cellular_component
+is_a: GO:3000045 ! parent
+relationship: part_of GO:3000037 ! parent
+
+[Term]
+id: GO:3000100
+name: cellular_component term 100
+namespace: cellular_component
+is_a: GO:3000065 ! parent
+
+[Term]
+id: GO:3000101
+name: cellular_component term 101
+namespace: cellular_component
+is_a: GO:3000077 ! parent
+
+[Term]
+id: GO:3000102
+name: cellular_component term 102
+namespace: cellular_component
+is_a: GO:3000053 ! parent
+
+[Term]
+id: GO:3000103
+name: cellular_component term 103
+namespace: cellular_component
+is_a: GO:3000000 ! parent
+relationship: part_of GO:3000026 ! parent
+
+[Term]
+id: GO:3000104
+name: cellular_component term 104
+namespace: cellular_component
+is_a: GO:3000039 ! parent
+
+[Term]
+id: GO:3000105
+name: cellular_component term 105
+namespace: cellular_component
+is_a: GO:3000071 ! parent
+relationship: part_of GO:3000027 ! parent
+
+[Term]
+id: GO:3000106
+name: cellular_component term 106
+namespace: cellular_component
+is_a: GO:3000002 ! parent
+relationship: part_of GO:3000065 ! parent
+
+[Term]
+id: GO:3000107
+name: cellular_component term 107
+namespace: cellular_component
+is_a: GO:3000051 ! parent
+relationship: part_of GO:3000070 ! parent
+
+[Term]
+id: GO:3000108
+name: cellular_component term 108
+namespace: cellular_component
+is_a: GO:3000100 ! parent
+relationship: part_of GO:3000014 ! parent
+
+[Term]
+id: GO:3000109
+name: cellular_component term 109
+namespace: cellular_component
+is_a: GO:3000074 ! parent
+
+[Term]
+id: GO:3000110
+name: cellular_component term 110
+namespace: cellular_component
+is_a: GO:3000055 ! parent
+relationship: part_of GO:3000057 ! parent
+
+[Term]
+id: GO:3000111
+name: cellular_component term 111
+namespace: cellular_component
+is_a: GO:3000091 ! parent
+
+[Term]
+id: GO:3000112
+name: cellular_component term 112
+namespace: cellular_component
+is_a: GO:3000039 ! parent
+
+[Term]
+id: GO:3000113
+name: cellular_component term 113
+namespace: cellular_component
+is_a: GO:3000003 ! parent
+relationship: part_of GO:3000090 ! parent
+
+[Term]
+id: GO:3000114
+name: cellular_component term 114
+namespace: cellular_component
+is_a: GO:3000034 ! parent
+relationship: part_of GO:3000058 ! parent
+
+[Term]
+id: GO:3000115
+name: cellular_component term 115
+namespace: cellular_component
+is_a: GO:3000088 ! parent
+
+[Term]
+id: GO:3000116
+name: cellular_component term 116
+namespace: cellular_component
+is_a: GO:3000087 ! parent
+
+[Term]
+id: GO:3000117
+name: cellular_component term 117
+namespace: cellular_component
+is_a: GO:3000038 ! parent
+relationship: part_of GO:3000069 ! parent
+
+[Term]
+id: GO:3000118
+name: cellular_component term 118
+namespace: cellular_component
+is_a: GO:3000047 ! parent
+
+[Term]
+id: GO:3000119
+name: cellular_component term 119
+namespace: cellular_component
+is_a: GO:3000115 ! parent
+
+[Term]
+id: GO:3000120
+name: cellular_component term 120
+namespace: cellular_component
+is_a: GO:3000032 ! parent
+
+[Term]
+id: GO:3000121
+name: cellular_component term 121
+namespace: cellular_component
+is_a: GO:3000003 ! parent
+
+[Term]
+id: GO:3000122
+name: cellular_component term 122
+namespace: cellular_component
+is_a: GO:3000105 ! parent
+
+[Term]
+id: GO:3000123
+name: cellular_component term 123
+namespace: cellular_component
+is_a: GO:3000071 ! parent
+
+[Term]
+id: GO:3000124
+name: cellular_component term 124
+namespace: cellular_component
+is_a: GO:3000000 ! parent
+relationship: part_of GO:3000104 ! parent
+
+[Term]
+id: GO:3000125
+name: cellular_component term 125
+namespace: cellular_component
+is_a: GO:3000017 ! parent
+relationship: part_of GO:3000064 ! parent
+
+[Term]
+id: GO:3000126
+name: cellular_component term 126
+namespace: cellular_component
+is_a: GO:3000096 ! parent
+
+[Term]
+id: GO:3000127
+name: cellular_component term 127
+namespace: cellular_component
+is_a: GO:3000066 ! parent
+relationship: part_of GO:3000018 ! parent
+
+[Term]
+id: GO:3000128
+name: cellular_component term 128
+namespace: cellular_component
+is_a: GO:3000097 ! parent
+
+[Term]
+id: GO:3000129
+name: cellular_component term 129
+namespace: cellular_component
+is_a: GO:3000016 ! parent
+relationship: part_of GO:3000024 ! parent
+
+[Term]
+id: GO:3000130
+name: cellular_component term 130
+namespace: cellular_component
+is_a: GO:3000118 ! parent
+
+[Term]
+id: GO:3000131
+name: cellular_component term 131
+namespace: cellular_component
+is_a: GO:3000013 ! parent
+
+[Term]
+id: GO:3000132
+name: cellular_component term 132
+namespace: cellular_component
+is_a: GO:3000084 ! parent
+
+[Term]
+id: GO:3000133
+name: cellular_component term 133
+namespace: cellular_component
+is_a: GO:3000053 ! parent
+relationship: part_of GO:3000027 ! parent
+
+[Term]
+id: GO:3000134
+name: cellular_component term 134
+namespace: cellular_component
+is_a: GO:3000064 ! parent
+relationship: part_of GO:3000009 ! parent
+
+[Term]
+id: GO:3000135
+name: cellular_component term 135
+namespace: cellular_component
+is_a: GO:3000105 ! parent
+
+[Term]
+id: GO:3000136
+name: cellular_component term 136
+namespace: cellular_component
+is_a: GO:3000090 ! parent
+relationship: part_of GO:3000083 ! parent
+
+[Term]
+id: GO:3000137
+name: cellular_component term 137
+namespace: cellular_component
+is_a: GO:3000101 ! parent
+relationship: part_of GO:3000104 ! parent
+
+[Term]
+id: GO:3000138
+name: cellular_component term 138
+namespace: cellular_component
+is_a: GO:3000080 ! parent
+relationship: part_of GO:3000017 ! parent
+
+[Term]
+id: GO:3000139
+name: cellular_component term 139
+namespace: cellular_component
+is_a: GO:3000110 ! parent
+relationship: part_of GO:3000117 ! parent
+
+[Term]
+id: GO:3000140
+name: cellular_component term 140
+namespace: cellular_component
+is_a: GO:3000065 ! parent
+relationship: part_of GO:3000048 ! parent
+
+[Term]
+id: GO:3000141
+name: cellular_component term 141
+namespace: cellular_component
+is_a: GO:3000024 ! parent
+
+[Term]
+id: GO:3000142
+name: cellular_component term 142
+namespace: cellular_component
+is_a: GO:3000018 ! parent
+
+[Term]
+id: GO:3000143
+name: cellular_component term 143
+namespace: cellular_component
+is_a: GO:3000019 ! parent
+relationship: part_of GO:3000087 ! parent
+
+[Term]
+id: GO:3000144
+name: cellular_component term 144
+namespace: cellular_component
+is_a: GO:3000109 ! parent
+relationship: part_of GO:3000103 ! parent
+
+[Term]
+id: GO:3000145
+name: cellular_component term 145
+namespace: cellular_component
+is_a: GO:3000112 ! parent
+relationship: part_of GO:3000028 ! parent
+
+[Term]
+id: GO:3000146
+name: cellular_component term 146
+namespace: cellular_component
+is_a: GO:3000099 ! parent
+
+[Term]
+id: GO:3000147
+name: cellular_component term 147
+namespace: cellular_component
+is_a: GO:3000013 ! parent
+
+[Term]
+id: GO:3000148
+name: cellular_component term 148
+namespace: cellular_component
+is_a: GO:3000045 ! parent
+
+[Term]
+id: GO:3000149
+name: cellular_component term 149
+namespace: cellular_component
+is_a: GO:3000120 ! parent
+
