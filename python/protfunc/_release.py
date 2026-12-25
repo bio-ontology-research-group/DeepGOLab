@@ -39,4 +39,5 @@ def obo_release_id(path: str | Path, name: str | None = None) -> str:
         version = "unknown"
     if name is None:
         name = (ontology or path.name.split(".")[0]).split("/")[-1].split(".")[0].replace("-basic", "")
+        name = re.sub(r"[_-]\d{4}-\d{2}-\d{2}$", "", name)
     return f"{name}:{version}:{file_sha256(path)[:8]}"

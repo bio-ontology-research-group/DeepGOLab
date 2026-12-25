@@ -41,3 +41,6 @@ markers = ["slow: needs downloaded data or long runtime", "gpu: needs a GPU", "t
 
 [tool.ruff]
 line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
