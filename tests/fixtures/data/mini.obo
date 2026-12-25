@@ -1,0 +1,49 @@
+format-version: 1.2
+data-version: releases/2016-01-16
+ontology: go
+
+[Term]
+id: GO:0003674
+name: molecular_function
+namespace: molecular_function
+
+[Term]
+id: GO:0003824
+name: catalytic activity
+namespace: molecular_function
+is_a: GO:0003674 ! molecular_function
+
+[Term]
+id: GO:0016301
+name: kinase activity
+namespace: molecular_function
+alt_id: GO:0099999
+is_a: GO:0003824 ! catalytic activity
+
+[Term]
+id: GO:0000001
+name: obsolete thing
+namespace: molecular_function
+is_obsolete: true
+
+[Term]
+id: GO:0008150
+name: biological_process
+namespace: biological_process
+
+[Term]
+id: GO:0009987
+name: cellular process
+namespace: biological_process
+is_a: GO:0008150 ! biological_process
+
+[Term]
+id: GO:0005575
+name: cellular_component
+namespace: cellular_component
+
+[Term]
+id: GO:0005622
+name: intracellular
+namespace: cellular_component
+is_a: GO:0005575 ! cellular_component

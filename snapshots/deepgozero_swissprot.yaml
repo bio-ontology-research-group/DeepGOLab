@@ -1,0 +1,40 @@
+name: deepgozero_swissprot
+description: 'UniProtKB/Swiss-Prot dataset of DeepGOZero (Kulmanov, Guzman-Vega, ..., Hoehndorf 2022): release 2021_04,
+  GO 2021-11-16, per aspect train/valid/test pickles with the 50 %-identity grouped split, DIAMOND test hits and
+  InterPro features. Only data tables, FASTA, go.obo and hit files are unpacked (not model weights or the multi-GB
+  prediction pickles).'
+resources:
+- name: data
+  url: https://deepgo.cbrc.kaust.edu.sa/data/deepgozero/data.tar.gz
+  sha256: 1ba1b70547b3ed5f620a001145f3bbe3cc5a9117935216a678a8dc78baecf9eb
+  size: 8317208621
+  as_of: '2021-11-16'
+  release: Swiss-Prot 2021_04 (29 Sep 2021), GO 2021-11-16
+  filename: data.tar.gz
+  unpack: tar.gz
+  members:
+  - data/go.obo
+  - data/swissprot_exp.pkl
+  - data/swissprot_exp.fa
+  - data/swissprot_exp.sim
+  - data/mf/terms.pkl
+  - data/mf/train_data.pkl
+  - data/mf/valid_data.pkl
+  - data/mf/test_data.pkl
+  - data/mf/test_diamond.res
+  - data/mf/interpros.pkl
+  - data/bp/terms.pkl
+  - data/bp/train_data.pkl
+  - data/bp/valid_data.pkl
+  - data/bp/test_data.pkl
+  - data/bp/test_diamond.res
+  - data/bp/interpros.pkl
+  - data/cc/terms.pkl
+  - data/cc/train_data.pkl
+  - data/cc/valid_data.pkl
+  - data/cc/test_data.pkl
+  - data/cc/test_diamond.res
+  - data/cc/interpros.pkl
+  as_of_note: The paper (kulmanov2022_deepgozero.txt, section 2.1) states Swiss-Prot release 2021_04 of 29 Sep 2021
+    and GO released 2021-11-16; as_of is the later of the two. The tarball was last modified 2022-01-13 (HTTP Last-Modified).
+    Verify against the go.obo data-version after the first fetch (see docs/datasets.md).

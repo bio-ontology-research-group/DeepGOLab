@@ -1,0 +1,339 @@
+name: go_releases
+description: 'GO go-basic.obo and go.obo: the last release of every year 2010-2026 plus the releases the DeepGO
+  papers cite. Fetch what you need with Snapshot.fetch(names).'
+resources:
+- name: go_2010-12-01
+  url: https://release.geneontology.org/2010-12-01/ontology/go.obo
+  sha256: 45fb8a375954c4b022081c0ce4006ba23ec13a10be9becec0880439159d9236f
+  size: 20403704
+  as_of: '2010-12-01'
+  release: data-version 2010-11-30
+  filename: go_2010-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2010 in the
+    https://release.geneontology.org/ index; file header data-version is 2010-11-30 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_2011-12-01
+  url: https://release.geneontology.org/2011-12-01/ontology/go.obo
+  sha256: 4928c51379812ec46590b22c278a9c37958871251957b2dd7b56b8005bedf8cc
+  size: 24369315
+  as_of: '2011-12-01'
+  release: data-version 2011-11-30
+  filename: go_2011-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2011 in the
+    https://release.geneontology.org/ index; file header data-version is 2011-11-30 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_2012-12-01
+  url: https://release.geneontology.org/2012-12-01/ontology/go.obo
+  sha256: 97b79dfba6887a0d3f21077e565568315f3881f178a35343cca50bbebd7441a9
+  size: 27948460
+  as_of: '2012-12-01'
+  release: data-version 2012-11-27
+  filename: go_2012-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2012 in the
+    https://release.geneontology.org/ index; file header data-version is 2012-11-27 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_basic_2013-12-01
+  url: https://release.geneontology.org/2013-12-01/ontology/go-basic.obo
+  sha256: 2004f361f5d485e181f62068fa2b5ad1811c736a6476d994b805003be447afcd
+  size: 27361464
+  as_of: '2013-12-01'
+  release: data-version 2013-11-30
+  filename: go-basic_2013-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2013 in the
+    https://release.geneontology.org/ index; file header data-version is 2013-11-30 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_2013-12-01
+  url: https://release.geneontology.org/2013-12-01/ontology/go.obo
+  sha256: 8213ab1fe16eba48105c0d5d67225d3989f908cd283a3ab7f9bc48e94b482fac
+  size: 29346400
+  as_of: '2013-12-01'
+  release: data-version 2013-11-30
+  filename: go_2013-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2013 in the
+    https://release.geneontology.org/ index; file header data-version is 2013-11-30 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_basic_2014-12-01
+  url: https://release.geneontology.org/2014-12-01/ontology/go-basic.obo
+  sha256: cbddec0e9816acb6c9599db36e19bf96d3a75c9b79ad4ac4869c9064951578bb
+  size: 29444502
+  as_of: '2014-12-01'
+  release: data-version 2014-11-29
+  filename: go-basic_2014-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2014 in the
+    https://release.geneontology.org/ index; file header data-version is 2014-11-29 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_2014-12-01
+  url: https://release.geneontology.org/2014-12-01/ontology/go.obo
+  sha256: 74918157765da8d86ad0d72c1e182127bd8b81e002037b2fa1470f438c87dd6f
+  size: 31655112
+  as_of: '2014-12-01'
+  release: data-version 2014-11-29
+  filename: go_2014-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2014 in the
+    https://release.geneontology.org/ index; file header data-version is 2014-11-29 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_basic_2015-12-01
+  url: https://release.geneontology.org/2015-12-01/ontology/go-basic.obo
+  sha256: 55ad17c12b3551368b8928dc08fe6ff7bd00bb12956846ade5d83820cf4aa81b
+  size: 31478395
+  as_of: '2015-12-01'
+  release: data-version 2015-11-27
+  filename: go-basic_2015-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2015 in the
+    https://release.geneontology.org/ index; file header data-version is 2015-11-27 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_2015-12-01
+  url: https://release.geneontology.org/2015-12-01/ontology/go.obo
+  sha256: db4cf2b1fe734e535e13f134e03ed854cc3bf7aa968946213843612fa638d36a
+  size: 33972504
+  as_of: '2015-12-01'
+  release: data-version 2015-11-27
+  filename: go_2015-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2015 in the
+    https://release.geneontology.org/ index; file header data-version is 2015-11-27 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_basic_2016-06-01
+  url: https://release.geneontology.org/2016-06-01/ontology/go-basic.obo
+  sha256: aafba59201c3bee0105d689dc5f1bf98a6ddbf386c341c3a7cf00ec2b6fdde3d
+  size: 32192871
+  as_of: '2016-06-01'
+  release: data-version 2016-05-31
+  filename: go-basic_2016-06-01.obo
+  as_of_note: 'release date = directory name on release.geneontology.org; GO release cited by the DeepGOPlus paper
+    for CAFA3 (kulmanov2020_deepgoplus.txt: ''released on 1 June 2016''); file header data-version is 2016-05-31
+    (earlier than the directory date; as_of uses the directory date, which is never earlier than the content)'
+- name: go_2016-06-01
+  url: https://release.geneontology.org/2016-06-01/ontology/go.obo
+  sha256: 9b4c0c28d73ba41ae4c684d78b354d2c8bea691a5d759d4cdd188eecdd307ca2
+  size: 34762536
+  as_of: '2016-06-01'
+  release: data-version 2016-05-31
+  filename: go_2016-06-01.obo
+  as_of_note: 'release date = directory name on release.geneontology.org; GO release cited by the DeepGOPlus paper
+    for CAFA3 (kulmanov2020_deepgoplus.txt: ''released on 1 June 2016''); file header data-version is 2016-05-31
+    (earlier than the directory date; as_of uses the directory date, which is never earlier than the content)'
+- name: go_basic_2016-12-01
+  url: https://release.geneontology.org/2016-12-01/ontology/go-basic.obo
+  sha256: f52c5907e4a00428bb642e66fcc017b4fa3ea7b1f6bd1e51473eb43346d45511
+  size: 33120469
+  as_of: '2016-12-01'
+  release: data-version 2016-11-29
+  filename: go-basic_2016-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2016 in the
+    https://release.geneontology.org/ index; file header data-version is 2016-11-29 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_2016-12-01
+  url: https://release.geneontology.org/2016-12-01/ontology/go.obo
+  sha256: c76c2627bb5ed730fedc9e9aeb152f23ee5b04a2272068895072cfe437147823
+  size: 35794008
+  as_of: '2016-12-01'
+  release: data-version 2016-11-29
+  filename: go_2016-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2016 in the
+    https://release.geneontology.org/ index; file header data-version is 2016-11-29 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_basic_2017-12-01
+  url: https://release.geneontology.org/2017-12-01/ontology/go-basic.obo
+  sha256: 0eebb1db9f477b98b895ffb502a2523ea71a3cbcb47de11c876ad811e4f1c0b8
+  size: 33755555
+  as_of: '2017-12-01'
+  release: data-version 2017-11-30
+  filename: go-basic_2017-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2017 in the
+    https://release.geneontology.org/ index; file header data-version is 2017-11-30 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_2017-12-01
+  url: https://release.geneontology.org/2017-12-01/ontology/go.obo
+  sha256: 27d8dec320a64a8e4a9f32996bbdda3e336cd9dd24a98d22904ad00f15ace863
+  size: 36479727
+  as_of: '2017-12-01'
+  release: data-version 2017-11-30
+  filename: go_2017-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2017 in the
+    https://release.geneontology.org/ index; file header data-version is 2017-11-30 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_basic_2018-12-01
+  url: https://release.geneontology.org/2018-12-01/ontology/go-basic.obo
+  sha256: 2932e4f352d9d18099b336c7a6ced5f9e2ee3483ce05fedbc60aa05a3848808d
+  size: 30920991
+  as_of: '2018-12-01'
+  release: data-version 2018-12-01
+  filename: go-basic_2018-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2018 in the
+    https://release.geneontology.org/ index; file header data-version is 2018-12-01
+- name: go_2018-12-01
+  url: https://release.geneontology.org/2018-12-01/ontology/go.obo
+  sha256: 8d3c1eeb16a9b68cf1de1ef717a4a2f527ab9b1d56eeb94d8844eaf2483e591b
+  size: 33654831
+  as_of: '2018-12-01'
+  release: data-version 2018-12-01
+  filename: go_2018-12-01.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2018 in the
+    https://release.geneontology.org/ index; file header data-version is 2018-12-01
+- name: go_basic_2019-12-09
+  url: https://release.geneontology.org/2019-12-09/ontology/go-basic.obo
+  sha256: fa2d88125ae6ccc372f56bf352253194ad1612238c15488ef33da2a887c5a7dd
+  size: 31294034
+  as_of: '2019-12-09'
+  release: data-version 2019-12-09
+  filename: go-basic_2019-12-09.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2019 in the
+    https://release.geneontology.org/ index; file header data-version is 2019-12-09
+- name: go_2019-12-09
+  url: https://release.geneontology.org/2019-12-09/ontology/go.obo
+  sha256: 9d7c9ac9be375b293ee6c9d90c6fff05a763352f90d9b8e7a0fb7bc86724eb15
+  size: 34039168
+  as_of: '2019-12-09'
+  release: data-version 2019-12-09
+  filename: go_2019-12-09.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2019 in the
+    https://release.geneontology.org/ index; file header data-version is 2019-12-09
+- name: go_basic_2020-12-08
+  url: https://release.geneontology.org/2020-12-08/ontology/go-basic.obo
+  sha256: bd6474bd048a67021b2cf482b056b1074ea8f96ddd60e6ae13e24af68cbe5c46
+  size: 30968209
+  as_of: '2020-12-08'
+  release: data-version 2020-12-08
+  filename: go-basic_2020-12-08.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2020 in the
+    https://release.geneontology.org/ index; file header data-version is 2020-12-08
+- name: go_2020-12-08
+  url: https://release.geneontology.org/2020-12-08/ontology/go.obo
+  sha256: 6967017be4fe7f5c9ecebb71ee881a47a520a09548c6ddc40faaddaa7c4d75de
+  size: 33762076
+  as_of: '2020-12-08'
+  release: data-version 2020-12-08
+  filename: go_2020-12-08.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2020 in the
+    https://release.geneontology.org/ index; file header data-version is 2020-12-08
+- name: go_basic_2021-11-16
+  url: https://release.geneontology.org/2021-11-16/ontology/go-basic.obo
+  sha256: dd5f9adc35b6309412161c43f7b39d23dc1954bcb81ff035ffddd379de3e1031
+  size: 30894516
+  as_of: '2021-11-16'
+  release: data-version 2021-11-16
+  filename: go-basic_2021-11-16.obo
+  as_of_note: 'release date = directory name on release.geneontology.org; GO release used by the DeepGOZero and
+    DeepGO-SE Swiss-Prot datasets (kulmanov2022_deepgozero.txt, kulmanov2024_deepgose.txt: ''released on 2021-11-16'');
+    file header data-version is 2021-11-16'
+- name: go_2021-11-16
+  url: https://release.geneontology.org/2021-11-16/ontology/go.obo
+  sha256: 0a6b4876004554c7bfa784bba6e6e8558b5711eb1d1abf85a751e6c70909af83
+  size: 33820417
+  as_of: '2021-11-16'
+  release: data-version 2021-11-16
+  filename: go_2021-11-16.obo
+  as_of_note: 'release date = directory name on release.geneontology.org; GO release used by the DeepGOZero and
+    DeepGO-SE Swiss-Prot datasets (kulmanov2022_deepgozero.txt, kulmanov2024_deepgose.txt: ''released on 2021-11-16'');
+    file header data-version is 2021-11-16'
+- name: go_basic_2021-12-15
+  url: https://release.geneontology.org/2021-12-15/ontology/go-basic.obo
+  sha256: 1ce9dcc9835de8cb7ea670b009c3ea07285aed45a3fb07b98b49ba0b208d944a
+  size: 30917294
+  as_of: '2021-12-15'
+  release: data-version 2021-12-15
+  filename: go-basic_2021-12-15.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2021 in the
+    https://release.geneontology.org/ index; file header data-version is 2021-12-15
+- name: go_2021-12-15
+  url: https://release.geneontology.org/2021-12-15/ontology/go.obo
+  sha256: 664ae6dee881c4d304f497ca4d820f5ee66ce6c332e8e6117201206dbecfe0ec
+  size: 33854570
+  as_of: '2021-12-15'
+  release: data-version 2021-12-15
+  filename: go_2021-12-15.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2021 in the
+    https://release.geneontology.org/ index; file header data-version is 2021-12-15
+- name: go_basic_2022-12-04
+  url: https://release.geneontology.org/2022-12-04/ontology/go-basic.obo
+  sha256: 8adb42126f011841e1284a6174f025a60cae44e442bd2a033fee5a8c4021155d
+  size: 30977453
+  as_of: '2022-12-04'
+  release: data-version 2022-12-04
+  filename: go-basic_2022-12-04.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2022 in the
+    https://release.geneontology.org/ index; file header data-version is 2022-12-04
+- name: go_2022-12-04
+  url: https://release.geneontology.org/2022-12-04/ontology/go.obo
+  sha256: bb5972a4233c789af77750e680ed4a2123c5c236c08366e523f45e5eba2a7eee
+  size: 34075376
+  as_of: '2022-12-04'
+  release: data-version 2022-12-04
+  filename: go_2022-12-04.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2022 in the
+    https://release.geneontology.org/ index; file header data-version is 2022-12-04
+- name: go_basic_2023-11-15
+  url: https://release.geneontology.org/2023-11-15/ontology/go-basic.obo
+  sha256: 0098e05bdb1a712a0bfa5ad7d3bb584d1dc0306667dcd69a3cc6cd40f5d7aa2c
+  size: 31136976
+  as_of: '2023-11-15'
+  release: data-version 2023-11-15
+  filename: go-basic_2023-11-15.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2023 in the
+    https://release.geneontology.org/ index; file header data-version is 2023-11-15
+- name: go_2023-11-15
+  url: https://release.geneontology.org/2023-11-15/ontology/go.obo
+  sha256: 5d0d56ab97594655ed37025dd41e8a9997bcd4eecba3f01a9e9fb166f872bee5
+  size: 34315495
+  as_of: '2023-11-15'
+  release: data-version 2023-11-15
+  filename: go_2023-11-15.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2023 in the
+    https://release.geneontology.org/ index; file header data-version is 2023-11-15
+- name: go_basic_2024-11-03
+  url: https://release.geneontology.org/2024-11-03/ontology/go-basic.obo
+  sha256: 385331279bd6d44666a6959a9a1719d9b3600c7801313d33745f043934d1912f
+  size: 31203206
+  as_of: '2024-11-03'
+  release: data-version 2024-10-27
+  filename: go-basic_2024-11-03.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2024 in the
+    https://release.geneontology.org/ index; file header data-version is 2024-10-27 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_2024-11-03
+  url: https://release.geneontology.org/2024-11-03/ontology/go.obo
+  sha256: 74c8e77a44528e60b7878e97e6e849f916cae2df28818af6b05acb5a477139a6
+  size: 34823340
+  as_of: '2024-11-03'
+  release: data-version 2024-11-03
+  filename: go_2024-11-03.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2024 in the
+    https://release.geneontology.org/ index; file header data-version is 2024-11-03
+- name: go_basic_2025-10-10
+  url: https://release.geneontology.org/2025-10-10/ontology/go-basic.obo
+  sha256: 4e3ce039a6ad3d45e2752097625330152cc8ae97d35d824c7fcb0735b45d0fc3
+  size: 31417323
+  as_of: '2025-10-10'
+  release: data-version 2025-10-10
+  filename: go-basic_2025-10-10.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2025 in the
+    https://release.geneontology.org/ index; file header data-version is 2025-10-10
+- name: go_2025-10-10
+  url: https://release.geneontology.org/2025-10-10/ontology/go.obo
+  sha256: be1e8bb014140738729bf555f638bb605e1a48c149671d41a6bcd074db6b851a
+  size: 35266549
+  as_of: '2025-10-10'
+  release: data-version 2025-10-10
+  filename: go_2025-10-10.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2025 in the
+    https://release.geneontology.org/ index; file header data-version is 2025-10-10
+- name: go_basic_2026-08-05
+  url: https://release.geneontology.org/2026-08-05/ontology/go-basic.obo
+  sha256: b08d45b268b8c24ccb2513dbbbc7d4df9f6521c099b413f79eb31e06e0fa3bcc
+  size: 32227785
+  as_of: '2026-08-05'
+  release: data-version 2026-07-26
+  filename: go-basic_2026-08-05.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2026 in the
+    https://release.geneontology.org/ index; file header data-version is 2026-07-26 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)
+- name: go_2026-08-05
+  url: https://release.geneontology.org/2026-08-05/ontology/go.obo
+  sha256: d3593751d885ca160b2ab7baf6c7eccd88ca3c4599f79436c674bad661095ff0
+  size: 36726956
+  as_of: '2026-08-05'
+  release: data-version 2026-07-26
+  filename: go_2026-08-05.obo
+  as_of_note: release date = directory name on release.geneontology.org; last GO release of the year 2026 in the
+    https://release.geneontology.org/ index; file header data-version is 2026-07-26 (earlier than the directory
+    date; as_of uses the directory date, which is never earlier than the content)

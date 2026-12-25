@@ -1,0 +1,35 @@
+name: cafa3_deepgoplus
+description: 'CAFA3 training and benchmark data as repackaged by DeepGOPlus (Kulmanov & Hoehndorf 2020): pandas
+  pickles, go.obo, DIAMOND result files. Only the members listed under `members` are unpacked.'
+resources:
+- name: data_cafa
+  url: https://deepgoplus.bio2vec.net/data/data-cafa.tar.gz
+  sha256: 770a48bc503b3df4eab133e56c9ef602cf80dffa5634f4fd0b3a88df894c8112
+  size: 1072198260
+  as_of: '2017-11-15'
+  release: data-cafa.tar.gz (DeepGOPlus README, CAFA3 challenge dataset)
+  filename: data-cafa.tar.gz
+  unpack: tar.gz
+  members:
+  - go.obo
+  - train_data.pkl
+  - test_data.pkl
+  - terms.pkl
+  - train_data.fa
+  - test_data.fa
+  - test_diamond.res
+  - diamond.res
+  - train_data_train.pkl
+  - train_data_valid.pkl
+  - train_data_train.fa
+  - train_data_valid.fa
+  - valid_diamond.res
+  - training.csv
+  - benchmark20171115/00README.txt
+  - CAFA3_training_data/00README.txt
+  - CAFA3_training_data/proteins.txt
+  - CAFA3_training_data/uniprot_sprot_exp.txt
+  - benchmark20171115/groundtruth/*.txt
+  as_of_note: 'Date of the latest knowledge in the data, not of the file: the test benchmark of CAFA3 was published
+    on 2017-11-15 (kulmanov2020_deepgoplus.txt, Materials and Methods; benchmark20171115 directory name). The tarball
+    itself was last modified 2021-06-02 (HTTP Last-Modified).'
