@@ -1,0 +1,7 @@
+query	target	pident	length	evalue	bitscore
+q1	t1	80.0	100	1e-50	200
+q1	t2	50.0	100	1e-20	100
+q1	t3	30.0	100	1e-5	50
+q1	x9	99.0	100	1e-100	400
+q2	t3	90.0	100	1e-80	300
+q2	t4	60.0	100	0.5	100
