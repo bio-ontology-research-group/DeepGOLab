@@ -365,9 +365,9 @@ stopped elsewhere on the identical trajectory:
 
 | checkpoint | validation loss | MF Fmax | BP Fmax | CC Fmax |
 |---|---|---|---|---|
-| after epoch 1 (`cafa3_diag2`) | 0.03956 | 0.367 | 0.365 | 0.584 |
+| after epoch 1 (recipe with `epochs: 2`) | 0.03956 | 0.367 | 0.365 | 0.584 |
 | after epoch 2, what the recipe keeps | **0.03871** | 0.395 | 0.377 | 0.594 |
-| after epoch 4, no early stopping (`cafa3_diag4`) | 0.04004 | **0.424** | **0.391** | 0.578 |
+| after epoch 4 (`epochs: 5`, `early_stopping: null`) | 0.04004 | **0.424** | **0.391** | 0.578 |
 | their checkpoint, published | 0.03956 | 0.420 | 0.378 | 0.607 |
 
 The epoch-1 model sits on their validation loss to five decimals (0.039556 against 0.039561) and
