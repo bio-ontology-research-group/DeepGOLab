@@ -25,6 +25,7 @@ pred.save("model_dir");  NeuralPredictor.load("model_dir")
 | one-hot | `features/onehot.py` | `featurizer:onehot` |
 | language-model embeddings | `features/plm.py` | `featurizer:plm` |
 | features supplied by the caller | `features/store.py` | `featurizer:precomputed` |
+| bulk extraction from a FASTA | `features/extract.py` | (module, `python -m protfunc.features.extract`) |
 | encoders | `nn/encoders.py` | `encoder:mlp`, `encoder:deepgocnn` |
 | scorers | `nn/scorers.py` | `scorer:flat` |
 | losses | `nn/losses.py` | `loss:bce`, `weighted_bce`, `focal`, `asl` |
@@ -55,6 +56,68 @@ writer runs). A crashed `put` leaves unreferenced rows at the end of the file, w
   stored as `dtype`. `compute(proteins)` returns a view with `get(ids)`.
   Only ESM-2 was tested against a real checkpoint (esm2_t6_8M_UR50D); ProtT5 and ProtBERT code paths are
   exercised only through the shared code, not against their checkpoints.
+
+### Bulk extraction (`protfunc.features.extract`)
+
+`python -m protfunc.features.extract --fasta F --model M --store-root R` fills an `EmbeddingStore`
+with the embeddings of every sequence of a FASTA file.  The FASTA ids are used as store keys, so
+write the file with `seq_key(sequence)` as the id and one record per distinct sequence; the store is
+then shared by every dataset that contains that sequence.  The module imports only
+`numpy`, `pyarrow`, `torch` and `transformers` (not the Rust core), so a plain virtualenv on a GPU
+cluster is enough.
+
+* **resumable** -- only `store.missing(keys)` is computed and each chunk of `--flush-every`
+  sequences is appended and indexed before the next one starts, so a crash or a Slurm time limit
+  costs at most one chunk.
+* **length-sorted** -- the remaining sequences are processed shortest first, so a chunk holds
+  sequences of similar length and few padded tokens are computed.
+* **truncation** -- `--max-len` residues are kept (`long=truncate`); the number of truncated
+  sequences is reported.
+* `--sample N` takes N sequences spread evenly over the length-sorted list (a representative test
+  run that also contains the longest sequences); `--limit N` takes the N shortest.
+* `--stats FILE` writes a JSON record (model, hub revision, dtype, device, truncation, wall time,
+  proteins/s, residues/s) while the job runs, so progress can be read without parsing the log.
+
+### Packaged embeddings (`protfunc.features.package`)
+
+An `EmbeddingStore` becomes a downloadable part of the library as **three files** -- no thousands
+of small ones:
+
+    <encoder-id>/pooled.npy       [n, dim] float16 (or float32), rows renumbered 0..n-1
+    <encoder-id>/index.parquet    key (sha1 of the sequence), row, length, truncated
+    <encoder-id>/manifest.json    model, hub revision, layer, pooling, max_len, long, dtype, dim,
+                                  n_proteins, n_truncated, residues, tool versions, extraction
+                                  throughput, and the sha256 and size of the two files above
+
+packed into one `<encoder-id>.tar.gz`.
+
+    python -m protfunc.features.package pack --store $PROTFUNC_DATA/embeddings/<id> --out dist \
+        --fasta all.fasta --stats stats.json
+    python -m protfunc.features.package install dist/<id>          # or the unpacked archive
+
+`install` verifies both files against the manifest's sha256 and writes a normal, writable store
+under `$PROTFUNC_DATA/embeddings/<encoder-id>/`, so a featurizer afterwards computes only the
+sequences the download does not contain.  An existing store at that path is kept unless `--force`
+(it may hold more rows than the download).
+
+`snapshots/embeddings.yaml` pins one archive per model (sha256, size, `as_of`, the model revision
+in `release`). Four resources exist, each covering the **116,400 distinct sequences of every
+dataset of the library** (cafa3_deepgoplus, deepgozero_swissprot, deepgo_se, deepfri_go,
+deepfri_ec, cafa3_official), mean-pooled, truncated at 1,022 residues:
+
+| resource | model | layer | dim | dtype | archive |
+|---|---|---|---|---|---|
+| `esm2_t33_650M` | `facebook/esm2_t33_650M_UR50D` | last | 1,280 | float16 | 279 MB |
+| `prot_t5_xl_u50` | `Rostlab/prot_t5_xl_half_uniref50-enc` | last | 1,024 | float16 | 224 MB |
+| `esm1b_t33_650M` | `facebook/esm1b_t33_650M_UR50S` | last | 1,280 | float16 | 279 MB |
+| `esm2_t36_3B` | `facebook/esm2_t36_3B_UR50D` | 36 | 2,560 | float32 | 1,111 MB |
+
+ESM-2 3B is float32 because DeepGO-SE ships its vectors in that dtype and they are reused
+unchanged for the 76,548 sequences it covers (checked by recomputation, see
+`docs/reproductions/embed.md`).  `protfunc.features.package.fetch_store(name)` -- and `fetch: <name>` in a recipe's
+`features:` -- fetches, verifies and installs it.  **The download URLs are placeholders**: where
+these files are hosted is not decided (see `reports/embed.md`); `fetch_store` raises with the
+`install` command to use on a local copy instead.
 
 ## Mapping of published models
 

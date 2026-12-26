@@ -43,6 +43,9 @@ split:
   fit_folds: [train, valid]
   valid_fold: valid
   test_fold: test
+features:                                 # optional; see "Features" below
+  - {view: "embedding:esm2_650m", name: plm, precomputed: true,
+     params: {model: esm2_t33_650M_UR50D, pooling: mean, dtype: float16}}
 predictors:
   - {id: naive, name: naive_deepgo}
   - {id: diamond_score, name: diamond_score, views: {hits: hits:diamond}}
@@ -96,6 +99,90 @@ terms, the library version and git commit (with a `dirty` flag), the versions of
 tools (DIAMOND, MMseqs2, torch, ...), the per-step wall times, the total wall time and the peak
 resident memory.  A number in `metrics.parquet` can be traced to it without reading any code.
 
+## Features
+
+A dataset brings its own views (`sequence`, `taxon`, `hits:diamond`, `domains`, ...).  Anything
+that has to be *computed* from them -- a protein language model embedding, for instance -- is
+declared in `features:`, one entry per view:
+
+```yaml
+features:
+  - view: "embedding:esm2_650m"        # the name the predictors use; must contain a ':'
+    name: plm                          # a registered featurizer (`protfunc list featurizers`)
+    precomputed: true                  # refuse to compute anything (see below)
+    params: {model: esm2_t33_650M_UR50D, layer: -1, pooling: mean, max_len: 1022, dtype: float16}
+```
+
+Before any aspect runs, the runner builds the featurizer, calls `compute(dataset.proteins)` and
+attaches the resulting view under `view:`.  The view name is written out instead of being taken
+from the featurizer so that validating a recipe needs no model download.  `manifest.json` records
+the featurizer, its parameters, the resolved encoder id, the output shape, the wall time and -- for
+`plm` -- the hub revision of the checkpoint (`features` section).
+
+`precomputed: true` means **this run may not compute embeddings**.  Every sequence of the dataset
+must already be in the featurizer's `EmbeddingStore`; otherwise the run stops with the number of
+missing rows and the directory they are missing from.  That is how a recipe that needs a GPU model
+stays runnable on a machine without a GPU.
+
+`fetch: <resource>` names a resource of `snapshots/embeddings.yaml`: before the featurizer is
+built, that packaged embedding store is downloaded, verified against the lockfile's sha256 and
+installed under `$PROTFUNC_DATA/embeddings/<encoder-id>/` as a normal store.
+
+```yaml
+features:
+  - view: "embedding:esm2_650m"
+    name: plm
+    fetch: esm2_t33_650M                 # one resource per model in snapshots/embeddings.yaml
+    precomputed: true                    # ... and then nothing may be computed on top of it
+    params: {model: esm2_t33_650M_UR50D, layer: -1, pooling: mean, max_len: 1022, dtype: float16}
+```
+
+With `precomputed: false` the featurizer computes exactly the sequences the downloaded store does
+not contain (it asks `store.missing`), which is what a new dataset needs.  The download URLs are
+placeholders until the host is decided; until then install a local copy with
+`python -m protfunc.features.package install <dir>` (see "Embeddings" in `docs/neural.md`).
+
+## Embeddings from a cluster, predictions from another run
+
+(See also "Running on a cluster" below, which does the same for trained predictors through the
+prediction cache.)  The workstation has no usable GPU, so the two expensive steps -- language-model embedding
+extraction and neural-network training -- run on a Slurm cluster and only their *results* come
+back.  Two mechanisms, both of which keep the numbers reproducible because the manifest records
+where every part came from.
+
+**1. Embeddings: copy the store.**  The `EmbeddingStore` is keyed by the sha1 of the sequence, not
+by a protein id or a dataset, so it is portable.  On the cluster:
+
+    PYTHONPATH=<worktree>/python python -m protfunc.features.extract \
+        --fasta union.fasta --model esm2_t33_650M_UR50D --dtype float16 --device cuda \
+        --max-len 1022 --token-budget 16384 --store-root $SCRATCH/store --stats stats.json
+
+(`protfunc.features.extract` needs only numpy, pyarrow, torch and transformers -- not the Rust
+core -- so a plain virtualenv on the cluster is enough.  The FASTA ids are store keys; write it
+with `seq_key(sequence)` as the id.  The job is resumable: it computes `store.missing(keys)` only
+and flushes every `--flush-every` sequences, so a time limit costs at most one chunk.)
+
+Then `rsync` the store directory into `$PROTFUNC_DATA/embeddings/` on the workstation and run the
+recipe with `precomputed: true`.
+
+**2. Training: copy the run directory.**  Run the same recipe on the cluster for the predictors
+that need the GPU and copy the run directory back:
+
+    # cluster
+    protfunc run recipes/embedding_mlp_cafa3.yaml --out runs/mlp_remote --only mlp_esm2
+    # workstation
+    rsync -a cluster:.../runs/mlp_remote runs/
+    protfunc run recipes/embedding_mlp_cafa3.yaml --out runs/mlp --predictions-from runs/mlp_remote
+
+`--predictions-from DIR` reads `DIR/predictions/<predictor-id>__<aspect>__<fold>.npz` and uses
+those score matrices instead of fitting the predictor; everything else (labels, weights, metrics,
+targets, manifest) is computed locally.  The imported matrices are checked: same ontology release,
+every protein of the fold present, all folds of the predictor present or none.  An imported
+predictor needs neither its model nor its views, so the recipe runs even where the embeddings are
+absent (a `precomputed` feature that cannot be satisfied is then a warning and its view is left
+off; a predictor that still needs it fails with "needs view").  `manifest.json` records
+`predictions_from` and marks each predictor with `fitted_in_this_run` and `imported_from`.
+
 ## Caching
 
 Expensive intermediates (the built dataset, each predictor's per-fold scores) are cached under
@@ -107,7 +194,7 @@ recomputes and overwrites; `--no-cache` neither reads nor writes.
 
 | command | what it does |
 |---|---|
-| `protfunc run RECIPE [--out DIR] [--only P] [--force] [--no-cache] [--quiet]` | execute a recipe |
+| `protfunc run RECIPE [--out DIR] [--only P] [--aspect A] [--predictions-from DIR] [--force] [--no-cache] [--quiet]` | execute a recipe |
 | `protfunc data fetch NAME` | download and verify the resources of a snapshot lockfile |
 | `protfunc data build NAME [--out DIR]` | build a registered dataset and print its shape |
 | `protfunc eval --pred X.npz --truth Y.npz --ontology go.obo --metric cafa\|deepgo` | score one prediction |

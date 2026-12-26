@@ -222,6 +222,77 @@ def load_ontology(recipe: Recipe, ds: Dataset):
     return ontology
 
 
+def attach_features(recipe: Recipe, ds: Dataset, log=print, lenient: bool = False,
+                    needed: set[str] | None = None) -> dict[str, Any]:
+    """Build the recipe's featurizers and attach their views to ``ds.proteins``.
+
+    Returns one manifest record per view.  With ``precomputed: true`` nothing is computed: the
+    featurizer's cache must already hold every protein (see "Running on a cluster" in
+    ``docs/recipes.md``), otherwise :class:`RecipeError` says how many rows are missing.
+    ``lenient`` (set by ``--predictions-from``) turns an incomplete ``precomputed`` store into a
+    warning and leaves the view off the dataset: a predictor whose scores are imported needs no
+    features, and one that still needs them fails with "needs view".  ``needed`` (the view names
+    the selected predictors mention) skips the features that this run does not use at all, so
+    ``--only`` works when only one of several embeddings has been computed.
+    """
+    out: dict[str, Any] = {}
+    for spec in recipe.features:
+        t = time.perf_counter()
+        if needed is not None and spec.view not in needed:
+            log(f"[features] view {spec.view!r} not attached: no predictor of this run uses it")
+            out[spec.view] = {"featurizer": spec.name, "params": dict(spec.params), "attached": False,
+                              "reason": "no predictor of this run uses it"}
+            continue
+        if spec.fetch:
+            from .features.package import fetch_store
+
+            store = fetch_store(spec.fetch)
+            log(f"[features] view {spec.view!r}: fetched store {store.encoder} ({len(store)} rows)")
+        feat = resolve("featurizer", spec.name)(**spec.params)
+        if spec.precomputed:
+            try:
+                _assert_precomputed(spec, feat, ds)
+            except RecipeError as e:
+                if not lenient:
+                    raise
+                log(f"[features] view {spec.view!r} not attached: {e}")
+                out[spec.view] = {"featurizer": spec.name, "params": dict(spec.params),
+                                  "precomputed": True, "attached": False, "reason": str(e)}
+                continue
+        view = feat.compute(ds.proteins)
+        ds.proteins.views[spec.view] = view
+        rec: dict[str, Any] = {"featurizer": spec.name, "params": dict(spec.params),
+                               "precomputed": spec.precomputed, "id": getattr(feat, "id", None),
+                               "config": feat.config() if hasattr(feat, "config") else None,
+                               "output_shape": list(getattr(feat, "output_shape", ()) or ()),
+                               "seconds": round(time.perf_counter() - t, 2)}
+        if hasattr(feat, "model_revision"):
+            rec["model_revision"] = feat.model_revision()
+        out[spec.view] = rec
+        log(f"[features] view {spec.view!r} from featurizer {spec.name!r} "
+            f"({rec['id']}) in {rec['seconds']:.1f} s")
+    return out
+
+
+def _assert_precomputed(spec, feat, ds: Dataset) -> None:
+    """Refuse to compute: every protein of the dataset must already be in the featurizer's store."""
+    store = getattr(feat, "store", None)
+    if store is None or not hasattr(store, "missing"):
+        raise RecipeError(f"feature {spec.view!r}: featurizer {spec.name!r} has no store, "
+                          f"so `precomputed: true` cannot be checked")
+    from protfunc.features.store import seq_key
+
+    seqs = list(ds.proteins.view("sequence"))
+    keys = list(dict.fromkeys(seq_key(s) for s in seqs))
+    miss = store.missing(keys)
+    if miss:
+        raise RecipeError(
+            f"feature {spec.view!r} is declared precomputed, but {len(miss)} of {len(keys)} sequences "
+            f"are not in {store.dir}: compute them (protfunc.features.extract) and copy the store here; "
+            f"first missing key {miss[0]}"
+        )
+
+
 def _split_for(recipe: Recipe, ds: Dataset, aspect: str) -> Split:
     spec = recipe.split
     if spec.name is not None:
@@ -242,6 +313,7 @@ def run_recipe(
     out_dir: str | Path,
     *,
     only: Sequence[str] | None = None,
+    predictions_from: str | Path | None = None,
     force: bool = False,
     use_cache: bool = True,
     cache_root: str | Path | None = None,
@@ -260,9 +332,17 @@ def run_recipe(
     ontology = load_ontology(recipe, ds)
     timing["dataset"] = time.perf_counter() - step
 
+    step = time.perf_counter()
+    imported = Path(predictions_from) if predictions_from else None
+    if imported is not None and not (imported / "predictions").is_dir():
+        raise RecipeError(f"--predictions-from {imported}: no 'predictions' directory there")
+
     chosen = [p for p in recipe.predictors if only is None or p.id in only or p.name in only]
     if not chosen:
         raise RecipeError(f"--only {list(only)} selected no predictor of {[p.id for p in recipe.predictors]}")
+    feature_info = attach_features(recipe, ds, log, lenient=imported is not None,
+                                   needed=_views_mentioned(chosen, recipe.aspects))
+    timing["features"] = time.perf_counter() - step
     combiner_spec = recipe.combiner
     if combiner_spec is not None and any(c not in {p.id for p in chosen} for c in combiner_spec.components):
         log(f"[{recipe.name}] skipping combiner {combiner_spec.id!r}: not all components are run")
@@ -277,7 +357,7 @@ def run_recipe(
 
     for aspect in recipe.aspects:
         step = time.perf_counter()
-        ctx = _AspectRun(recipe, ds, ontology, aspect, cache, log)
+        ctx = _AspectRun(recipe, ds, ontology, aspect, cache, log, imported)
         manifest_folds[aspect] = ctx.fold_sizes
         manifest_terms[aspect] = ctx.term_info
         for spec in chosen:
@@ -319,6 +399,8 @@ def run_recipe(
                      "n_terms": int(len(ontology.terms)), "path": str(ds.ontology_path)},
         "tools": _tool_versions(),
         "views": _view_meta(ds),
+        "features": feature_info,
+        "predictions_from": str(imported) if imported else None,
         "seeds": {"recipe": recipe.seed},
         "folds": manifest_folds,
         "terms": manifest_terms,
@@ -334,6 +416,29 @@ def run_recipe(
     report = RunReport(recipe, out, table, targets, manifest, predictions)
     _write_run(report)
     return report
+
+
+def _views_mentioned(specs, aspects: Sequence[str]) -> set[str]:
+    """Every view-like string (containing a ``:``) that the given predictor specs mention.
+
+    Used to decide which ``features:`` entries a run actually needs: a feature whose view name
+    appears in no selected predictor's ``views:`` or parameters is not computed, so ``--only``
+    works when only one of several embeddings exists.  ``{aspect}`` is substituted first.
+    """
+    def strings(x):
+        if isinstance(x, str):
+            yield x
+        elif isinstance(x, dict):
+            yield from (v for i in x.values() for v in strings(i))
+        elif isinstance(x, (list, tuple)):
+            yield from (v for i in x for v in strings(i))
+
+    out: set[str] = set()
+    for spec in specs:
+        for aspect in aspects:
+            blob = _sub({"views": list(spec.views), "params": spec.params}, aspect)
+            out.update(v for v in strings(blob) if ":" in v)
+    return out
 
 
 def _view_meta(ds: Dataset) -> dict[str, Any]:
@@ -354,9 +459,11 @@ def _view_meta(ds: Dataset) -> dict[str, Any]:
 class _AspectRun:
     """Everything that happens inside one GO aspect of one recipe."""
 
-    def __init__(self, recipe: Recipe, ds: Dataset, ontology, aspect: str, cache: Cache, log):
+    def __init__(self, recipe: Recipe, ds: Dataset, ontology, aspect: str, cache: Cache, log,
+                 imported: Path | None = None):
         self.r, self.ds, self.ontology = recipe, ds, ontology
         self.aspect, self.cache, self.log = aspect, cache, log
+        self.imported = imported
         self.describe: dict[str, Any] = {}
 
         which = recipe.labels.which
@@ -441,14 +548,6 @@ class _AspectRun:
     # ---- predictors -----------------------------------------------------------------------------
     def run_predictor(self, spec) -> dict[str, ProteinTermMatrix]:
         params = _sub(dict(spec.params), self.aspect)
-        model = _build_with_ontology("predictor", {"name": spec.name, **params}, self.ontology)
-        needed = [_sub(v, self.aspect) for v in spec.views] + list(model.required_views)
-        for v in dict.fromkeys(needed):
-            if not self.ds.proteins.has(v):
-                raise RecipeError(
-                    f"predictor {spec.id!r} needs view {v!r}, which dataset {self.ds.name!r} does not have "
-                    f"(views: {sorted(self.ds.proteins.views)})"
-                )
         fit_folds = spec.fit_folds or self.r.split.fit_folds
         fit_ids = self.fit_ids if list(fit_folds) == list(self.r.split.fit_folds) else self._fold_ids(
             fit_folds, set(self.labels.proteins.tolist()))
@@ -473,6 +572,23 @@ class _AspectRun:
             folds[self.r.split.valid_fold] = self.valid_ids
         wanted = {f: ids for f, ids in folds.items() if len(ids)}
 
+        # predictions computed elsewhere (a cluster) come first: a predictor that is not fitted here
+        # needs neither its model nor its views, which may not exist on this machine at all
+        taken = self._import_predictions(spec.id, wanted)
+        if taken is not None:
+            self.describe[spec.id] = {"name": spec.name, "params": params, "fit_folds": list(fit_folds),
+                                      "n_fit": 0, "n_terms": len(self.fit_space), "fitted_in_this_run": False,
+                                      "imported_from": str(self.imported), "model": None}
+            return taken
+
+        model = _build_with_ontology("predictor", {"name": spec.name, **params}, self.ontology)
+        needed = [_sub(v, self.aspect) for v in spec.views] + list(model.required_views)
+        for v in dict.fromkeys(needed):
+            if not self.ds.proteins.has(v):
+                raise RecipeError(
+                    f"predictor {spec.id!r} needs view {v!r}, which dataset {self.ds.name!r} does not have "
+                    f"(views: {sorted(self.ds.proteins.views)})"
+                )
         fitted = [False]
         out: dict[str, ProteinTermMatrix] = {}
 
@@ -490,6 +606,31 @@ class _AspectRun:
                                   "n_fit": len(fit_ids), "n_terms": len(self.fit_space),
                                   "fitted_in_this_run": fitted[0],
                                   "model": model.describe() if fitted[0] else None}
+        return out
+
+    def _import_predictions(self, pid: str, wanted: dict[str, np.ndarray]):
+        """Score matrices of ``pid`` written by another run (`--predictions-from`), or None."""
+        if self.imported is None:
+            return None
+        files = {f: self.imported / "predictions" / f"{pid}__{self.aspect}__{f}.npz" for f in wanted}
+        present = {f: p for f, p in files.items() if p.exists()}
+        if not present:
+            return None
+        if set(present) != set(files):
+            raise RecipeError(f"--predictions-from {self.imported}: predictor {pid!r} aspect "
+                              f"{self.aspect!r} has {sorted(present)} but needs {sorted(files)}")
+        out = {}
+        for fold, path in present.items():
+            m = ProteinTermMatrix.load(path)
+            if m.terms.ontology != self.ontology.release_id:
+                raise OntologyMismatch(f"{path} carries {m.terms.ontology!r}, "
+                                       f"this run uses {self.ontology.release_id!r}")
+            miss = set(wanted[fold].tolist()) - set(m.proteins.tolist())
+            if miss:
+                raise RecipeError(f"{path}: {len(miss)} of {len(wanted[fold])} proteins of fold "
+                                  f"{fold!r} are missing (e.g. {sorted(miss)[:3]})")
+            out[fold] = self._restrict(m.select_proteins(wanted[fold]))
+            self.log(f"[{self.aspect}] imported {pid} / {fold} from {path}")
         return out
 
     def _fit(self, model, spec, fit_ids: np.ndarray, fit_labels: ProteinTermMatrix,

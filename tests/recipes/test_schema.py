@@ -126,7 +126,12 @@ def test_aspect_placeholder_in_a_split_name_and_a_view():
 def test_the_committed_recipes_validate(path):
     r = Recipe.load(path)
     assert r.name == path.stem
-    assert r.targets, "a reproduction recipe must carry published targets"
+    if not r.targets:
+        # a recipe may report new results instead of reproducing published ones, but then it has to
+        # say so in its description, so that an empty `targets` is never an oversight
+        assert "NO TARGETS" in r.description or "NEW RESULTS" in r.description, (
+            "a recipe without targets must state in its description that it reports new results"
+        )
     for t in r.targets:
         assert "txt/" in t.source, "every target must name the paper text file it was copied from"
     assert np.isfinite([t.value for t in r.targets]).all()
