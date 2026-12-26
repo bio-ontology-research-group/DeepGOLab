@@ -1,0 +1,5 @@
+cc: 5969 of 5969 test proteins have a non-empty truth
+dense t=0 point: precision 0.004771, recall 1.000000 over 2832 terms of terms.pkl
+our sparse t=0 point: precision 0.170455, recall 0.924591
+AUPR as computed       : 0.6587
+AUPR with the dense t=0: 0.6653

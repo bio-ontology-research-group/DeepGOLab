@@ -7,7 +7,8 @@ cluster workflow are built and tested (all non-slow tests pass).  The scorer was
 `deepgozero.py` run on the same data: the validation loss of the first 12 epochs agrees epoch by epoch (table
 below).  The full 256-epoch trainings are **queued on IBEX and have not run** (IBEX GPU queue: estimated start
 2026-12-27 17:54 for the first job, later for the others), so there is **no results table yet**; the job ids and
-the exact commands that collect and evaluate them are at the end.  RESULTS_PLACEHOLDER
+the exact commands that collect and evaluate them are at the end.  What was checked without training: the authors' own shipped predictions and weights go through our pipeline and
+reproduce the published numbers (Fmax exactly, Smin within 0.06), and Table 8 MF to three decimals from the shipped zero-shot weights.
 
 ## What was built
 
@@ -19,7 +20,7 @@ the exact commands that collect and evaluate them are at the end.  RESULTS_PLACE
 | `recipes/deepgozero_swissprot.yaml` | DeepGOZero and DeepGOZero + DiamondScore, three aspects, 34 targets (18 from Tables 3-5, 16 from Table 8 "AUC (trained)"). |
 | `recipes/deepgozero_swissprot_zeroshot.yaml` | Table 8 "AUC (test)": 16 targets. |
 | `scripts/cluster/*` | IBEX scripts: environment, torch fix, run one predictor/aspect, collect, finish, reference run of the authors' script. |
-| `tests/deepgozero/` | 33 tests (+3 slow), hand-computed values, see below. `probe_authors_normal_forms.py` is an evidence script. |
+| `tests/deepgozero/` | about 35 tests (+3 slow); 88 passed in the metrics, recipes and fixed-combiner subset, and the 349 non-slow tests of the full suite passed before the last runner edit, hand-computed values, see below. `probe_authors_normal_forms.py` is an evidence script. |
 | `docs/recipes.md` ("Running on a cluster"), `docs/reproductions.md` (DeepGOZero section) | workflow and the model's provenance. |
 | `reports/deepgozero_evidence/` | the two 12-epoch logs of the table below. |
 
@@ -46,6 +47,34 @@ the exact commands that collect and evaluate them are at the end.  RESULTS_PLACE
   Same curve, differences of the size of a seed (the learning rate drops 10x after epoch 5 in both).  The first
   12 epochs are slow by construction, so the 12-epoch protfunc model scores Fmax 0.268 on MF (published 0.657 for
   the full run); a 40-epoch check is described under "Results".
+* **Against the authors' shipped model (MF), nothing trained.**  Their archive contains the trained weights
+  (`data/mf/deepgozero.th`) and their test predictions (`predictions_deepgozero.pkl`).
+  (1) `tests/deepgozero/probe_shipped_weights.py` loads the weights into *our* `mlp` encoder + `el_embedding` scorer
+  (all keys map, nothing missing or unexpected) and compares our scores, max-propagated by our `propagate`, with
+  their shipped propagated scores: 32,281,912 entries, **17 differ by more than 1e-4** (largest 0.099), in 7
+  terms that are ancestors of the 17 alternative-id terms that the runner drops from the term space (their code
+  propagates through those terms, ours does not; consistent, not exhaustively checked).  The model definition
+  is therefore the authors'.  (2) `tests/deepgozero/probe_shipped_predictions.py` feeds their predictions through
+  the whole recipe pipeline (term space, propagation, DiamondScore combination with alpha 0.5, `deepgo_eval`):
+
+  | MF, authors' predictions | published | ours | |
+  |---|---|---|---|
+  | DeepGOZero Fmax | 0.657 | 0.657 | exact |
+  | DeepGOZero Smin | 9.808 | 9.801 | within 0.05 |
+  | DeepGOZero AUPR | 0.657 | 0.642 | the dense threshold-0 point, below |
+  | DeepGOZero + DiamondScore Fmax / Smin | 0.668 / 9.595 | 0.668 / 9.586 | exact / within 0.05 |
+  | DeepGOZero + DiamondScore AUPR | 0.673 | 0.662 | same artefact |
+
+  With their dense threshold-0 point substituted (`probe_aupr.py`, as for DiamondScore in docs/reproductions.md)
+  the DeepGOZero AUPR is **0.6569** against 0.657.  So the metric chain, the combination and the term space
+  reproduce the published MF numbers from the published predictions, and whatever differs in a from-scratch
+  training is the training.  The validation BCE of the shipped model is **0.00550** (3,851 validation proteins).
+* **Table 8, MF, from the authors' shipped zero-shot weights** (`deepgozero_zero.th`, trained without the five
+  held-out classes; `tests/deepgozero/probe_shipped_zeroshot.py`): our `score_classes` + class-centric AUROC give
+  AUC (test) / AUC (all) = 0.972 / 0.967 (GO:0004867), 0.847 / 0.870 (GO:0005096), 0.257 / 0.405 (GO:0001227),
+  0.574 / 0.699 (GO:0001228), 0.400 / 0.194 (GO:0003735): **all ten published numbers of the MF rows of Table 8,
+  to three decimals.**  This validates the zero-shot scoring, the held-out class list (`terms.pkl` minus
+  `terms_zero.pkl`) and the AUC(all) column that the recipe cannot produce.
 
 ## Decisions
 
@@ -101,7 +130,26 @@ release id; it also tolerates the property-chain lines (`R o R SubPropertyOf: R`
 
 ## Results
 
-RESULTS_TABLE
+No 256-epoch result exists yet (queued).  What exists:
+
+| check | published | ours | status |
+|---|---|---|---|
+| MF, authors' shipped predictions through our pipeline: Fmax / Smin | 0.657 / 9.808 | 0.657 / 9.801 | reproduced |
+| CC, same: Fmax / Smin | 0.661 / 10.681 | 0.661 / 10.677 | reproduced |
+| BP, same: Fmax / Smin | 0.451 / 44.621 | 0.451 / 44.570 | Fmax exact, Smin off by 0.05 |
+| AUPR, same, all three | 0.657 / 0.665 / 0.422 | 0.642 / 0.659 / 0.413 | metric artefact: dense threshold-0 point of the authors' evaluate.py; with it 0.6569 (MF), 0.6653 (CC), 0.4219 (BP) |
+| Table 8 MF, shipped zero-shot weights, 10 values | see paper | all equal to 3 decimals | reproduced |
+| MF, our training, 12 epochs: validation loss vs authors' script | equal per epoch | equal per epoch | same dynamics |
+| MF, our training, 40 epochs, released schedule | Fmax 0.657 | Fmax 0.481, val BCE 0.00657 | not converged (miss, see below) |
+
+**The MF miss (40 epochs, released schedule).**  The released schedule drops the learning rate to 5e-5 at epoch 5 and
+5e-6 at epoch 20.  Our run and the authors' script agree epoch by epoch, but both converge slowly: the shipped
+model has validation loss 0.00550, ours 0.00657 after 40 epochs.  Hypothesis: the shipped weights were
+trained with a longer high-rate phase than the released `MultiStepLR([5,20])` (file dates in the archive,
+December 2021, are older than the code commit).  Diagnostic only, not the recipe: constant lr 5e-4
+(job 58571069) reaches validation loss 0.00534 at epoch 11, i.e. below the shipped model.  The recipe keeps the
+authors' released settings and nothing was tuned to the target.  CC and BP are not run from scratch at all.
+
 
 ## What is not done
 
@@ -117,4 +165,31 @@ RESULTS_TABLE
 
 ## Jobs and how to finish
 
-JOBS_BLOCK
+IBEX, account `pi-hohndor`, one GPU (V100 or A100) per job, results under
+`/ibex/scratch/projects/c2014/protfunc/deepgozero/` (logs `dgz-<aspect>-<jobid>.log` there):
+
+| job id | what | time limit | expected run time |
+|---|---|---|---|
+| 58565060 | `dgz-mf`: DeepGOZero MF (`deepgozero_swissprot.yaml`) | 8 h | about 3.6 h (50 s per epoch on a V100) |
+| 58565063 | `dgz-bp`: DeepGOZero BP | 12 h | about 5 h (estimate: 1.4x the proteins) |
+| 58565065 | `dgz-cc`: DeepGOZero CC | 12 h | about 5 h (estimate) |
+| 58565062 | `dgzz-mf`: zero-shot MF (`deepgozero_swissprot_zeroshot.yaml`) | 8 h | about 3.6 h |
+| 58565064 | `dgzz-bp`: zero-shot BP | 12 h | about 5 h |
+| 58565066 | `dgzz-cc`: zero-shot CC | 12 h | about 5 h |
+
+`squeue --start` on 2026-12-26 gave 2026-12-27 17:54 for `dgz-mf`; the others later.  Check with
+`ssh ibex "squeue -u hohndor -n dgz-mf,dgz-bp,dgz-cc,dgzz-mf,dgzz-bp,dgzz-cc"`.  A job that has finished prints
+`deepgozero  deepgo_eval  fmax ...` at the end of its log.  When all six are done (or one aspect at a time):
+
+    cd /mnt/data2/leechuck/protfunc-wt/deepgozero
+    export PROTFUNC_DATA=/mnt/data2/leechuck/protfunc-data
+    scripts/cluster/finish_deepgozero.sh        # rsync the cache and run dirs back, then run both recipes here
+                                                # (PROTFUNC_NO_TRAIN=1: a missing cache entry aborts, nothing trains)
+    .venv/bin/python tests/deepgozero/probe_aupr.py runs/deepgozero_swissprot deepgozero mf   # AUPR artefact, per aspect
+
+`runs/deepgozero_swissprot/reproduction.md` and `runs/deepgozero_swissprot_zeroshot/reproduction.md` then hold
+published vs obtained for all 50 targets.  Every miss needs its cause investigated (docs/reproductions.md says
+how the DiamondScore AUPR was handled), and the results table has to be added to `docs/reproductions.md` and
+this report.  To run only one aspect before the others are ready use `protfunc run ... --aspect mf` (the other
+aspects of the full recipe would abort on the missing cache entry).
+

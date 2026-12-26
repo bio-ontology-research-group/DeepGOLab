@@ -211,3 +211,17 @@ aspects the arrays are **identical to those of the authors' `load_normal_forms`*
 (`tests/deepgozero/probe_authors_normal_forms.py`): 80,942 NF1, 11,841 NF2, 11,810 NF3, 19,594 NF4, 8 relations,
 45,264 classes for MF (6,868 term-space classes plus 38,396 classes that exist only through the axioms).  Nine
 lines that fit none of the four shapes (`SubPropertyOf` property-chain lines) are skipped and counted.
+
+### DeepGOZero: results so far (2026-12-26)
+
+The 256-epoch trainings are queued on IBEX, so Tables 3-5 and 8 have no from-scratch result yet.  Evidence so far
+(details and logs in `reports/deepgozero.md`, `reports/deepgozero_evidence/`):
+
+* The authors' shipped predictions through our metric chain: Fmax equal to the paper for all three aspects (and
+  with DiamondScore), Smin within 0.06.  AUPR is 0.006-0.015 low because the authors' `evaluate.py` scores dense
+  vectors, so threshold 0 predicts every term; with that point added we get 0.6569 / 0.6653 / 0.4219 against
+  0.657 / 0.665 / 0.422.
+* Table 8 MF from the shipped zero-shot weights equals the paper to three decimals (10 of 10 values).
+* MF from scratch, released schedule (lr x0.1 at epochs 5 and 20): our run tracks the authors' script, but both
+  converge slowly (validation BCE 0.00657 after 40 epochs vs 0.00550 for the shipped model).  A constant-lr
+  diagnostic passes 0.0055 by epoch 11.  Open: what schedule produced the shipped weights.

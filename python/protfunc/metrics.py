@@ -879,6 +879,9 @@ def term_auroc(pred, truth, ontology=None, terms=None, **kw) -> dict[str, float]
     return dict(zip(df["term"].to_list(), df["auroc"].to_list()))
 
 
+term_auroc.one_column_per_key = True  # the recipe runner reports every key as a column of its own
+
+
 @register("metric", "term.aupr_macro")
 def term_aupr_macro(pred, truth, ontology=None, **kw) -> dict[str, float]:
     return {"all": term_centric_macro(pred, truth, **kw)["aupr_macro"]}

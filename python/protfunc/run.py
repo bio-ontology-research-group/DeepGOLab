@@ -609,6 +609,11 @@ class _AspectRun:
             return rows
         fn = resolve("metric", mspec.name)
         res = fn(pred, self.truth, self.ontology, **params)
+        if isinstance(res, dict) and getattr(fn, "one_column_per_key", False):
+            # a metric that returns one value per term (`term.auroc`): the keys are the columns
+            return [{"predictor": pid, "metric": mspec.id, "column": k, "aspect": self.aspect,
+                     "value": float(v), "n_proteins": float(len(self.truth.proteins))}
+                    for k, v in res.items() if v is not None]
         return [{"predictor": pid, "metric": mspec.id, "column": mspec.name, "aspect": self.aspect,
                  "value": float(v), "n_proteins": float(len(self.truth.proteins))}
                 for v in _single(res)]

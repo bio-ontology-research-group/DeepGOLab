@@ -66,3 +66,14 @@ def test_cli_aspect_option(tmp_path, monkeypatch):
     recipe.write_text(text)
     bad = CliRunner().invoke(main, ["run", str(recipe), "--aspect", "cc", "--out", str(tmp_path / "o")])
     assert bad.exit_code != 0 and "cc" in bad.output
+
+
+def test_per_term_metric_columns(tmp_path):
+    """`term.auroc` gives one column per term id.  GO:0000003 is true for the test proteins P24-P26 and false for
+    P27-P29.  DiamondScore scores it .75 for the first three and .25 for the others (docstring of
+    tests/integration/test_end_to_end.py): AUROC 1.0.  Naive scores every term below the root 1.0 for everybody:
+    all ties, AUROC 0.5."""
+    text = RECIPE.replace("metrics:", "metrics:\n  - {id: auc3, name: term.auroc, params: {terms: [GO:0000003]}}")
+    report = run_recipe(Recipe.parse(text), tmp_path / "run", cache_root=tmp_path / "cache", log=lambda *a, **k: None)
+    assert report.value("diamond_score", "auc3", "GO:0000003", "mf") == pytest.approx(1.0)
+    assert report.value("naive", "auc3", "GO:0000003", "mf") == pytest.approx(0.5)
