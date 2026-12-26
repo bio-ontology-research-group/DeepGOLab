@@ -1,26 +1,22 @@
 name: deepgo_se
 description: >-
   Training data of DeepGO-SE / deepgo2 (Kulmanov et al. 2024): UniProtKB/Swiss-Prot dataset split by sequence
-  similarity groups, plus the neXtProt evaluation set. LOCKFILE ONLY: not downloaded in this work package
-  (7.06 GB archive, disk budget); sha256 is therefore not pinned and the archive layout is taken from the
-  deepgo2 README, not from the file.
+  similarity groups, per aspect train/valid/test pickles that carry ESM2 embeddings, plus the neXtProt evaluation
+  set. The archive (7.06 GB, downloaded and pinned) is unpacked only for go.obo, terms.pkl and interpros.pkl; the
+  3.7 GB aspect pickles are streamed out of the archive by the builder (never written to disk).
 resources:
   - name: training_data
     url: https://bio2vec.net/data/deepgo/deepgo2/training-data.tar.gz
-    sha256: null
+    sha256: 80cc5446ef2d32cfccd19ff6a634cb6c2946370caf0ec7b9fd1bfb3c2dc07a44
     size: 7062285322
     as_of: 2021-11-16
-    release: Swiss-Prot 2021_04, GO 2021-11-16 (as stated in the paper, not checked in the file)
+    release: Swiss-Prot 2021_04, GO 2021-11-16 (as stated in the paper; go.obo of the archive checked by the builder)
     filename: training-data.tar.gz
     unpack: tar.gz
     members:
       - '*go.obo'
       - '*terms.pkl'
       - '*interpros.pkl'
-      - '*train_data.pkl'
-      - '*valid_data.pkl'
-      - '*test_data.pkl'
-      - '*nextprot_data.pkl'
     as_of_note: >-
       From kulmanov2024_deepgose.txt section 3.1 (UniProtKB/Swiss-Prot 2021_04 released 29 Sep 2021, GO released
-      2021-11-16); the archive was last modified 2023-10-25 (HTTP Last-Modified). Not verified against the file.
+      2021-11-16); the archive members are dated 2023-10-25 (tar header), the HTTP Last-Modified is the same day.
