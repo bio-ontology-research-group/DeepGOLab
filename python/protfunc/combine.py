@@ -96,6 +96,11 @@ class _Combiner(Predictor):
             v += [x for x in c.required_views if x not in v]
         return tuple(v)
 
+    @property
+    def needs_validation(self) -> bool:
+        """False when the weights are fixed, so no validation scores are needed (WeightedSum with `alpha`)."""
+        return True
+
     # -- to implement
     def _fit_weights(self, scores: Sequence[ProteinTermMatrix], truth: ProteinTermMatrix) -> None:
         raise NotImplementedError
@@ -191,6 +196,10 @@ class WeightedSum(_Combiner):
         self.search: dict[str, list[tuple[float, float]]] = {}
         if alpha is not None:
             self.alphas = {"*": float(alpha)} if not isinstance(alpha, dict) else {k: float(v) for k, v in alpha.items()}
+
+    @property
+    def needs_validation(self) -> bool:
+        return self._fixed is None
 
     def _second(self, m: sp.csr_matrix) -> sp.csr_matrix:
         if self.min_score_second > 0:

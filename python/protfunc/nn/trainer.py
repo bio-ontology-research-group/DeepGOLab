@@ -30,7 +30,7 @@ class TrainerConfig(BaseModel):
     lr: float = 1e-3
     weight_decay: float = 0.0
     optimizer: str = "adam"  # adam | adamw | sgd
-    scheduler: str | None = None  # None | cosine | step | plateau
+    scheduler: str | None = None  # None | cosine | step | multistep | plateau
     scheduler_params: dict = Field(default_factory=dict)
     early_stopping: EarlyStopping | None = Field(default_factory=EarlyStopping)
     seed: int = 0
@@ -67,6 +67,9 @@ def make_scheduler(opt, cfg: TrainerConfig):
             k: v for k, v in p.items() if k != "T_max"})
     if cfg.scheduler == "step":
         return torch.optim.lr_scheduler.StepLR(opt, **({"step_size": 10, "gamma": 0.1} | p))
+    if cfg.scheduler == "multistep":
+        # DeepGOZero/DeepGO-SE train with MultiStepLR(milestones=[1, 3], gamma=0.1)
+        return torch.optim.lr_scheduler.MultiStepLR(opt, **({"milestones": [1, 3], "gamma": 0.1} | p))
     if cfg.scheduler == "plateau":
         return torch.optim.lr_scheduler.ReduceLROnPlateau(opt, **({"factor": 0.1, "patience": 2} | p))
     raise ValueError(f"unknown scheduler {cfg.scheduler!r}")

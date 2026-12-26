@@ -39,14 +39,20 @@ class Propagate:
 
     This is the "true path rule" step of CAFA and of the DeepGOPlus predictor (main.py, "Propagate scores with
     ontology structure"). `ontology.propagate(m, mode="max")` does the work; the TermSpace of the input is kept.
+
+    `full=True` propagates into the whole release instead (`ontology.term_space()`), which is what the
+    DeepGO evaluation scripts do: their `get_anchestors` walks every relationship of the OBO file and so
+    crosses namespaces, and the ancestors it reaches need not be columns of the input.  A predictor that
+    scores a small term list (DeepGOCNN scores `terms.pkl`) loses ancestors without it -- on the CAFA3
+    benchmark that is 0.003 Fmax and 0.016 AUPR in BP (tests/integration/probe_published_deepgoplus.py).
     """
 
-    def __init__(self, ontology, mode: str = "max"):
-        self.ontology, self.mode = ontology, mode
+    def __init__(self, ontology, mode: str = "max", full: bool = False):
+        self.ontology, self.mode, self.full = ontology, mode, bool(full)
 
     def __call__(self, m: ProteinTermMatrix) -> ProteinTermMatrix:
-        out = self.ontology.propagate(m, mode=self.mode)
-        return _derive(out, _clip01(out.matrix), {"name": "propagate", "mode": self.mode})
+        out = self.ontology.propagate(m, mode=self.mode, full=self.full)
+        return _derive(out, _clip01(out.matrix), {"name": "propagate", "mode": self.mode, "full": self.full})
 
 
 @register("postprocess", "top_k")
