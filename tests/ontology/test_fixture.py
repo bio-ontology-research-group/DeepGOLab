@@ -7,7 +7,7 @@ import numpy as np
 import polars as pl
 import pyarrow as pa
 import pytest
-from conftest import FIX, as_dict, g, matrix
+from ontology_conftest import FIX, as_dict, g, matrix
 from protfunc.ontology import Ontology, rebase_map
 from protfunc.types import OntologyMismatch, ProteinTermMatrix, TermSpace
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from conftest import hand_matrices
+from metrics_conftest import hand_matrices
 from protfunc.metrics import cafa_curves, cafa_eval, deepgo_eval
 from protfunc.registry import available, resolve
 from protfunc.types import OntologyMismatch, ProteinTermMatrix, TermSpace
@@ -149,7 +149,7 @@ def test_deepgo_and_cafa_thresholds_differ():
 
 
 def test_bootstrap_is_paired_and_reproducible(tiny_ont, synth_ont):
-    from conftest import Synthetic
+    from metrics_conftest import Synthetic
 
     data = Synthetic(synth_ont, n_proteins=300, seed=4)
     kw = {"thresholds": np.arange(0.05, 1.0, 0.05), "n_bootstrap": 100}

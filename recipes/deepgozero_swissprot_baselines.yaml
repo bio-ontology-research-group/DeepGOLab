@@ -1,0 +1,116 @@
+name: deepgozero_swissprot_baselines
+description: >
+  DiamondScore, Naive and the InterPro MLP on the UniProtKB/Swiss-Prot dataset of DeepGOZero
+  (Kulmanov et al. 2022), per aspect, evaluated with their own evaluate.py (deepgo_eval) and, as a
+  new result without targets, with the official CAFA conventions (cafa_eval, information accretion
+  from the training labels).  Targets are Tables 3 (MFO), 4 (BPO) and 5 (CCO) of the bioRxiv
+  PREPRINT text txt/kulmanov2022_deepgozero.txt; the paper has no Naive row, so Naive is reported
+  without a target.  Reproduced from predict_diamond.py / evaluate.py: the ontology closure follows
+  every `relationship:` line, the validation proteins are part of the DIAMOND database (train+valid),
+  the labels are the published propagated annotations, the DIAMOND scores are max-propagated and then
+  restricted to terms.pkl, and the information content for Smin comes from the train+valid AND test
+  annotations.
+
+snapshot: deepgozero_swissprot.yaml
+dataset: deepgozero_swissprot
+
+ontology:
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated       # `prop_annotations`
+  terms: all              # predict_diamond.py transfers all propagated annotations of the hits
+  predict_terms: paper    # ... and then writes them into the terms.pkl vector that evaluate.py scores
+
+split:
+  name: identity50_{aspect}     # one published split per aspect
+  fit_folds: [train, valid]     # run_diamond.sh: `cat valid_data.fa >> train_data.fa`
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+predictors:
+  - id: diamond_score
+    name: diamond_score
+    params: {view: "hits:diamond_{aspect}"}
+  - id: naive
+    name: naive_deepgo            # no Naive row in the DeepGOZero paper: reported, not targeted
+  - id: mlp
+    name: neural                  # the paper's "MLP" baseline on InterPro domains (Section 2.2.2)
+    views: ["domains"]
+    fit_folds: [train]            # train_mlp.py trains on train and early-stops on valid
+    params:
+      featurizer: {name: view, view: domains, shape: [26406]}
+      encoder: {name: mlp, hidden: 1024, residual: true, norm: layer, dropout: 0.1}
+      scorer: flat
+      loss: bce
+      floor: 0.01   # the sparse score matrix cannot hold explicit zeros (see docs/reproductions.md)
+      trainer:
+        epochs: 256
+        batch_size: 37
+        lr: 0.001
+        optimizer: adam
+        early_stopping: {metric: val_loss, patience: 6}
+        seed: 0
+        device: cpu
+        num_workers: 8
+
+postprocess:
+  - name: propagate
+    params: {mode: max}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}
+    weights:
+      kind: deepgo_ic
+      folds: [train, valid, test]
+      labels: propagated
+      # the per-aspect pickles hold the protein's WHOLE propagated annotation set, which
+      # calculate_ic counts; our per-aspect label tables split it, so count all aspects of the
+      # same proteins (see docs/reproductions.md)
+      scope: dataset
+  - id: cafa_eval
+    name: cafa_eval
+    params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}
+    weights:
+      kind: information_accretion
+      folds: [train, valid]
+      labels: propagated
+  - id: term_auc
+    name: term.auroc_macro        # the paper's class-centric "AUC" column, reported without a target
+
+targets:
+  # Table 3 (MFO), line 451-453 of txt/kulmanov2022_deepgozero.txt:
+  #   "DiamondScore 0.623 10.145 0.380 0.747"  (Fmax, Smin, AUPR, AUC)
+  #   "MLP          0.657  9.857 0.655 0.882"
+  - {predictor: diamond_score, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.623, source: "Table 3 (MFO), line 451 'DiamondScore 0.623 10.145 0.380 0.747' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: smin, aspect: mf, value: 10.145, source: "Table 3 (MFO), line 451 'DiamondScore 0.623 10.145 0.380 0.747' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.380, source: "Table 3 (MFO), line 451 'DiamondScore 0.623 10.145 0.380 0.747' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: mlp, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.657, source: "Table 3 (MFO), line 452 'MLP 0.657 9.857 0.655 0.882' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: mlp, metric: deepgo_eval, column: smin, aspect: mf, value: 9.857, source: "Table 3 (MFO), line 452 'MLP 0.657 9.857 0.655 0.882' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: mlp, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.655, source: "Table 3 (MFO), line 452 'MLP 0.657 9.857 0.655 0.882' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+
+  # Table 4 (BPO), lines 467 and 469:
+  #   "DiamondScore 0.444 45.040 0.313 0.610"
+  #   "MLP          0.460 43.987 0.435 0.793"
+  - {predictor: diamond_score, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.444, source: "Table 4 (BPO), line 467 'DiamondScore 0.444 45.040 0.313 0.610' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: smin, aspect: bp, value: 45.040, source: "Table 4 (BPO), line 467 'DiamondScore 0.444 45.040 0.313 0.610' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: aupr, aspect: bp, value: 0.313, source: "Table 4 (BPO), line 467 'DiamondScore 0.444 45.040 0.313 0.610' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: mlp, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.460, source: "Table 4 (BPO), line 469 'MLP 0.460 43.987 0.435 0.793' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: mlp, metric: deepgo_eval, column: smin, aspect: bp, value: 43.987, source: "Table 4 (BPO), line 469 'MLP 0.460 43.987 0.435 0.793' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: mlp, metric: deepgo_eval, column: aupr, aspect: bp, value: 0.435, source: "Table 4 (BPO), line 469 'MLP 0.460 43.987 0.435 0.793' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+
+  # Table 5 (CCO), lines 516-517:
+  #   "DiamondScore 0.581 11.092 0.352 0.648"
+  #   "MLP          0.667 10.523 0.670 0.846"
+  - {predictor: diamond_score, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.581, source: "Table 5 (CCO), line 516 'DiamondScore 0.581 11.092 0.352 0.648' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: smin, aspect: cc, value: 11.092, source: "Table 5 (CCO), line 516 'DiamondScore 0.581 11.092 0.352 0.648' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: aupr, aspect: cc, value: 0.352, source: "Table 5 (CCO), line 516 'DiamondScore 0.581 11.092 0.352 0.648' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: mlp, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.667, source: "Table 5 (CCO), line 517 'MLP 0.667 10.523 0.670 0.846' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: mlp, metric: deepgo_eval, column: smin, aspect: cc, value: 10.523, source: "Table 5 (CCO), line 517 'MLP 0.667 10.523 0.670 0.846' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: mlp, metric: deepgo_eval, column: aupr, aspect: cc, value: 0.670, source: "Table 5 (CCO), line 517 'MLP 0.667 10.523 0.670 0.846' of txt/kulmanov2022_deepgozero.txt [preprint]"}

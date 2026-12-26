@@ -1,0 +1,68 @@
+"""The two committed reproduction recipes on the real data (slow: needs ``$PROTFUNC_DATA``).
+
+Every expected value here is a published number quoted in the recipe's ``source`` field, or a
+difference that ``docs/reproductions.md`` documents with its investigated cause.  The run uses the
+shared cache under ``$PROTFUNC_DATA/cache``, so a repeat is a few minutes rather than hours.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+from protfunc.recipe import Recipe
+from protfunc.run import run_recipe
+
+pytestmark = pytest.mark.slow
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _run(name: str, out: Path, only: list[str] | None = None):
+    if not os.environ.get("PROTFUNC_DATA"):
+        pytest.skip("PROTFUNC_DATA is not set")
+    recipe = Recipe.load(ROOT / "recipes" / f"{name}.yaml")
+    return run_recipe(recipe, out, only=only, log=lambda *a, **k: None)
+
+
+def test_deepgoplus_cafa3_baselines_reaches_every_target(tmp_path):
+    """DeepGOPlus Table 2 (preprint TXT lines 345-347): all 27 targets within tolerance."""
+    report = _run("deepgoplus_cafa3_baselines", tmp_path / "run")
+    assert len(report.targets) == 27
+    assert report.failed_targets == [], "\n".join(
+        f"{t.predictor} {t.metric}.{t.column} {t.aspect}: published {t.published}, "
+        f"obtained {t.obtained}, difference {t.difference}" for t in report.failed_targets)
+    # the DeepGOPlus Fmax values of Table 2, as a spot check that `value()` sees the same numbers
+    for aspect, fmax in (("mf", 0.290), ("bp", 0.357),
+                         ("cc", 0.562)):
+        assert report.value("naive", "deepgo_eval", "fmax", aspect) == pytest.approx(fmax, abs=5e-4)
+
+
+def test_deepgozero_baselines_match_except_the_documented_differences(tmp_path):
+    """DeepGOZero Tables 3-5. Fmax and MF/CC Smin reach their targets; the two differences that
+    docs/reproductions.md documents (BP Smin, and AUPR for all three aspects) are asserted here
+    with the values measured there, so that a change in either direction shows up."""
+    report = _run("deepgozero_swissprot_baselines", tmp_path / "run",
+                  only=["diamond_score", "naive"])
+    # `--only` leaves the MLP targets uncomputed; the runner must report them as failures with no
+    # value rather than silently dropping them.
+    assert all(t.obtained is None for t in report.failed_targets if t.predictor == "mlp")
+    failed = {(t.predictor, t.column, t.aspect): t
+              for t in report.failed_targets if t.obtained is not None}
+    expected_failures = {("diamond_score", "smin", "bp")} | {
+        ("diamond_score", "aupr", a) for a in
+        ("mf", "bp", "cc")}
+    assert set(failed) == expected_failures, [
+        (k, round(v.obtained, 4), v.published) for k, v in failed.items()]
+    # BP Smin: 45.04 published, 44.99 obtained; the exact-IC probe gives 45.008, so the residual is
+    # our dataset's term resolution, not the metric (see docs/reproductions.md).
+    assert failed[("diamond_score", "smin", "bp")].difference < 0.06
+    # AUPR: their evaluate.py scores a dense vector over terms.pkl, so threshold 0 predicts every
+    # term; our sparse matrix cannot represent that point.  Measured 2026-12-25.
+    for aspect, aupr in (("mf", 0.325), ("bp", 0.268),
+                         ("cc", 0.288)):
+        got = report.value("diamond_score", "deepgo_eval", "aupr", aspect)
+        assert got == pytest.approx(aupr, abs=0.01)
+    for aspect, fmax in (("mf", 0.623), ("bp", 0.444),
+                         ("cc", 0.581)):
+        assert report.value("diamond_score", "deepgo_eval", "fmax", aspect) == pytest.approx(fmax, abs=5e-4)

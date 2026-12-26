@@ -137,7 +137,7 @@ def test_matches_cafaeval(synth_ont, synth_data, tmp_path, with_ia, no_orphans):
 
 @pytest.mark.parametrize("with_ia", [False, True])
 def test_matches_cafaeval_partial_knowledge(synth_ont, tmp_path, with_ia):
-    from conftest import Synthetic
+    from metrics_conftest import Synthetic
 
     data = Synthetic(synth_ont, n_proteins=500, seed=7, n_known=3)
     ref, _best = _ref(synth_ont.path, data, tmp_path, with_ia=with_ia, no_orphans=True, known=True)
@@ -155,7 +155,7 @@ def test_matches_cafaeval_partial_knowledge(synth_ont, tmp_path, with_ia):
 @pytest.mark.slow
 @pytest.mark.parametrize("with_ia", [False, True])
 def test_matches_cafaeval_go_basic(go_basic, tmp_path, with_ia):
-    from conftest import Synthetic
+    from metrics_conftest import Synthetic
 
     data = Synthetic(go_basic, n_proteins=2000, seed=23, n_pred=(5, 30))
     ref, _best = _ref(go_basic.path, data, tmp_path, with_ia=with_ia, no_orphans=True)

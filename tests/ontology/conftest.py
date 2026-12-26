@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -35,3 +36,9 @@ def old() -> Ontology:
 @pytest.fixture(scope="session")
 def new() -> Ontology:
     return Ontology.load(FIX / "new.obo")
+
+
+# Several test areas have a `conftest.py`; pytest imports them all under the module name
+# `conftest`, so `from conftest import ...` in a test file can pick up another area's module.
+# The tests of this area therefore import `ontology_conftest`, which is this module.
+sys.modules["ontology_conftest"] = sys.modules[__name__]

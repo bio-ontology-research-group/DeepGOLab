@@ -121,3 +121,9 @@ def hand_matrices(ont: StubOntology, truth: dict, pred: dict, kind_terms=None):
 def empty_like(m: ProteinTermMatrix) -> ProteinTermMatrix:
     return ProteinTermMatrix(
         m.proteins, m.terms, sp.csr_matrix(m.matrix.shape, dtype=np.float32), m.kind)
+
+
+# Several test areas have a `conftest.py`; pytest imports them all under the module name
+# `conftest`, so `from conftest import ...` in a test file can pick up another area's module.
+# The tests of this area therefore import `metrics_conftest`, which is this module.
+sys.modules["metrics_conftest"] = sys.modules[__name__]

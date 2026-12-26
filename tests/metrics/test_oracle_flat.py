@@ -102,7 +102,7 @@ def td_area_under_prc(pred: np.ndarray, target: np.ndarray) -> float:
 @pytest.fixture(scope="session")
 def dense(synth_ont):
     """A small benchmark with pairwise distinct scores, so no tie-breaking rule can differ."""
-    from conftest import Synthetic
+    from metrics_conftest import Synthetic
 
     data = Synthetic(synth_ont, n_proteins=60, seed=31, n_pred=(10, 30))
     p = np.asarray(data.pred.matrix.todense(), dtype=np.float64)
