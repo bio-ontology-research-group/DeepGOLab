@@ -171,12 +171,18 @@ class FeatureSpec(_Base):
     featurizer's cache (an :class:`~protfunc.features.store.EmbeddingStore` filled on a GPU cluster),
     otherwise the run stops and says how many rows are missing.  See "Running on a cluster" in
     ``docs/recipes.md``.
+
+    ``fetch: <resource>`` names a resource of ``snapshots/embeddings.yaml``: the packaged embedding
+    store is downloaded and installed under ``$PROTFUNC_DATA/embeddings`` before the featurizer is
+    built, so the run starts from the published vectors and (with ``precomputed: false``) computes
+    only the sequences they do not contain.  See "Embeddings" in ``docs/neural.md``.
     """
 
     name: str
     view: str
     params: dict[str, Any] = Field(default_factory=dict)
     precomputed: bool = False
+    fetch: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> FeatureSpec:

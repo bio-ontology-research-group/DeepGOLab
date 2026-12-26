@@ -124,9 +124,28 @@ must already be in the featurizer's `EmbeddingStore`; otherwise the run stops wi
 missing rows and the directory they are missing from.  That is how a recipe that needs a GPU model
 stays runnable on a machine without a GPU.
 
-## Running on a cluster
+`fetch: <resource>` names a resource of `snapshots/embeddings.yaml`: before the featurizer is
+built, that packaged embedding store is downloaded, verified against the lockfile's sha256 and
+installed under `$PROTFUNC_DATA/embeddings/<encoder-id>/` as a normal store.
 
-The workstation has no usable GPU, so the two expensive steps -- language-model embedding
+```yaml
+features:
+  - view: "embedding:esm2_650m"
+    name: plm
+    fetch: esm2_t33_650M                 # one resource per model in snapshots/embeddings.yaml
+    precomputed: true                    # ... and then nothing may be computed on top of it
+    params: {model: esm2_t33_650M_UR50D, layer: -1, pooling: mean, max_len: 1022, dtype: float16}
+```
+
+With `precomputed: false` the featurizer computes exactly the sequences the downloaded store does
+not contain (it asks `store.missing`), which is what a new dataset needs.  The download URLs are
+placeholders until the host is decided; until then install a local copy with
+`python -m protfunc.features.package install <dir>` (see "Embeddings" in `docs/neural.md`).
+
+## Embeddings from a cluster, predictions from another run
+
+(See also "Running on a cluster" below, which does the same for trained predictors through the
+prediction cache.)  The workstation has no usable GPU, so the two expensive steps -- language-model embedding
 extraction and neural-network training -- run on a Slurm cluster and only their *results* come
 back.  Two mechanisms, both of which keep the numbers reproducible because the manifest records
 where every part came from.
@@ -175,7 +194,7 @@ recomputes and overwrites; `--no-cache` neither reads nor writes.
 
 | command | what it does |
 |---|---|
-| `protfunc run RECIPE [--out DIR] [--only P] [--predictions-from DIR] [--force] [--no-cache] [--quiet]` | execute a recipe |
+| `protfunc run RECIPE [--out DIR] [--only P] [--aspect A] [--predictions-from DIR] [--force] [--no-cache] [--quiet]` | execute a recipe |
 | `protfunc data fetch NAME` | download and verify the resources of a snapshot lockfile |
 | `protfunc data build NAME [--out DIR]` | build a registered dataset and print its shape |
 | `protfunc eval --pred X.npz --truth Y.npz --ontology go.obo --metric cafa\|deepgo` | score one prediction |

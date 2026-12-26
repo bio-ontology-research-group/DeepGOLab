@@ -71,8 +71,14 @@ CAFA3 of DeepGOPlus, test fold, `deepgo_eval` (the DeepGO scripts' conventions),
 | predictor | MF | BP | CC |
 |---|---|---|---|
 | goPredSim ESM-2 650M, k=1 | 0.246 | 0.353 | 0.480 |
+| goPredSim ProtT5-XL-U50, k=1 | 0.256 | 0.358 | 0.490 |
 | goPredSim ESM-2 650M, k=10 | 0.488 | 0.463 | 0.611 |
+| goPredSim ProtT5-XL-U50, k=10 | 0.516 | 0.472 | 0.627 |
 | DiamondScore (reproduced, published 0.509 / 0.427 / 0.557) | 0.509 | 0.427 | 0.557 |
+
+ProtT5-XL-U50 is the better of the two embeddings in every aspect and at both k, which is the
+direction the paper reports for its own two models (ProtBert within one standard error of SeqVec,
+Table 1); with k=10 it is above DiamondScore in all three aspects.
 
 ### Why k=1 is so much worse here than in the paper
 
@@ -102,3 +108,43 @@ instead of it.
 The metrics tables, manifests (ontology release, model revisions, parameters, seeds) and
 predictions are in `runs/embedding_knn_cafa3/` and `runs/embedding_mlp_cafa3/`; `reports/embed.md`
 has the full tables including `cafa_eval` and the MLP.
+
+
+## 3. Embeddings reused from other people's runs: what was checked
+
+Two existing collections of ESM-2 3B vectors were examined before anything was reused.  Neither was
+accepted on its label: both were checked by recomputing vectors with our own featurizer on the GPU
+and comparing cosine similarity per protein.
+
+### 3.1 DeepGO-SE's shipped ESM-2 3B vectors (reused)
+
+`deepgo_se` ships mean-pooled ESM-2 3B vectors for its 76,548 Swiss-Prot sequences.  200 of them
+were picked at random (seed 0), their sequences were re-embedded on an ORIX H200 with
+`PLMEmbedding("esm2_t36_3B_UR50D", layer=36, pooling="mean", max_len=1022, dtype="float32")`, and
+the two vectors were compared (ORIX job 586122, `work/orix/check_3b.py`):
+
+    n = 200   cos_min 0.99948   cos_median 1.000000   cos_mean 0.999992   below 0.999: 0
+
+So the shipped vectors are layer 36, mean over residues, truncation at 1,022 — the same space our
+featurizer produces.  They were kept unchanged as the first 76,548 rows of the store and only the
+remaining 39,852 sequences of the other datasets were computed.  The worst five agreements are all
+sequences of 1,040-1,308 residues, i.e. the truncated ones, which is where a different truncation
+would show up first; they agree to 0.9995 and better, so the truncation matches too.
+
+### 3.2 The IBEX `asaad/swissprot_proteomes_folds/esm2_embeddings` collection (not used)
+
+63 GB, 568 pandas pickles (one per NCBI taxon id), columns `protein` (a UniProt FASTA header) and
+`esm2` (2,560-dim float32), 6,480,900 proteins in total; no manifest, no documented layer or
+pooling.  Two checks (IBEX jobs 58586391 and 58587145, `work/ibex/coverage_scan.py` and
+`compare_3b.py`):
+
+* **Coverage.**  62,853 of our 188,696 dataset protein ids (**33.3 %**) appear there by accession.
+* **Same space?**  Yes.  200 proteins that are in both that collection and our verified ESM-2 3B
+  store: cos_min 0.99988, cos_median 1.000000, none below 0.999.
+
+It is nevertheless **not used**.  The rows are keyed by UniProt accession, not by sequence, and the
+pickles carry no sequence, so a row could only be matched to one of our proteins by trusting that
+the accession meant the same sequence on the day it was embedded -- exactly the assumption an
+`EmbeddingStore` key exists to avoid.  It would also cover only a third of the proteins, and
+reading it means unpickling 63 GB of another project's pickles.  Computing all 116,400 vectors
+ourselves took 42 minutes on one H200, so there was nothing to gain.

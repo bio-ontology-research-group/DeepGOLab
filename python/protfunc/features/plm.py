@@ -29,7 +29,8 @@ import numpy as np
 from ..registry import register
 from .store import EmbeddingStore, EmbeddingView, Featurizer, encoder_id, seq_key
 
-_HUB = {"esm2": "facebook/", "prot_t5": "Rostlab/", "prot_bert": "Rostlab/"}
+_HUB = {"esm2": "facebook/", "esm1b": "facebook/", "esm1v": "facebook/", "prot_t5": "Rostlab/",
+        "prot_bert": "Rostlab/"}
 _NONSTANDARD = str.maketrans({"U": "X", "Z": "X", "O": "X", "B": "X"})
 
 
@@ -162,8 +163,8 @@ class PLMEmbedding(Featurizer):
             return residues
         return " ".join(residues.translate(_NONSTANDARD))
 
-    def _forward(self, chunks: list[str]):
-        """Hidden states [B, T, D] (float32, CPU) and the residue count of each chunk."""
+    def _hidden(self, chunks: list[str]):
+        """Hidden states [B, T, D] on the run device, in the model's compute dtype."""
         import torch
 
         enc = self._tok([self._text(c) for c in chunks], return_tensors="pt", padding=True, truncation=False,
@@ -171,10 +172,29 @@ class PLMEmbedding(Featurizer):
         enc = {k: v.to(self._run_dev) for k, v in enc.items() if k in ("input_ids", "attention_mask")}
         with torch.inference_mode():
             if self.layer in (-1, self.n_layers):
-                h = self._model(**enc).last_hidden_state
-            else:
-                h = self._model(**enc, output_hidden_states=True).hidden_states[self.layer]
-        return h.float().cpu()
+                return self._model(**enc).last_hidden_state
+            return self._model(**enc, output_hidden_states=True).hidden_states[self.layer]
+
+    def _forward(self, chunks: list[str]):
+        """Hidden states [B, T, D] (float32, CPU) and the residue count of each chunk."""
+        return self._hidden(chunks).float().cpu()
+
+    def _forward_pooled(self, chunks: list[str]) -> np.ndarray:
+        """Mean over the residue positions of each chunk, pooled on the run device: float32 [B, D].
+
+        Only for ``pooling="mean"`` with one chunk per sequence (``long="truncate"``). The sum is
+        accumulated in float32 even when the model runs in fp16, exactly as the CPU path does, and
+        only [B, D] instead of [B, T, D] crosses the device boundary -- which is what keeps a GPU
+        busy at dataset scale (the per-residue tensor of a 16k-token batch is 80 MB).
+        """
+        import torch
+
+        h = self._hidden(chunks)
+        n = torch.tensor([len(c) for c in chunks], device=h.device, dtype=torch.float32)
+        pos = torch.arange(h.shape[1], device=h.device)[None, :]
+        keep = (pos >= self.prefix) & (pos < self.prefix + n[:, None])
+        tot = (h * keep[:, :, None].to(h.dtype)).sum(dim=1, dtype=torch.float32)
+        return (tot / n[:, None]).cpu().numpy()
 
     # ---- extraction ---------------------------------------------------------------------------------
     def embed(self, sequences: list[str]):
@@ -216,8 +236,18 @@ class PLMEmbedding(Featurizer):
             prog = tqdm(total=len(seqs), unit="seq")
         batch: list[tuple[int, int, int]] = []
 
+        fast_mean = self.pooling == "mean" and self.long == "truncate"
+
         def run(batch):
             chunks = [seqs[i][a:b] for i, a, b in batch]
+            if fast_mean:  # one chunk per sequence, cover == 1: pool on the device, see _forward_pooled
+                pooled = self._forward_pooled(chunks)
+                for k, (i, _a, _b) in enumerate(batch):
+                    acc[i]["left"] -= 1
+                    yield i, np.asarray(pooled[k], dtype=np.float32)
+                    if prog:
+                        prog.update(1)
+                return
             h = self._forward(chunks)
             for k, (i, a, b) in enumerate(batch):
                 n = b - a

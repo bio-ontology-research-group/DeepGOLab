@@ -78,6 +78,34 @@ cluster is enough.
 * `--stats FILE` writes a JSON record (model, hub revision, dtype, device, truncation, wall time,
   proteins/s, residues/s) while the job runs, so progress can be read without parsing the log.
 
+### Packaged embeddings (`protfunc.features.package`)
+
+An `EmbeddingStore` becomes a downloadable part of the library as **three files** -- no thousands
+of small ones:
+
+    <encoder-id>/pooled.npy       [n, dim] float16 (or float32), rows renumbered 0..n-1
+    <encoder-id>/index.parquet    key (sha1 of the sequence), row, length, truncated
+    <encoder-id>/manifest.json    model, hub revision, layer, pooling, max_len, long, dtype, dim,
+                                  n_proteins, n_truncated, residues, tool versions, extraction
+                                  throughput, and the sha256 and size of the two files above
+
+packed into one `<encoder-id>.tar.gz`.
+
+    python -m protfunc.features.package pack --store $PROTFUNC_DATA/embeddings/<id> --out dist \
+        --fasta all.fasta --stats stats.json
+    python -m protfunc.features.package install dist/<id>          # or the unpacked archive
+
+`install` verifies both files against the manifest's sha256 and writes a normal, writable store
+under `$PROTFUNC_DATA/embeddings/<encoder-id>/`, so a featurizer afterwards computes only the
+sequences the download does not contain.  An existing store at that path is kept unless `--force`
+(it may hold more rows than the download).
+
+`snapshots/embeddings.yaml` pins one archive per model (sha256, size, `as_of`, the model revision
+in `release`).  `protfunc.features.package.fetch_store(name)` -- and `fetch: <name>` in a recipe's
+`features:` -- fetches, verifies and installs it.  **The download URLs are placeholders**: where
+these files are hosted is not decided (see `reports/embed.md`); `fetch_store` raises with the
+`install` command to use on a local copy instead.
+
 ## Mapping of published models
 
 ### DeepGOPlus CNN ("DeepGOCNN")

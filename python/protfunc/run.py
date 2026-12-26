@@ -243,6 +243,11 @@ def attach_features(recipe: Recipe, ds: Dataset, log=print, lenient: bool = Fals
             out[spec.view] = {"featurizer": spec.name, "params": dict(spec.params), "attached": False,
                               "reason": "no predictor of this run uses it"}
             continue
+        if spec.fetch:
+            from .features.package import fetch_store
+
+            store = fetch_store(spec.fetch)
+            log(f"[features] view {spec.view!r}: fetched store {store.encoder} ({len(store)} rows)")
         feat = resolve("featurizer", spec.name)(**spec.params)
         if spec.precomputed:
             try:
