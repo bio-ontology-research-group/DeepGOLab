@@ -124,3 +124,36 @@ def test_our_deepgocnn_with_their_weights_reproduces_their_predictions():
     assert got["n_terms"] == 5220
     assert got["max_abs_diff"] < TOLERANCE, got
     assert got["corr"] > 1 - 1e-9, got
+
+
+def test_deepgoplus_cafa3_reproduces_bp_and_misses_mf_and_cc_as_documented(tmp_path):
+    """DeepGOPlus Table 2, lines 349-350.  Needs the DeepGOCNN prediction in
+    ``$PROTFUNC_DATA/cache/prediction/`` -- it is trained on a GPU cluster and brought back as a
+    cache entry (docs/recipes.md, "Running on a cluster"); without it this test would start a
+    90-minute training run, so it skips instead.
+
+    The four targets that pass are all BP: the whole DeepGOPlus row and the DeepGOCNN Fmax.  MF
+    and CC miss everywhere, and docs/reproductions.md shows why:
+    the evaluation, the architecture, the score floor, the output-layer initialisation and the
+    Adam epsilon are each ruled out by a separate measurement, and what is left is that our run
+    selects a model with a lower validation cross-entropy than theirs on a BP-dominated objective.
+    The measured values are asserted so that a change in either direction shows up.
+    """
+    recipe_name = "deepgoplus_cafa3"
+    if not os.environ.get("PROTFUNC_DATA"):
+        pytest.skip("PROTFUNC_DATA is not set")
+    try:
+        report = _run(recipe_name, tmp_path / "run")
+    except Exception as exc:                      # pragma: no cover - depends on the cache
+        pytest.skip(f"{recipe_name} needs the imported DeepGOCNN cache entry: {exc}")
+    passed = {(t.predictor, t.column, t.aspect) for t in report.targets} - {
+        (t.predictor, t.column, t.aspect) for t in report.failed_targets}
+    assert passed == {("deepgocnn", "fmax", "bp"), ("deepgoplus", "fmax", "bp"),
+                      ("deepgoplus", "smin", "bp"), ("deepgoplus", "aupr", "bp")}, sorted(passed)
+    assert len(report.targets) == 18
+    # measured 2026-12-26, run `cafa3_cnn3` on IBEX (12 epochs, best epoch 2 by validation loss)
+    for predictor, aspect, fmax in (("deepgocnn", "mf", 0.395), ("deepgocnn", "bp", 0.377),
+                                    ("deepgocnn", "cc", 0.594), ("deepgoplus", "mf", 0.528),
+                                    ("deepgoplus", "bp", 0.469), ("deepgoplus", "cc", 0.614)):
+        got = report.value(predictor, "deepgo_eval", "fmax", aspect)
+        assert got == pytest.approx(fmax, abs=5e-4), (predictor, aspect, got)

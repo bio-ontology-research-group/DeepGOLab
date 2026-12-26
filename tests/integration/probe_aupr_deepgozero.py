@@ -1,5 +1,5 @@
 # Evidence script, not a test (pytest collects only test_*.py).  Run from the worktree root:
-#     .venv/bin/python tests/integration/probe_aupr_deepgozero.py mf
+#     .venv/bin/python tests/integration/probe_aupr_deepgozero.py mf [prediction.npz]
 # Its output is quoted in reports/recipes.md and docs/reproductions.md.
 """Why is the DeepGOZero AUPR of our reproduction too low?  evaluate.py scores a DENSE prediction
 vector over terms.pkl, so at threshold 0.0 every term of terms.pkl is predicted for every protein
@@ -17,9 +17,10 @@ from protfunc.recipe import DEEPGO_RELATIONS
 from protfunc.types import ProteinTermMatrix
 
 aspect = sys.argv[1]
+PRED = sys.argv[2] if len(sys.argv) > 2 else f"runs/deepgozero_diamond/predictions/diamond_score__{aspect}__test.npz"
 ds = build_dataset('deepgozero_swissprot')
 go = Ontology.load(ds.ontology_path, relations=DEEPGO_RELATIONS)
-pred = ProteinTermMatrix.load(f'runs/deepgozero_diamond/predictions/diamond_score__{aspect}__test.npz')
+pred = ProteinTermMatrix.load(PRED)
 split = ds.splits[f'identity50_{aspect}']
 test_ids = [p for p in split.proteins[split.fold.astype(str) == 'test'].tolist()]
 truth = ds.labels_propagated[aspect].select_proteins(test_ids)

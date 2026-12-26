@@ -108,10 +108,24 @@ without a target.
 | diamond_score | cc | fmax | 0.581 | 0.581 | 0.581 |
 | diamond_score | cc | smin | 11.092 | 11.090 | 9.916 |
 | diamond_score | cc | aupr | 0.352 **✗** | 0.288 | 0.471 (wFmax) |
+| mlp | mf | fmax | 0.657 | 0.658 | 0.658 |
+| mlp | mf | smin | 9.857 **✗** | 9.743 | 9.987 |
+| mlp | mf | aupr | 0.655 **✗** | 0.649 | 0.604 (wFmax) |
+| mlp | bp | fmax | 0.460 | 0.456 | 0.456 |
+| mlp | bp | smin | 43.987 **✗** | 44.106 | 33.552 |
+| mlp | bp | aupr | 0.435 **✗** | 0.421 | 0.401 (wFmax) |
+| mlp | cc | fmax | 0.667 | 0.667 | 0.667 |
+| mlp | cc | smin | 10.523 | 10.572 | 9.434 |
+| mlp | cc | aupr | 0.670 **✗** | 0.659 | 0.529 (wFmax) |
 
-The MLP on InterPro domains of Tables 3–5 is part of the same recipe
-(`protfunc run recipes/deepgozero_swissprot_baselines.yaml`); see `reports/recipes.md` for where
-that run stands.
+`mlp` is the InterPro baseline of Tables 3–5 (`deepgopro.py`), trained on an IBEX GPU (55 / 105 /
+69 min for MF / BP / CC).  **Fmax reproduces in all three aspects** -- 0.658 / 0.456 / 0.667
+against a published 0.657 / 0.460 / 0.667 -- and CC Smin passes.  The two remaining Smin values
+and the three AUPR values miss for the two reasons already measured on DiamondScore above: the
+information-content term space (Smin) and the dense threshold-0 point (AUPR).  Adding that one
+point to the MLP curve as `evaluate.py` has it gives AUPR **0.663 / 0.430 / 0.665** against a
+published 0.655 / 0.435 / 0.670, i.e. BP and CC inside the tolerance and MF above it
+(`probe_aupr_deepgozero.py <aspect> runs/dgz/predictions/mlp__<aspect>__test.npz`).
 
 ### Why the BP Smin is 44.989 and not 45.040
 
@@ -178,9 +192,19 @@ differences, none of them in the architecture itself:
 4. **Output layer over all propagated terms instead of over `terms.pkl`.**  Their output layer has
    one unit per term of `terms.pkl`.  The new per-predictor `terms: paper` option says so.
 
-Batch size 37, 256 epochs, Adam at 1e-3 and the residual block were already right.
-`tests/recipes/test_published_hyperparameters.py` pins all of these against the authors' code, so
-a later edit of the recipe cannot silently drift away from them again.
+Batch size 37, 256 epochs, Adam at 1e-3 and the residual block were already right, and so was the
+block itself: their `MLPBlock` is `Linear -> ReLU -> LayerNorm -> Dropout` in that order, which is
+ours.  `tests/recipes/test_published_hyperparameters.py` pins all of these against the authors'
+code, so a later edit of the recipe cannot silently drift away from them again.
+
+**Result.**  With the four corrections the MLP goes from nine failed targets to four passed: Fmax
+is reproduced in all three aspects (0.658 / 0.456 / 0.667 against 0.657 / 0.460 / 0.667, MF Fmax
+0.631 -> 0.658) and CC Smin passes.  What is left are the two differences that were already
+measured on DiamondScore and are not specific to the MLP: MF Smin 9.743 and BP Smin 44.106 against
+9.857 and 43.987, inside the same +-0.12 band as the information-content term space difference
+above (and MF is *better* than published, not worse); and the three AUPR values, which the dense
+threshold-0 point accounts for -- restoring it gives 0.663 / 0.430 / 0.665 against
+0.655 / 0.435 / 0.670.
 
 ## CAFA3: DeepGOCNN and DeepGOPlus (Kulmanov & Hoehndorf 2020, Table 2)
 
@@ -266,29 +290,85 @@ the validation fold over the same 30-value grid, with the validation DiamondScor
 the `train` fold alone (`valid_fit_folds: [train]`), which is what `valid_diamond.res` is.  No
 alpha was picked by looking at the test numbers.
 
-### DeepGOCNN trained here
+### DeepGOCNN and DeepGOPlus trained here
 
-Trained on IBEX (one GTX 1080 Ti, 89 min for the 12 epochs over 60,156 training sequences;
-this workstation has no usable GPU and is not allowed to train).  First run, with the `flat`
-scorer's own PyTorch initialisation:
+Trained on IBEX (one GTX 1080 Ti, 89 min for the 12 epochs over 60,156 training sequences; this
+workstation has no usable GPU and is not allowed to train).  The combiner, the DIAMOND transfer
+and all metrics then ran here in 36 s on the returned prediction cache.  **4 of the 18 targets are
+within tolerance; all of them are BP.**
 
 | | MF | BP | CC |
 |---|---|---|---|
-| Fmax (published 0.420 / 0.378 / 0.607) | 0.386 | 0.377 | 0.588 |
-| Smin (published 9.711 / 24.234 / 8.153) | 9.995 | 23.992 | 8.278 |
-| AUPR (published 0.355 / 0.323 / 0.616) | 0.316 | 0.320 | 0.584 |
+| DeepGOCNN Fmax (published 0.420 / 0.378 / 0.607) | 0.395 | **0.377** | 0.594 |
+| DeepGOCNN Smin (published 9.711 / 24.234 / 8.153) | 9.936 | 24.011 | 8.254 |
+| DeepGOCNN AUPR (published 0.355 / 0.323 / 0.616) | 0.318 | 0.317 | 0.588 |
+| DeepGOPlus Fmax (published 0.547 / 0.470 / 0.625) | 0.528 | **0.469** | 0.614 |
+| DeepGOPlus Smin (published 8.660 / 22.514 / 7.804) | 8.718 | **22.473** | 7.888 |
+| DeepGOPlus AUPR (published 0.489 / 0.405 / 0.631) | 0.473 | **0.404** | 0.609 |
 
-BP reproduces (Fmax 0.3766 against 0.3776, inside the 0.005 tolerance); MF and CC are 0.034 and
-0.019 of Fmax short.  Two parts of the difference were measured separately.
+The whole DeepGOPlus BP row reproduces and so does the DeepGOCNN BP Fmax; the DeepGOCNN BP Smin
+and AUPR are 0.22 and 0.006 short, which the score floor below accounts for in the AUPR.  The
+DeepGOCNN MF and CC Fmax are 0.025 and 0.013 of
+Fmax short.  The alphas tuned on the validation fold are MF 0.50, BP 0.58, CC 0.40 (the grid of
+`alphas.py` is 0.40 .. 0.69, so CC sits on its lower edge).  Four separate measurements narrow
+down what the difference is and what it is not.
 
-**The score floor costs AUPR, not Fmax.**  A sparse score matrix cannot hold an explicit zero, so
-the recipe drops scores below `floor: 0.01`.  Applying the same floor to the authors' own
-predictions (`work/ref/floor_effect.py`, a throw-away script) changes nothing at all in Fmax or
-Smin and lowers AUPR from 0.355 / 0.323 / 0.616 to **0.348 / 0.315 / 0.612**.  Against that
-floored reference our BP AUPR of 0.320 is not low at all; MF and CC remain short.
+**It is not the evaluation.**  Their published predictions score Table 2 line 349 exactly (above).
 
-**The output layer was initialised differently.**  `create_model` gives `dense_out` no
-`kernel_initializer`, so Keras uses `glorot_uniform` with a zero bias, while `nn.Linear` uses
-Kaiming-uniform weights and a uniform bias; for the 8,192 -> 5,220 output layer the two differ by
-about a factor of two in scale, which matters in a 12-epoch run.  `FlatScorer` gained an `init`
-option and the recipe now asks for the Keras one.
+**It is not the model.**  Their own trained weights, loaded into our encoder and our scorer,
+reproduce their predictions to 1.7e-6 (above).
+
+**It is not the score floor, except in AUPR.**  A sparse score matrix cannot hold an explicit
+zero, so the recipe drops scores below `floor: 0.01`.  Applying the same floor to the authors'
+own predictions (`work/ref/floor_effect.py`, a throw-away script) changes nothing at all in Fmax
+or Smin and lowers AUPR from 0.355 / 0.323 / 0.616 to **0.348 / 0.315 / 0.612**.  Against that
+floored reference the BP AUPR of 0.317 is 0.002 short, not 0.006.
+
+**It is not the output-layer initialisation or the Adam epsilon, though both were wrong.**
+`create_model` gives `dense_out` no `kernel_initializer`, so Keras uses `glorot_uniform` with a
+zero bias, while `nn.Linear` uses Kaiming-uniform weights and a uniform bias; for the
+8,192 -> 5,220 output layer the two differ by about a factor of two in scale.  `FlatScorer` gained
+an `init` option and the recipe asks for the Keras one.  Their `model.h5` also records the
+optimiser they trained with (`training_config`: `lr 3e-4, beta_1 0.9, beta_2 0.999, epsilon 1e-07`)
+-- the Keras Adam epsilon, not torch's 1e-8; `TrainerConfig` gained `eps` and the recipe sets it.
+Three runs that differ only in these two settings give MF Fmax 0.386 (torch defaults), 0.398
+(Keras init) and 0.395 (Keras init + Keras epsilon), and CC Fmax 0.588 / 0.597 / 0.594.  The
+initialisation is worth 0.012 of MF Fmax and the epsilon nothing; the spread between the last two
+also bounds the run-to-run noise of this training at about 0.003 of Fmax, which is well below the
+0.025 that MF is short.
+
+**What it is: our run fits further than theirs, and past the point that is best for MF and CC.**
+`training.csv`, their own Keras log, ships in the tarball, and `NeuralPredictor.describe()` now
+carries ours, so the two curves can be put side by side:
+
+| epoch | their train loss | their val loss | our train loss | our val loss |
+|---|---|---|---|---|
+| 0 | 0.04976 | 0.04365 | 0.04452 | 0.04192 |
+| 1 | 0.04250 | 0.04170 | 0.03922 | 0.03957 |
+| 2 | 0.04006 | 0.04040 | 0.03468 | **0.03871** |
+| 3 | 0.03737 | 0.03959 | 0.02918 | 0.03899 |
+| 4 | 0.03426 | **0.03956** | 0.02381 | 0.04001 |
+| 5 | 0.03101 | 0.04011 | 0.01932 | 0.04131 |
+| 6-9 | 0.02816 .. 0.01976 | 0.04056 .. 0.04464 | 0.01567 .. 0.01086 | 0.04282 .. 0.04627 |
+
+Both runs select the epoch in bold by validation loss, and ours selects a model with a **lower**
+validation cross-entropy than theirs (0.0387 against 0.0396).  Our training loss at that epoch
+(0.0347) is theirs at their selected epoch (0.0343): the two models sit at the same place on the
+training curve, ours after 3 epochs and theirs after 5.  So the model we evaluate is not
+undertrained -- by the objective that both scripts select on, it is the better of the two.
+
+The operating points agree as well: the threshold that maximises Fmax is 0.11 / 0.18 / 0.31 for
+their predictions and 0.10 / 0.21 / 0.35 for ours, so the scores are not mis-scaled either.
+
+What differs is which aspect the fit went into.  One network carries all 5,220 terms, 3,992 of
+them (76 %) BP against 677 MF and 551 CC, so the cross-entropy is a BP-dominated objective; our
+run drove it lower and BP is the
+aspect that reproduces, while MF and CC -- 13 % and 11 % of the outputs -- are the ones that lose.
+Fmax per aspect is not monotone in a term-count-weighted cross-entropy, and model selection on
+that loss is therefore not the same experiment in their Keras run and in ours even when both
+follow the published recipe.  DIAG_PLACEHOLDER
+
+This is the one difference that is not resolved.  It is a property of the published training
+procedure (one shared objective, selection on it, 12 epochs), not of a constant we could read out
+of their code: every constant that their code or their checkpoint records is now in the recipe and
+pinned by `tests/recipes/test_published_hyperparameters.py`.
