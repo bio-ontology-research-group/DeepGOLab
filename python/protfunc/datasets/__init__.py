@@ -10,6 +10,7 @@ SNAPSHOT_DIR = Path(__file__).resolve().parents[3] / "snapshots"
 
 from protfunc.datasets import (
     cafa3,  # noqa: F401  (registers the builder)
+    deepfri,  # noqa: F401
     deepgozero,  # noqa: F401
 )
 
@@ -17,6 +18,8 @@ LOCKFILES = {
     "cafa3_deepgoplus": "cafa3_deepgoplus.yaml",
     "deepgozero_swissprot": "deepgozero_swissprot.yaml",
     "deepgo_se": "deepgo_se.yaml",
+    "deepfri_go": "deepfri.yaml",
+    "deepfri_ec": "deepfri.yaml",
 }
 
 

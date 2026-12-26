@@ -1,0 +1,46 @@
+name: deepfri_go_identity95
+description: >
+  Naive and alignment-transfer baselines (CAFA-style BLAST = highest local identity among the hits that carry
+  the term, computed with DIAMOND; DiamondScore and DiamondBLAST of DeepGOPlus as extra rows) on the GO benchmark
+  of DeepFRI (Gligorijevic et al. 2021, nrPDB-GO_2019.06.18), test subset `<95%` identity of the published
+  test set.  Labels are the flat term lists as published (nothing is propagated), scored with the flat
+  protein-centric Fmax, the micro AUPR over all chain-term pairs and, as DeepFRI reports it, the macro AUPR over terms.
+  The training database of the alignment predictors is train+valid.  No published number for these
+  baselines on this split exists in the library texts (docs/reproductions/deepfri.md), so there are no targets.
+
+snapshot: deepfri.yaml
+dataset:
+  name: deepfri_go
+  params: {diamond_threads: 8}
+
+ontology:
+  relations: [is_a, part_of]
+
+labels:
+  which: propagated        # the published lists (closed under is_a; same matrix as `direct`), used flat
+  terms: all               # the 489 / 1,942 / 320 terms of the published header lists
+  predict_terms: same
+  fit_proteins: labelled   # only chains with a label in the aspect are training examples
+
+split:
+  name: identity_95
+  fit_folds: [train, valid]
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+predictors:
+  - {id: naive, name: naive}                 # S(f) = N_f / N_total (Eq. 1 of the DeepGOPlus paper)
+  - {id: naive_max, name: naive_deepgo}        # S(f) = N_f / max_g N_g
+  - {id: blast_identity, name: blast_knn, views: ["hits:diamond"]}
+  - {id: blast_identity_e3, name: blast_knn, params: {max_evalue: 0.001}, views: ["hits:diamond"]}   # same, hits with e-value <= 1e-3 only
+  - {id: diamond_score, name: diamond_score, views: ["hits:diamond"]}
+  - {id: diamond_blast, name: diamond_blast, views: ["hits:diamond"]}
+
+metrics:
+  - {id: fmax, name: flat.fmax}
+  - {id: aupr_micro, name: pair.aupr_micro}
+  - {id: aupr_macro, name: term.aupr_macro}
+
+targets: []

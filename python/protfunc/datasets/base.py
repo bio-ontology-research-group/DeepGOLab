@@ -107,6 +107,8 @@ class Dataset:
         for vname, v in self.proteins.views.items():
             if vname == "sequence":
                 cols["sequence"] = [v.get(p) for p in ids] if isinstance(v, dict) else list(v.get(ids))
+            elif vname == "structure":  # PDB chain id per protein (no coordinates), e.g. deepfri_go
+                cols["structure"] = [v.get(p) for p in ids] if isinstance(v, dict) else list(v.get(ids))
             elif vname == "taxon":
                 tx = [v.get(p) for p in ids] if isinstance(v, dict) else list(v.get(ids))
                 cols["taxon"] = pa.array(tx, type=pa.int32())
@@ -148,6 +150,8 @@ class Dataset:
         views: dict[str, Any] = {}
         if "sequence" in t.column_names:
             views["sequence"] = dict(zip(ids, t["sequence"].to_pylist()))
+        if "structure" in t.column_names:
+            views["structure"] = dict(zip(ids, t["structure"].to_pylist()))
         if "taxon" in t.column_names:
             views["taxon"] = dict(zip(ids, t["taxon"].to_pylist()))
         for v in h["views"]:

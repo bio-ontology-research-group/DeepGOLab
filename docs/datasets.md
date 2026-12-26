@@ -137,3 +137,47 @@ exist for 2010-2012) plus 2016-06-01 (DeepGOPlus paper) and 2021-11-16 (DeepGOZe
 directory date; `release` is the `data-version` header, which is earlier than the directory date in several
 cases (e.g. 2016-06-01 holds data-version 2016-05-31, go-basic 2024-11-03 holds 2024-10-27, 2026-08-05 holds
 2026-07-26).
+
+## deepfri_go and deepfri_ec
+
+Source: `preprocessing/data` of github.com/flatironinstitute/DeepFRI (Gligorijevic et al. 2021, Nat. Commun. 12:3168),
+13 small files pinned in `snapshots/deepfri.yaml` (sha256, repository commit `3bd6c7e`, 2023-01-11, 19 MB in all) plus
+the GO release below. No coordinate files are downloaded; the `structure` view holds the PDB chain id
+(`PDBID-CHAIN`, e.g. `1ABC-A`) of every chain and nothing else. GO: `nrPDB-GO_2019.06.18` (SIFTS 2019/06/18, PDB
+release 24.19, UniProtKB 2019.06; EXP-type and IEA labels together, as the paper says). EC: `nrPDB-EC_2020.04`
+(the date is the file name's; the paper does not describe the EC set in the text we have). `deepfri_ec` has no
+ontology (`ontology_path` is None, term-space release id `ec:nrPDB-EC_2020.04`), so `protfunc run` cannot run it;
+`python -m protfunc._recipe.flat deepfri_ec --out DIR` does the same fit/predict/score for flat labels.
+
+* Views: `sequence`, `structure` (chain ids), `hits:diamond` = the valid and test chains (queries) against the
+  train+valid chains, DIAMOND 2.1.11 `--ultra-sensitive -e 10 -k0`, self hits removed. This table is **computed by
+  the builder** (about 30 s on 8 threads), not published; it needs `diamond` on PATH (`hits=False` skips it).
+* `labels` and `labels_propagated` are the same matrix: the term lists as published, nothing added or removed by us
+  except that ids are resolved against the release (below). Rows = chains with at least one label in the aspect
+  (GO MF 31,126, BP 29,563, CC 16,019 of 36,641; EC 19,201 of 19,201). `term_space` = the term lists of the annotation
+  header: GO 489 / 1,943 / 320 terms (the paper's rule: terms annotating more than 30 (MF, CC) or 50 (BP) chains),
+  EC 2,606 numbers incl. partial ones such as `3.2.2.-` (separate labels, as published).
+* Splits: `published` (train 29,902 / valid 3,323 / test 3,416 chains for GO; 15,551 / 1,729 / 1,919 for EC) and
+  `identity_30|40|50|70|95`: train and valid as published, **test = the test chains flagged `<X%` in
+  `*_test.csv`**, the other test chains are fold `dropped`. Subset sizes GO 1,717 / 1,937 / 2,199 / 2,733 / 3,416, EC
+  720 / 902 / 1,117 / 1,476 / 1,919. `<95%` is the whole test set. The flags are not nested as one would expect
+  (6 GO and 1 EC test chains are in a lower-cutoff subset but not in a higher one, e.g. `5VFP-F` is flagged `<50%`
+  but not `<70%`); we use the flags as published and list the chains in `meta["identity_subsets"]`.
+* Files from the TorchDrug/GearNet Zenodo archives were **not** used: the DeepFRI repository already holds the five
+  identity columns (`*_test.csv`), and the archives also ship the PDB structures (size not checked). GearNet's
+  Table 4 (`zhang2023_gearnet.txt`) gives 15,550 / 1,729 / 1,919 (EC) and 29,898 / 3,322 / 3,415 (GO) chains for
+  train / valid / test; the DeepFRI lists have +1 (EC train) and +4 / +1 / +1 (GO), presumably chains TorchDrug could
+  not load. Asserted in `tests/data/test_deepfri.py` (slow).
+* Two EC chains (`4UDF-1A`, `4UDF-1B`) have sequences and labels but are in none of the three lists: fold `dropped`.
+* Files describe the identity as "cd-hit" in the paper (Methods, "no more than 40% sequence identical"); the
+  cut-offs 30/50/70/95 appear only in the data files and in GearNet's Appendix F. See the leak report in
+  `docs/reproductions/deepfri.md` for what our own searches find.
+
+**GO release.** The data carry no `go.obo` and name no GO release. Found by experiment (`work/` probe, table in
+`docs/reproductions/deepfri.md`): of the 13 GO releases from 2019-12-09 to 2020-12-08 only **2020-06-01** knows all
+2,752 + 1 ids as current terms (the earlier ones lack `GO:0062197`, created 2019-12-10; the later ones have 3-13 alt ids)
+and under it **every one of the 36,641 label sets is closed under `is_a`** within the published term lists (every other
+release leaves at least 1,062 chains with a missing ancestor). So the published GO labels are the `is_a` closure of the
+SIFTS annotations taken with that release (not `part_of`: 3,177 chains miss a `part_of` ancestor). The pinned
+`go` resource of the lockfile is this release; term-space release id `go:2020-06-01:5af4fdd0`. Resolution counts of
+the build: 0 alt ids, 0 obsolete, 0 unknown, 0 in another namespace.
