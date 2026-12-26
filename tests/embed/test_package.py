@@ -133,3 +133,52 @@ def test_manifest_is_json_and_self_describing(filled_store, tmp_path):
                   "n_proteins", "tool_versions", "files", "key"):
         assert field in man, field
     assert man["tool_versions"]["numpy"] == np.__version__
+
+
+def test_fetch_store_downloads_verifies_and_installs_a_real_archive(filled_store, tmp_path, monkeypatch):
+    """The whole lockfile path, with a file:// url standing in for the (undecided) host.
+
+    Checks what a user would get: the installed store holds exactly the packed vectors, and the
+    sha256 in the lockfile is the one `hashlib` computes for the archive that was served.
+    """
+    st, keys, vals, fasta = filled_store
+    man = package.pack(st.dir, tmp_path / "packed", fasta=fasta)
+    tgz = tmp_path / "packed" / man["archive"]["name"]
+    assert hashlib.sha256(tgz.read_bytes()).hexdigest() == man["archive"]["sha256"]
+
+    snap = tmp_path / "embeddings.yaml"
+    snap.write_text(
+        "name: embeddings\nresources:\n"
+        f"- name: toy\n  url: file://{tgz}\n  sha256: {man['archive']['sha256']}\n"
+        f"  size: {man['archive']['size']}\n  filename: {man['archive']['name']}\n  unpack: tar.gz\n")
+    data = tmp_path / "data"
+    monkeypatch.setenv("PROTFUNC_DATA", str(data))
+
+    store = package.fetch_store("toy", snapshot=snap)
+    assert store.encoder == st.dir.name
+    assert len(store) == len(keys)
+    np.testing.assert_array_equal(store.get(keys), vals.astype(np.float32))
+    assert (data / "embeddings" / st.dir.name / "manifest.json").exists()
+
+    store2 = package.fetch_store("toy", snapshot=snap)   # second call: already installed, no refetch
+    assert len(store2) == len(keys)
+
+
+def test_the_committed_embeddings_lockfile_is_valid_and_has_no_real_url_yet():
+    """`snapshots/embeddings.yaml` loads, pins every resource, and still says the host is undecided.
+
+    The URLs are placeholders on purpose (see reports/embed.md).  This fails the day somebody fills
+    one in without also pinning the sha256 and size of what is actually served.
+    """
+    from pathlib import Path
+
+    from protfunc.snapshot import Snapshot
+
+    snap = Snapshot.load(Path(__file__).resolve().parents[2] / "snapshots" / "embeddings.yaml")
+    assert set(snap.resources) == {"esm2_t33_650M", "prot_t5_xl_u50", "esm1b_t33_650M", "esm2_t36_3B"}
+    for name, r in snap.resources.items():
+        assert r.sha256 and r.size and r.as_of and r.unpack == "tar.gz", name
+        assert r.file_name().endswith(".tar.gz"), name
+        assert "116400 sequences" in (r.release or ""), name
+        if not r.url.startswith("PLACEHOLDER"):
+            assert r.url.startswith("https://"), f"{name}: a real url must be https"

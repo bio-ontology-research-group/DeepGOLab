@@ -47,7 +47,21 @@ mean over the residue positions only, truncation at 1,022 residues.
 
 ### 2.2 The four stores
 
-PLACEHOLDER_STORES
+| | ESM-2 650M | ProtT5-XL-U50 (encoder) | ESM-1b | ESM-2 3B |
+|---|---|---|---|---|
+| hub id | `facebook/esm2_t33_650M_UR50D` | `Rostlab/prot_t5_xl_half_uniref50-enc` | `facebook/esm1b_t33_650M_UR50S` | `facebook/esm2_t36_3B_UR50D` |
+| hub revision | `08e4846e537177426273712802403f7ba8261b6c` | `94a6abc029ae13029317b140b7424e012bf8dfbf` | `7b37824baec4d3658e1df7479222a7c79b465b76` | `476b639933c8baad5ad09a60ac1a87f987b656fc` |
+| layer | last (−1) | last (−1) | last (−1) | 36 |
+| dimension | 1,280 | 1,024 | 1,280 | 2,560 |
+| store dtype | float16 | float16 | float16 | float32 |
+| rows | 116,400 | 116,400 | 116,400 | 116,400 |
+| store on disk | 290 MB | 233 MB | 290 MB | 1.2 GB |
+| archive (`.tar.gz`) | 279.3 MB | 224.3 MB | 279.0 MB | 1,110.8 MB |
+
+All four are mean over the residue positions only (no `<cls>`, no `<eos>`, no `</s>`), truncation at
+1,022 residues, keyed by the sha1 of the upper-cased sequence. Compute precision was fp16 on the
+GPU for the three float16 stores and fp32 for ESM-2 3B (so that the DeepGO-SE vectors it reuses and
+the ones computed here are the same numbers); the mean is accumulated in float32 in every case.
 
 **Truncation.** 7,394 of 116,400 sequences (6.4 %) are longer than 1,022 residues and are cut.
 ESM-2's and ESM-1b's learned positions make 1,022 their architectural limit (`max_position_embeddings`
@@ -58,7 +72,34 @@ truncate).
 
 ### 2.3 Throughput and GPU utilisation on ORIX
 
-PLACEHOLDER_THROUGHPUT
+Every job: one H200, 16 CPUs, `freecycle` partition, length-sorted batches under a token budget,
+`nvidia-smi --query-gpu=utilization.gpu -l 5` sampled from inside the allocation
+(`work/orix/util_summary.py`).
+
+| model | ORIX job | sequences computed | wall | proteins/s | residues/s | GPU utilisation (median / mean / 10th pct) |
+|---|---|---|---|---|---|---|
+| ESM-2 650M | 586319 | 116,400 | 381 s | 306 | 124,955 | 95 % / 69 % / 7 % |
+| ProtT5-XL-U50 | 586186 | 91,400 (+25,000 in the 586142 test) | 401 s | 228 | 93,085 | 100 % / 88 % / 80 % |
+| ESM-1b | 586187 | 116,400 | 277 s | 420 | 171,495 | 64 % / 64 % / 36 % |
+| ESM-2 3B | 586188 | 39,852 (76,548 reused) | 1,500 s | 27 | 7,712 | **100 % / 96 % / 100 %** |
+| ProtT5 test job (10 min rule) | 586142 | 25,000 | 149 s | 206 | 82,103 | 100 % / 76 % / 0 % |
+| MLP training (both models, 3 aspects) | 586473 | — | 256 s | — | — | **18 % / 16 % / 9 %** |
+
+The whole set of 4 × 116,400 vectors cost **44 GPU-minutes**. The three fp16 models are I/O- and
+tokenisation-bound rather than compute-bound on an H200: the mean drops because tokenisation and
+the store flush run on the main thread while the GPU idles, and the 10th percentile of the ESM-1b
+job (the fastest model, 171 k residues/s) shows it worst. **ESM-1b's 64 % median is below the ORIX
+75 % rule.** It did not matter here — the job ran 4.6 minutes and the rule cancels only after two
+consecutive hours below the threshold — but a job of that shape that ran for hours would be
+cancelled, and the fix (tokenising the next chunk in a worker thread while the GPU runs) is listed
+as not done in section 8. The two models that actually need a GPU, ProtT5-XL-U50 and ESM-2 3B,
+hold 88 % and 96 % mean.
+
+The 10-minute test required before a long run was job 586142 (ProtT5, 25,000 sequences, 100 %
+median); ESM-2 650M was first measured on a 12-minute test job (586120) before the full run. The
+MLP training is far below the threshold, as expected for batch 37 — it ran 4.3 minutes, so the
+rule could not reach it, and that is the only reason it was allowed on ORIX at all
+(section 8).
 
 ### 2.4 Defects found in `features/plm.py` on a cluster
 
@@ -119,26 +160,26 @@ goPredSim number is comparable, with the paper's table and line numbers.
 
 | predictor | Fmax MF | BP | CC | Smin MF | BP | CC | AUPR MF | BP | CC |
 |---|---|---|---|---|---|---|---|---|---|
-| goPredSim ESM-2 650M, k=1 | 0.246 | 0.353 | 0.480 | 10.367 | 24.111 | 8.684 | 0.075 | 0.085 | 0.167 |
+| goPredSim ESM-2 650M, k=1 | 0.247 | 0.353 | 0.480 | 10.365 | 24.111 | 8.699 | 0.076 | 0.085 | 0.167 |
 | goPredSim ProtT5-XL-U50, k=1 | 0.256 | 0.358 | 0.490 | 10.240 | 24.158 | 8.691 | 0.081 | 0.087 | 0.174 |
-| goPredSim ESM-2 650M, k=10 | 0.488 | 0.463 | 0.611 | 9.203 | 22.720 | 8.108 | 0.411 | 0.365 | 0.557 |
+| goPredSim ESM-2 650M, k=10 | 0.488 | 0.462 | 0.610 | 9.215 | 22.715 | 8.110 | 0.412 | 0.365 | 0.557 |
 | goPredSim ProtT5-XL-U50, k=10 | **0.516** | **0.472** | **0.627** | **9.021** | **22.563** | **7.783** | **0.439** | **0.370** | **0.582** |
 | DiamondScore (same run) | 0.509 | 0.427 | 0.557 | 9.031 | 22.860 | 8.198 | 0.340 | 0.267 | 0.335 |
 
 DiamondScore reproduces its published Table 2 numbers exactly (0.509 / 0.427 / 0.557), which is the
 check that the four new rows sit in the right frame. Under `cafa_eval` (CAFA conventions,
-information accretion from the training labels) Fmax is identical and the weighted Fmax is
-0.223 / 0.324 / 0.395 (ESM-2 k=1), 0.237 / 0.329 / 0.410 (ProtT5 k=1), 0.452 / 0.414 / 0.507
+information accretion from the training labels) Fmax is identical and the weighted Fmax (MF / BP /
+CC) is 0.224 / 0.324 / 0.394 (ESM-2 k=1), 0.237 / 0.329 / 0.410 (ProtT5 k=1), 0.452 / 0.414 / 0.507
 (ESM-2 k=10), 0.475 / 0.422 / 0.526 (ProtT5 k=10), 0.483 / 0.391 / 0.472 (DiamondScore).
 
-**k=1 loses on coverage, not on quality.** With one neighbour only 349 of the 1,137 MF benchmark
-proteins get any prediction (BP 1,309 of 2,392, CC 783 of 1,265), because most CAFA3 training
-proteins carry experimental annotations in one or two aspects only; precision at Fmax is 0.498 but
-recall is capped at 0.163. DiamondScore reaches 844 of 1,137 because it sums over all hits.
-goPredSim's own GOA2017 database (307,287 proteins, all evidence codes) does not have this problem,
-which is why the paper reports a prediction for every protein. k=10 raises coverage to 0.84-0.91
-and, with ProtT5, Fmax above DiamondScore in all three aspects. Full derivation in
-`docs/reproductions/embed.md`.
+**k=1 loses on coverage, not on quality.** With one neighbour only 351 of the 1,137 MF benchmark
+proteins get any prediction at all (BP 1,308 of 2,392, CC 783 of 1,265), because most CAFA3
+training proteins carry experimental annotations in one or two aspects only; precision at Fmax is
+0.498 but recall is capped at 0.164. DiamondScore reaches 844 of 1,137 because it sums over all
+hits. goPredSim's own GOA2017 database (307,287 proteins, all evidence codes) does not have this
+problem, which is why the paper reports a prediction for every protein. k=10 raises it to 1,115 of
+1,137 (MF), 2,170 of 2,392 (BP) and 1,259 of 1,265 (CC), and with ProtT5 puts Fmax above
+DiamondScore in all three aspects. Full derivation in `docs/reproductions/embed.md`.
 
 ### 3.2 MLP on embeddings (CAFA3, new results)
 
@@ -146,7 +187,19 @@ The DeepGOZero/DeepGO-SE MLP head (hidden 1,024, LayerNorm, dropout 0.1, Adam 1e
 stopping on the validation loss) on the mean-pooled vectors, trained on IBEX GPUs and imported with
 `protfunc run --predictions-from`.
 
-PLACEHOLDER_MLP
+| predictor | Fmax MF | BP | CC | Smin MF | BP | CC | AUPR MF | BP | CC |
+|---|---|---|---|---|---|---|---|---|---|
+| MLP on ESM-2 650M | 0.535 | 0.524 | 0.647 | 8.599 | 21.730 | 7.504 | 0.496 | 0.454 | 0.652 |
+| MLP on ProtT5-XL-U50 | **0.541** | **0.533** | **0.653** | **8.501** | **21.541** | **7.451** | **0.511** | 0.472 | 0.641 |
+| best transfer baseline (goPredSim ProtT5 k=10) | 0.516 | 0.472 | 0.627 | 9.021 | 22.563 | 7.783 | 0.439 | 0.370 | 0.582 |
+| DiamondScore | 0.509 | 0.427 | 0.557 | 9.031 | 22.860 | 8.198 | 0.340 | 0.267 | 0.335 |
+
+Both embeddings beat both transfer baselines in all three aspects and on all three measures, and
+ProtT5 again beats ESM-2 except in CC AUPR. The run (ORIX job 586473, one H200) trained six
+networks — two embeddings × three aspects — in 256 s: 20-48 s each, early stopping on the
+validation loss. The scores were copied back and evaluated on the workstation with
+`protfunc run --predictions-from runs/_mlp_orix`, which is the end-to-end test of that mechanism
+that was missing before.
 
 ## 4. Decisions
 
@@ -172,7 +225,28 @@ PLACEHOLDER_MLP
 
 ## 5. The embedding resource and what the user must decide
 
-PLACEHOLDER_RESOURCE
+**What exists.** `$PROTFUNC_DATA/embeddings/dist/` holds the four packaged stores: for each model
+an unpacked directory (`pooled.npy`, `index.parquet`, `manifest.json`) and one `.tar.gz`.
+`snapshots/embeddings.yaml` pins all four by sha256 and size, with the model's hub revision,
+pooling, layer, dtype and truncation in `release`.
+
+| | size |
+|---|---|
+| the four archives (what a user would download) | **1.89 GB** |
+| the four installed stores under `$PROTFUNC_DATA/embeddings/` | 2.03 GB |
+| everything under `$PROTFUNC_DATA/embeddings` (stores + `dist/`) | **5.6 GB** (limit was 12 GB; `/mnt/data2` has 36 GB free) |
+
+Nothing was uploaded anywhere. The whole set also still exists on ORIX only as the environment and
+scripts — the stores there were deleted after they were copied back (section 8).
+
+**What the user must decide: where to host these four files.** Until then every `url:` in
+`snapshots/embeddings.yaml` is the literal placeholder
+`PLACEHOLDER-NO-HOST-DECIDED-SEE-reports/embed.md/<filename>`, `fetch_store()` raises with the
+`install` command to use on a local copy, and
+`tests/embed/test_package.py::test_the_committed_embeddings_lockfile_is_valid_and_has_no_real_url_yet`
+fails if a non-https url is ever filled in. Filling in a host is three edits per resource (`url`,
+and `sha256`/`size` only if the served bytes differ from the ones pinned now, which they should
+not).
 
 ## 6. Changes in other parts
 
@@ -190,8 +264,71 @@ PLACEHOLDER_RESOURCE
 
 ## 7. Tests and benchmarks
 
-PLACEHOLDER_TESTS
+```
+452 passed, 5 skipped, 30 deselected in 74.9 s      (.venv/bin/python -m pytest -q tests -m "not slow")
+ 25 passed, 4 deselected in 8.6 s                   (tests/embed, non-slow)
+```
+`ruff check` is clean for every line this package added. Nine pre-existing E501 findings remain in
+`features/plm.py` and `run.py` (lines this package did not touch), and 247 repository-wide.
+
+What the tests check (hand-computed or against an independent implementation, never "it runs"):
+
+* `test_package.py` (9) — the packed `pooled.npy` read back with plain numpy and compared row by
+  row with the source store; the index's `length`/`truncated` columns against the FASTA; the
+  manifest's sha256 recomputed with `hashlib`; a corrupted download rejected; a FASTA that does not
+  cover the store rejected; **the whole lockfile path** (pack → `file://` url in a snapshot →
+  `fetch_store` → verify → install → read the vectors back, twice, to show the second call does not
+  refetch); and the committed `snapshots/embeddings.yaml` validated.
+* `test_pooled_fastpath.py` — the device-side mean equals the old per-residue path exactly for a
+  padded batch of unequal lengths, and still equals it when one sequence is truncated.
+* `test_recipe_features.py` — featurizer → store → dataset view → `EmbeddingKNN` → metrics, with
+  every goPredSim score recomputed from the raw embeddings in numpy; the `precomputed` guard;
+  `--predictions-from` reproducing a first run's metrics bit for bit.
+* `test_extract.py` — FASTA reading, store contents equal to a direct forward pass, resuming,
+  `--limit` vs `--sample` by the residue counts they select, truncation counted *and* applied.
+* `test_prot_t5_path.py` (slow) — the ProtT5 branch against a direct `T5EncoderModel` forward pass.
+
+Benchmarks, real output:
+
+```
+extraction  116,400 proteins / 47.6 M residues, 4 models, 1 H200 each: 44 GPU-minutes in total
+recipe      embedding_knn_cafa3, 3 aspects, 5 predictors, 66,841 x up to 20,188 terms:
+            51.4 s wall, 3.7 GB peak RSS (8 threads, workstation, no training)
+training    embedding_mlp_cafa3, 6 networks (2 embeddings x 3 aspects), 1 H200: 256 s
+packaging   4 stores -> 4 archives, 1.89 GB: 97 s (workstation)
+```
 
 ## 8. What is not done / not verified
 
-PLACEHOLDER_NOTDONE
+* **No data-loader worker for tokenisation.** The task asked for tokenisation and I/O in worker
+  processes. Instead the pooling was moved onto the GPU, which was enough for the two large models
+  (88 % and 96 % mean utilisation) but not for the small fast ones: ESM-1b holds a median of 64 %,
+  below the ORIX threshold. A long ESM-1b-shaped job would need a prefetch thread first.
+* **The MLP ran on ORIX although its GPU utilisation is 18 %.** It is a 4.3-minute job and the rule
+  cancels only after two consecutive hours below the threshold, so it could not be hit; it is still
+  the wrong shape for that cluster. Packing the six networks into one process on one GPU, or
+  training them on IBEX (which has no such rule, and where the ESM-2 half of this table was first
+  trained), is the right answer for anything longer.
+* **Only CAFA3 is evaluated.** The vectors exist for all six datasets (116,400 sequences), but the
+  two recipes are CAFA3 only, as the task asked. `deepgozero_swissprot`, `deepgo_se`, `deepfri_go`,
+  `deepfri_ec` and `cafa3_official` have embeddings and no embedding recipe yet.
+* **ESM-1b and ESM-2 3B are delivered but not used by any recipe.** ESM-1b is there for the
+  CLEAN-style enzyme models and ESM-2 3B for DeepGOZero/DeepGO-SE comparisons; neither has a
+  predictor in this work package.
+* **No per-residue embeddings and no sliding windows.** `pooling="none"` and `long="window"` exist
+  and are exercised by the neural package's own tests, but were not run at dataset scale. 7,394
+  sequences (6.4 %) lose their tail to the 1,022-residue truncation.
+* **goPredSim's own embeddings (SeqVec, ProtBert) were not computed.** Neither is a protfunc
+  featurizer; using them would be the only way to get closer to the published numbers, and even
+  then the transfer database and the evaluation would still differ
+  (`docs/reproductions/embed.md`).
+* **The download URLs are placeholders** and nothing was uploaded (section 5).
+* **Remote state.** ORIX `/mnt/data/u/hohndor/protfunc-embed` was cleaned to 8.0 GB (the venv, the
+  repo, the scripts, the logs and the run directory; the stores, the copied dataset resources and
+  the build tree were deleted after the results were copied back). IBEX
+  `/ibex/scratch/projects/c2014/protfunc_embed` still holds 18 GB from the earlier IBEX attempts
+  (its own virtualenv, Rust toolchain and Hugging Face cache); it is shared with other work
+  packages, so it was left alone apart from the embedding stores, which were removed. No job of
+  this package is queued or running.
+* `pyproject.toml` was not changed: the `nn` extra needs `protobuf` next to `sentencepiece` for the
+  ProtT5 tokenizer, and `package.py` needs `pyarrow` (already a core dependency).

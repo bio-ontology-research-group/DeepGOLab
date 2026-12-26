@@ -105,14 +105,21 @@ def pack(store_dir: str | os.PathLike, out_dir: str | os.PathLike, *, fasta: str
             missing = sum(v < 0 for v in lengths)
             raise ValueError(f"{missing} of {n} store keys are not in {fasta}: wrong FASTA?")
 
-    max_len = (meta.get("config") or {}).get("max_len")
+    cfg_meta = dict(meta.get("config") or {})
+    # A store whose rows come from somewhere else (DeepGO-SE ships ESM-2 3B vectors) has only the
+    # `config` its builder wrote.  The extraction's `stats.json` is the authoritative record of the
+    # model that produced the rows, so it wins for the fields both of them have.
+    for field in ("model", "max_len", "long"):
+        if stats and stats.get(field) is not None:
+            cfg_meta[field] = stats[field]
+    max_len = cfg_meta.get("max_len")
     table = {"key": pa.array(keys, pa.string()), "row": pa.array(np.arange(n), pa.int64())}
     if lengths is not None:
         table["length"] = pa.array(lengths, pa.int32())
         table["truncated"] = pa.array([max_len is not None and v > max_len for v in lengths], pa.bool_())
     pq.write_table(pa.table(table), out_dir / INDEX, compression="zstd")
 
-    cfg = dict(meta.get("config") or {})
+    cfg = cfg_meta
     manifest = {
         "encoder_id": store_dir.name,
         "model": cfg.get("model"),

@@ -70,9 +70,9 @@ CAFA3 of DeepGOPlus, test fold, `deepgo_eval` (the DeepGO scripts' conventions),
 
 | predictor | MF | BP | CC |
 |---|---|---|---|
-| goPredSim ESM-2 650M, k=1 | 0.246 | 0.353 | 0.480 |
+| goPredSim ESM-2 650M, k=1 | 0.247 | 0.353 | 0.480 |
 | goPredSim ProtT5-XL-U50, k=1 | 0.256 | 0.358 | 0.490 |
-| goPredSim ESM-2 650M, k=10 | 0.488 | 0.463 | 0.611 |
+| goPredSim ESM-2 650M, k=10 | 0.488 | 0.462 | 0.610 |
 | goPredSim ProtT5-XL-U50, k=10 | 0.516 | 0.472 | 0.627 |
 | DiamondScore (reproduced, published 0.509 / 0.427 / 0.557) | 0.509 | 0.427 | 0.557 |
 
@@ -89,17 +89,18 @@ from the run's own predictions (`runs/embedding_knn_cafa3/predictions/*__test.np
 
 | aspect | benchmark proteins | with >=1 goPredSim score (k=1) | with >=1 DiamondScore |
 |---|---|---|---|
-| MF | 1,137 | 349 (31 %) | 844 (74 %) |
-| BP | 2,392 | 1,309 (55 %) | 1,849 (77 %) |
+| MF | 1,137 | 351 (31 %) | 844 (74 %) |
+| BP | 2,392 | 1,308 (55 %) | 1,849 (77 %) |
 | CC | 1,265 | 783 (62 %) | 1,015 (80 %) |
 
-Recall is therefore capped at those fractions (MF recall at Fmax is 0.163) while precision stays
+Recall is therefore capped at those fractions (MF recall at Fmax is 0.164) while precision stays
 high (0.498).  DiamondScore does not have the problem because it sums over all DIAMOND hits, not
 over one.  goPredSim's own database does not have it either: GOA2017 has 307,287 proteins with
 *all* evidence codes, and a nearest neighbour there almost always carries all three aspects --
 which is why the paper can write "Our method predicted for every protein".  Raising k to 10 (which
 the paper says leaves its Fmax inside the k=1 confidence interval) fixes it here: coverage rises
-and Fmax goes from 0.246/0.353/0.480 to 0.488/0.463/0.611, above DiamondScore for BP and CC.
+and Fmax goes from 0.247/0.353/0.480 to 0.488/0.462/0.610, above DiamondScore for BP and CC
+(with ProtT5, 0.516/0.472/0.627, above it in all three aspects).
 
 So the k=1 number is not a failed reproduction: it is the same method on a transfer database that
 is 4.5 times smaller and experimental-only.  Nothing was tuned; k=10 is reported next to k=1, not

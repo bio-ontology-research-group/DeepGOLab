@@ -101,7 +101,20 @@ sequences the download does not contain.  An existing store at that path is kept
 (it may hold more rows than the download).
 
 `snapshots/embeddings.yaml` pins one archive per model (sha256, size, `as_of`, the model revision
-in `release`).  `protfunc.features.package.fetch_store(name)` -- and `fetch: <name>` in a recipe's
+in `release`). Four resources exist, each covering the **116,400 distinct sequences of every
+dataset of the library** (cafa3_deepgoplus, deepgozero_swissprot, deepgo_se, deepfri_go,
+deepfri_ec, cafa3_official), mean-pooled, truncated at 1,022 residues:
+
+| resource | model | layer | dim | dtype | archive |
+|---|---|---|---|---|---|
+| `esm2_t33_650M` | `facebook/esm2_t33_650M_UR50D` | last | 1,280 | float16 | 279 MB |
+| `prot_t5_xl_u50` | `Rostlab/prot_t5_xl_half_uniref50-enc` | last | 1,024 | float16 | 224 MB |
+| `esm1b_t33_650M` | `facebook/esm1b_t33_650M_UR50S` | last | 1,280 | float16 | 279 MB |
+| `esm2_t36_3B` | `facebook/esm2_t36_3B_UR50D` | 36 | 2,560 | float32 | 1,111 MB |
+
+ESM-2 3B is float32 because DeepGO-SE ships its vectors in that dtype and they are reused
+unchanged for the 76,548 sequences it covers (checked by recomputation, see
+`docs/reproductions/embed.md`).  `protfunc.features.package.fetch_store(name)` -- and `fetch: <name>` in a recipe's
 `features:` -- fetches, verifies and installs it.  **The download URLs are placeholders**: where
 these files are hosted is not decided (see `reports/embed.md`); `fetch_store` raises with the
 `install` command to use on a local copy instead.
