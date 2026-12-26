@@ -115,9 +115,8 @@ deepfri_ec, cafa3_official), mean-pooled, truncated at 1,022 residues:
 ESM-2 3B is float32 because DeepGO-SE ships its vectors in that dtype and they are reused
 unchanged for the 76,548 sequences it covers (checked by recomputation, see
 `docs/reproductions/embed.md`).  `protfunc.features.package.fetch_store(name)` -- and `fetch: <name>` in a recipe's
-`features:` -- fetches, verifies and installs it.  **The download URLs are placeholders**: where
-these files are hosted is not decided (see `reports/embed.md`); `fetch_store` raises with the
-`install` command to use on a local copy instead.
+`features:` -- fetches, verifies and installs it.  The archives are hosted at
+`https://bio2vec.net/data/deepgo/protfunc/embeddings/` (since 2026-12-26; sha256 in `snapshots/embeddings.yaml`).
 
 ## Mapping of published models
 

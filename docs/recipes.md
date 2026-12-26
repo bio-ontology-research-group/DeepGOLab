@@ -138,8 +138,8 @@ features:
 ```
 
 With `precomputed: false` the featurizer computes exactly the sequences the downloaded store does
-not contain (it asks `store.missing`), which is what a new dataset needs.  The download URLs are
-placeholders until the host is decided; until then install a local copy with
+not contain (it asks `store.missing`), which is what a new dataset needs.  The archives are hosted at
+`https://bio2vec.net/data/deepgo/protfunc/embeddings/` (since 2026-12-26); a local copy can also be installed with
 `python -m protfunc.features.package install <dir>` (see "Embeddings" in `docs/neural.md`).
 
 ## Embeddings from a cluster, predictions from another run
