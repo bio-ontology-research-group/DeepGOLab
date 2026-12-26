@@ -51,7 +51,9 @@ predictors:
     params:
       featurizer: {name: onehot, preset: deepgoplus}     # 21 x 2000, channel 0 = padding/unknown
       encoder: {name: deepgocnn, preset: deepgoplus}     # 16 x Conv1D(512, k), global max, no hidden layer
-      scorer: flat
+      # Keras `Dense(nb_classes, activation='sigmoid')` with no kernel_initializer given:
+      # glorot_uniform weights and zero bias (deepgoplus.py, create_model)
+      scorer: {name: flat, init: glorot_uniform}
       loss: bce
       floor: 0.01     # a sparse score matrix cannot hold explicit zeros (docs/reproductions.md)
       trainer:

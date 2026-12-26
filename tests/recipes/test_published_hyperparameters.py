@@ -41,6 +41,7 @@ def test_deepgozero_mlp_matches_deepgopro_py():
     p, _ = predictor("deepgozero_swissprot_baselines.yaml", "mlp")
     enc = p.params["encoder"]
     assert enc == {"name": "mlp", "hidden": 1024, "residual": True, "norm": "layer", "dropout": 0.3}
+    # deepgopro.py is PyTorch: `nn.Linear` keeps its own initialisation, so the scorer does too
     assert p.params["scorer"] == "flat" and p.params["loss"] == "bce"
     t = p.params["trainer"]
     assert (t["epochs"], t["batch_size"], t["lr"], t["optimizer"]) == (256, 37, 0.001, "adam")
@@ -60,6 +61,8 @@ def test_deepgoplus_cnn_matches_deepgoplus_py():
       activation, `MaxPooling1D(MAXLEN - k + 1)`, and with `dense_depth = 0` the concatenated
       8,192-vector goes straight into `Dense(nb_classes, activation='sigmoid')`.  That is the
       `deepgoplus` preset of our `deepgocnn` encoder plus the `flat` scorer and the `bce` loss.
+      `dense_out` gets no `kernel_initializer`, so it keeps the Keras default `glorot_uniform`
+      (and a zero bias) -- `init: glorot_uniform` on the scorer.
     * `Input(shape=(MAXLEN, 21))` with `MAXLEN = 2000` -> the `deepgoplus` one-hot preset.
     * `@ck.option('--batch-size', default=32)`, `('--epochs', default=12)`,
       `EarlyStopping(monitor='val_loss', patience=6)`, `ModelCheckpoint(save_best_only=True)` and
@@ -71,7 +74,8 @@ def test_deepgoplus_cnn_matches_deepgoplus_py():
     p, r = predictor("deepgoplus_cafa3.yaml", "deepgocnn")
     assert p.params["featurizer"] == {"name": "onehot", "preset": "deepgoplus"}
     assert p.params["encoder"] == {"name": "deepgocnn", "preset": "deepgoplus"}
-    assert p.params["scorer"] == "flat" and p.params["loss"] == "bce"
+    assert p.params["scorer"] == {"name": "flat", "init": "glorot_uniform"}
+    assert p.params["loss"] == "bce"
     t = p.params["trainer"]
     assert (t["epochs"], t["batch_size"], t["lr"], t["optimizer"]) == (12, 32, 0.0003, "adam")
     assert t.get("scheduler") is None
