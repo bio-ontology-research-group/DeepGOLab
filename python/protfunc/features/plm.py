@@ -93,10 +93,25 @@ class PLMEmbedding(Featurizer):
         self.output_shape = (self.dim,)
 
     def model_revision(self) -> str | None:
-        """The hub commit the checkpoint was resolved to (``None`` for a local path or an unpinned cache)."""
+        """The hub commit the checkpoint was resolved to (``None`` for a local path).
+
+        Three sources, in order: the ``_commit_hash`` that ``AutoConfig`` attaches (not set by every
+        transformers version, and not in offline mode), the name of the ``snapshots/<sha>/``
+        directory the cached ``config.json`` lies in (works offline), and finally the hub.
+        """
         rev = getattr(self._cfg, "_commit_hash", None)
         if rev:
             return str(rev)
+        try:  # cached: the snapshot directory is named after the commit
+            from huggingface_hub import try_to_load_from_cache
+
+            hit = try_to_load_from_cache(self.model_name, "config.json")
+            if isinstance(hit, str):
+                parts = Path(hit).parts
+                if "snapshots" in parts:
+                    return parts[parts.index("snapshots") + 1]
+        except Exception:  # pragma: no cover - no huggingface_hub, or a local path
+            pass
         try:  # not cached yet and online: ask the hub
             from huggingface_hub import HfApi
 

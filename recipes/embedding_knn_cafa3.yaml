@@ -65,6 +65,14 @@ predictors:
     name: embedding_knn
     params: {view: "embedding:prot_t5", k: 1, metric: euclidean, weighting: gopredsim,
              include_ties: true}
+  - id: gopredsim_esm2_k10      # k=10: the paper reports k=2..10 within the k=1 confidence interval
+    name: embedding_knn
+    params: {view: "embedding:esm2_650m", k: 10, metric: euclidean, weighting: gopredsim,
+             include_ties: true}
+  - id: gopredsim_prot_t5_k10
+    name: embedding_knn
+    params: {view: "embedding:prot_t5", k: 10, metric: euclidean, weighting: gopredsim,
+             include_ties: true}
   - id: diamond_score          # the sequence-transfer baseline, same folds and labels
     name: diamond_score
     views: ["hits:diamond"]

@@ -221,7 +221,8 @@ def load_ontology(recipe: Recipe, ds: Dataset):
     return ontology
 
 
-def attach_features(recipe: Recipe, ds: Dataset, log=print, lenient: bool = False) -> dict[str, Any]:
+def attach_features(recipe: Recipe, ds: Dataset, log=print, lenient: bool = False,
+                    needed: set[str] | None = None) -> dict[str, Any]:
     """Build the recipe's featurizers and attach their views to ``ds.proteins``.
 
     Returns one manifest record per view.  With ``precomputed: true`` nothing is computed: the
@@ -229,11 +230,18 @@ def attach_features(recipe: Recipe, ds: Dataset, log=print, lenient: bool = Fals
     ``docs/recipes.md``), otherwise :class:`RecipeError` says how many rows are missing.
     ``lenient`` (set by ``--predictions-from``) turns an incomplete ``precomputed`` store into a
     warning and leaves the view off the dataset: a predictor whose scores are imported needs no
-    features, and one that still needs them fails with "needs view".
+    features, and one that still needs them fails with "needs view".  ``needed`` (the view names
+    the selected predictors mention) skips the features that this run does not use at all, so
+    ``--only`` works when only one of several embeddings has been computed.
     """
     out: dict[str, Any] = {}
     for spec in recipe.features:
         t = time.perf_counter()
+        if needed is not None and spec.view not in needed:
+            log(f"[features] view {spec.view!r} not attached: no predictor of this run uses it")
+            out[spec.view] = {"featurizer": spec.name, "params": dict(spec.params), "attached": False,
+                              "reason": "no predictor of this run uses it"}
+            continue
         feat = resolve("featurizer", spec.name)(**spec.params)
         if spec.precomputed:
             try:
@@ -322,12 +330,13 @@ def run_recipe(
     imported = Path(predictions_from) if predictions_from else None
     if imported is not None and not (imported / "predictions").is_dir():
         raise RecipeError(f"--predictions-from {imported}: no 'predictions' directory there")
-    feature_info = attach_features(recipe, ds, log, lenient=imported is not None)
-    timing["features"] = time.perf_counter() - step
 
     chosen = [p for p in recipe.predictors if only is None or p.id in only or p.name in only]
     if not chosen:
         raise RecipeError(f"--only {list(only)} selected no predictor of {[p.id for p in recipe.predictors]}")
+    feature_info = attach_features(recipe, ds, log, lenient=imported is not None,
+                                   needed=_views_mentioned(chosen, recipe.aspects))
+    timing["features"] = time.perf_counter() - step
     combiner_spec = recipe.combiner
     if combiner_spec is not None and any(c not in {p.id for p in chosen} for c in combiner_spec.components):
         log(f"[{recipe.name}] skipping combiner {combiner_spec.id!r}: not all components are run")
@@ -401,6 +410,29 @@ def run_recipe(
     report = RunReport(recipe, out, table, targets, manifest, predictions)
     _write_run(report)
     return report
+
+
+def _views_mentioned(specs, aspects: Sequence[str]) -> set[str]:
+    """Every view-like string (containing a ``:``) that the given predictor specs mention.
+
+    Used to decide which ``features:`` entries a run actually needs: a feature whose view name
+    appears in no selected predictor's ``views:`` or parameters is not computed, so ``--only``
+    works when only one of several embeddings exists.  ``{aspect}`` is substituted first.
+    """
+    def strings(x):
+        if isinstance(x, str):
+            yield x
+        elif isinstance(x, dict):
+            yield from (v for i in x.values() for v in strings(i))
+        elif isinstance(x, (list, tuple)):
+            yield from (v for i in x for v in strings(i))
+
+    out: set[str] = set()
+    for spec in specs:
+        for aspect in aspects:
+            blob = _sub({"views": list(spec.views), "params": spec.params}, aspect)
+            out.update(v for v in strings(blob) if ":" in v)
+    return out
 
 
 def _view_meta(ds: Dataset) -> dict[str, Any]:

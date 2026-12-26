@@ -25,6 +25,7 @@ pred.save("model_dir");  NeuralPredictor.load("model_dir")
 | one-hot | `features/onehot.py` | `featurizer:onehot` |
 | language-model embeddings | `features/plm.py` | `featurizer:plm` |
 | features supplied by the caller | `features/store.py` | `featurizer:precomputed` |
+| bulk extraction from a FASTA | `features/extract.py` | (module, `python -m protfunc.features.extract`) |
 | encoders | `nn/encoders.py` | `encoder:mlp`, `encoder:deepgocnn` |
 | scorers | `nn/scorers.py` | `scorer:flat` |
 | losses | `nn/losses.py` | `loss:bce`, `weighted_bce`, `focal`, `asl` |
@@ -55,6 +56,27 @@ writer runs). A crashed `put` leaves unreferenced rows at the end of the file, w
   stored as `dtype`. `compute(proteins)` returns a view with `get(ids)`.
   Only ESM-2 was tested against a real checkpoint (esm2_t6_8M_UR50D); ProtT5 and ProtBERT code paths are
   exercised only through the shared code, not against their checkpoints.
+
+### Bulk extraction (`protfunc.features.extract`)
+
+`python -m protfunc.features.extract --fasta F --model M --store-root R` fills an `EmbeddingStore`
+with the embeddings of every sequence of a FASTA file.  The FASTA ids are used as store keys, so
+write the file with `seq_key(sequence)` as the id and one record per distinct sequence; the store is
+then shared by every dataset that contains that sequence.  The module imports only
+`numpy`, `pyarrow`, `torch` and `transformers` (not the Rust core), so a plain virtualenv on a GPU
+cluster is enough.
+
+* **resumable** -- only `store.missing(keys)` is computed and each chunk of `--flush-every`
+  sequences is appended and indexed before the next one starts, so a crash or a Slurm time limit
+  costs at most one chunk.
+* **length-sorted** -- the remaining sequences are processed shortest first, so a chunk holds
+  sequences of similar length and few padded tokens are computed.
+* **truncation** -- `--max-len` residues are kept (`long=truncate`); the number of truncated
+  sequences is reported.
+* `--sample N` takes N sequences spread evenly over the length-sorted list (a representative test
+  run that also contains the longest sequences); `--limit N` takes the N shortest.
+* `--stats FILE` writes a JSON record (model, hub revision, dtype, device, truncation, wall time,
+  proteins/s, residues/s) while the job runs, so progress can be read without parsing the log.
 
 ## Mapping of published models
 
