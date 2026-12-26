@@ -64,9 +64,8 @@ No target was missed, since there was none. Findings during the work that change
 
 ## Tests
 
-`pytest tests --ignore=tests/neural -m "not slow"`: 276 passed, 5 skipped before the last additions; one pre-existing failure outside my area:
-`test_schema.py::test_the_committed_recipes_validate[deepgozero...]` needs the `neural` predictor, which needs `torch`; torch is not installed in this venv
-(no training here), `tests/neural` is therefore not run. The slow DeepFRI test (real files, counts) passes.
+`pytest tests/data tests/recipes` (slow tests included, real data present): 84 passed, 1 failed. `pytest tests --ignore=tests/neural -m "not slow"`: 276 passed, 5 skipped, 6 failed before I moved the recipes (5 of them were my recipes lacking targets, fixed by `recipes/deepfri/`).
+The one remaining failure is outside my area: `test_schema.py::test_the_committed_recipes_validate[deepgozero_swissprot_baselines]` needs the `neural` predictor, which needs `torch`; torch is not installed in this venv (nothing is trained here), so `tests/neural` was not run either. The slow DeepFRI test on the real files (exact counts) passes.
 
 ## What is not done
 
