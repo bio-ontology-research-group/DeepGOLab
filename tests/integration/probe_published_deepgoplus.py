@@ -130,18 +130,19 @@ def evaluate() -> dict:
         for aspect in ("mf", "bp", "cc"):
             d = rowsd[NAMESPACE[aspect]]
             out[(name, aspect)] = {"fmax": d["fmax"], "smin": d["smin"], "aupr": d["aupr"],
-                                   "n": int(d["n_proteins"])}
+                                   "fmax_threshold": d["fmax_threshold"], "n": int(d["n_proteins"])}
     return out
 
 
 def main():
     got = evaluate()
-    print(f"{'method':11s} {'aspect':6s} {'n':>5s}  {'fmax':>6s} {'smin':>7s} {'aupr':>6s}   published")
+    print(f"{'method':11s} {'aspect':6s} {'n':>5s}  {'fmax':>6s} {'smin':>7s} {'aupr':>6s} {'thr':>5s}   published")
     for name in ("DeepGOCNN", "DeepGOPlus"):
         for k, aspect in enumerate(("mf", "bp", "cc")):
             d, pub = got[(name, aspect)], PUBLISHED[name]
             print(f"{name:11s} {aspect:6s} {d['n']:5d}  {d['fmax']:6.3f} {d['smin']:7.3f} "
-                  f"{d['aupr']:6.3f}   {pub['fmax'][k]:.3f} {pub['smin'][k]:.3f} {pub['aupr'][k]:.3f}")
+                  f"{d['aupr']:6.3f} {d['fmax_threshold']:5.2f}   "
+                  f"{pub['fmax'][k]:.3f} {pub['smin'][k]:.3f} {pub['aupr'][k]:.3f}")
 
 
 _NS: dict = {}

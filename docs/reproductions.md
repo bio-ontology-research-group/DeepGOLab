@@ -207,6 +207,26 @@ nine cells** (n = 1137 MF / 2392 BP / 1265 CC test proteins):
 asserts this.  Any remaining difference in our own DeepGOCNN row is therefore a difference in
 training or in the data, never in the evaluation.
 
+### Their weights in our model: the architecture is exactly theirs
+
+`tests/integration/probe_keras_weights_deepgoplus.py` goes one step further than the prediction
+probe.  It reads the authors' trained checkpoint `model.h5` (654 MB, inside the same tarball) as
+plain HDF5 -- 16 convolution kernels of shape `(k, 21, 512)` for k = 8, 16, ..., 128 and a
+`dense_out` kernel of shape `(8192, 5220)`, which is our `deepgocnn` encoder and our `flat` scorer
+exactly -- transposes each array into the PyTorch layout and runs OUR forward pass on the test
+sequences encoded by OUR one-hot featuriser:
+
+    64 test proteins x 5220 terms
+    max abs diff 1.669e-06   mean abs diff 2.915e-08
+    correlation  1.00000000
+
+against their own `predictions.pkl`.  That is float32 round-off.  The architecture, the kernel
+sizes and the order they are concatenated in, the pooling, the output layer, the term order and
+the sequence encoding are therefore all theirs, and any difference in a DeepGOCNN row trained here
+is a difference in the **training run** alone.  The library has no Keras and does not need one:
+the file is only read as arrays.  `model.h5` is not in the snapshot's `members` (it would cost
+654 MB in every checkout); the probe extracts it on demand from the pinned tarball.
+
 ### Propagation has to leave the aspect
 
 The first run of the probe reproduced MF and CC exactly but missed BP (0.375 instead of 0.378,
@@ -245,3 +265,30 @@ the code that chooses alpha rather than the code that hardcodes it: it tunes alp
 the validation fold over the same 30-value grid, with the validation DiamondScore transferred from
 the `train` fold alone (`valid_fit_folds: [train]`), which is what `valid_diamond.res` is.  No
 alpha was picked by looking at the test numbers.
+
+### DeepGOCNN trained here
+
+Trained on IBEX (one GTX 1080 Ti, 89 min for the 12 epochs over 60,156 training sequences;
+this workstation has no usable GPU and is not allowed to train).  First run, with the `flat`
+scorer's own PyTorch initialisation:
+
+| | MF | BP | CC |
+|---|---|---|---|
+| Fmax (published 0.420 / 0.378 / 0.607) | 0.386 | 0.377 | 0.588 |
+| Smin (published 9.711 / 24.234 / 8.153) | 9.995 | 23.992 | 8.278 |
+| AUPR (published 0.355 / 0.323 / 0.616) | 0.316 | 0.320 | 0.584 |
+
+BP reproduces (Fmax 0.3766 against 0.3776, inside the 0.005 tolerance); MF and CC are 0.034 and
+0.019 of Fmax short.  Two parts of the difference were measured separately.
+
+**The score floor costs AUPR, not Fmax.**  A sparse score matrix cannot hold an explicit zero, so
+the recipe drops scores below `floor: 0.01`.  Applying the same floor to the authors' own
+predictions (`work/ref/floor_effect.py`, a throw-away script) changes nothing at all in Fmax or
+Smin and lowers AUPR from 0.355 / 0.323 / 0.616 to **0.348 / 0.315 / 0.612**.  Against that
+floored reference our BP AUPR of 0.320 is not low at all; MF and CC remain short.
+
+**The output layer was initialised differently.**  `create_model` gives `dense_out` no
+`kernel_initializer`, so Keras uses `glorot_uniform` with a zero bias, while `nn.Linear` uses
+Kaiming-uniform weights and a uniform bias; for the 8,192 -> 5,220 output layer the two differ by
+about a factor of two in scale, which matters in a 12-epoch run.  `FlatScorer` gained an `init`
+option and the recipe now asks for the Keras one.
