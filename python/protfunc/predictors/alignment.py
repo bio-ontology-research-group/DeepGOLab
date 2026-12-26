@@ -84,6 +84,13 @@ class AlignmentTransfer(Predictor):
 
     # ---- predict -----------------------------------------------------------------------------------
     def _weights(self, t: pl.DataFrame) -> np.ndarray:
+        col = {"bitscore": "bitscore", "identity": "pident"}.get(self.weight)
+        if col is not None and (col not in t.columns or (t.height and t[col].is_null().any())):
+            # without this the NaN reaches the Rust kernel, which only says "weights must be finite"
+            raise ValueError(
+                f"score={self.score!r} needs the {col!r} column of the hit table; it is missing or "
+                "null (the published DeepGOPlus CAFA3 hit files carry only query, target, bitscore)"
+            )
         if self.weight == "bitscore":
             return t["bitscore"].to_numpy()
         if self.weight == "identity":

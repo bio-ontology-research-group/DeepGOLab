@@ -1,144 +1,123 @@
-"""NCBI BLAST+ ``blastp`` wrapper with the same 12-column tabular layout as the DIAMOND wrapper.
+"""NCBI BLAST+ wrappers: ``makeblastdb``, ``blastp`` and ``psiblast``.
 
-CAFA's baseline README (github.com/yuxjiang/CAFA2, baselines/README.txt) builds the BLAST baseline from
-``blastp`` tabular output of NCBI BLAST+ 2.2.29+.  This module runs that tool; it is *not* registered in
-``protfunc.tools.__all__`` because the binary is not on PATH by default: pass ``bin_dir`` (the directory with
-``blastp`` and ``makeblastdb``, e.g. the unpacked ``blast_plus`` resource of
-``snapshots/cafa3_official.yaml``)
-or put BLAST+ on PATH.
+The CAFA BLAST baseline (Radivojac 2013, Jiang 2016, Zhou 2019) and the BLAST-KNN of
+GOLabeler/NetGO are defined on NCBI ``blastp``, not on DIAMOND; `docs/baselines.md` records where
+the two differ.  The output columns are the twelve of :func:`protfunc.tools.read_m8`, so a BLAST hit
+table and a DIAMOND hit table are interchangeable inputs of every transfer predictor.
+
+The binaries are not bundled.  Put them on ``PATH`` or unpack the official tarball below
+``$PROTFUNC_DATA/tools`` (``ncbi-blast-<version>+/bin/blastp``), which
+:func:`protfunc.tools.require` searches.
 """
-
 from __future__ import annotations
 
-import hashlib
-import os
-import re
 import shlex
-import shutil
-import subprocess
 from pathlib import Path
 
 import polars as pl
 
 from protfunc.hits import HitTable
-from protfunc.tools import ToolNotFound, read_m8, run, threads_arg, workdir
+from protfunc.tools import read_m8, require, run, threads_arg, version, workdir
 
-OUTFMT = [
-    "6",
-    "qseqid",
-    "sseqid",
-    "pident",
-    "length",
-    "evalue",
-    "bitscore",
-    "qlen",
-    "slen",
-    "qstart",
-    "qend",
-    "sstart",
-    "send",
-]
+#: ``-outfmt 6`` fields in the order of :data:`protfunc.tools.M8_FIELDS`
+OUTFMT = "6 qseqid sseqid pident length evalue bitscore qlen slen qstart qend sstart send"
 
 
-def _exe(name: str, bin_dir: str | Path | None) -> str:
-    if bin_dir is not None:
-        p = Path(bin_dir) / name
-        if not p.is_file():
-            raise ToolNotFound(f"{name} not found in {bin_dir}")
-        if not os.access(p, os.X_OK):  # the snapshot unpacker writes members as 0644
-            p.chmod(p.stat().st_mode | 0o100)
-        return str(p)
-    exe = shutil.which(name)
-    if exe is None:
-        raise ToolNotFound(f"{name} not found on PATH; pass bin_dir (BLAST+ bin directory)")
-    return exe
+def makedb(fasta: str | Path, db: str | Path) -> list[str]:
+    """``makeblastdb -dbtype prot``; returns the command line that was run."""
+    exe = require("makeblastdb")
+    cmd = [exe, "-in", str(fasta), "-dbtype", "prot", "-out", str(db)]
+    run(cmd)
+    return cmd
 
 
-def version(bin_dir: str | Path | None = None) -> str:
-    """``2.2.29+`` for ``blastp: 2.2.29+``."""
-    out = subprocess.run([_exe("blastp", bin_dir), "-version"], capture_output=True, text=True, check=False)
-    m = re.search(r"blastp:\s*(\S+)", out.stdout + out.stderr)
-    return m.group(1) if m else (out.stdout + out.stderr).strip()
-
-
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+def _search(
+    program: str,
+    query_fasta: str | Path,
+    target: str | Path,
+    out: str | Path,
+    *,
+    evalue: float,
+    max_target_seqs: int,
+    threads: int | None,
+    extra,
+    keep_workdir,
+    db_meta: dict,
+) -> HitTable:
+    exe = require(program)
+    query_fasta, target = Path(query_fasta).resolve(), Path(target).resolve()
+    out = Path(out).with_suffix(".parquet")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with workdir(program, keep_workdir) as wd:
+        if target.is_file() and target.suffix in (".fasta", ".fa", ".faa", ".fas"):
+            db = wd / "target"
+            makedb(target, db)
+        else:
+            db = target
+        raw = wd / "hits.tsv"
+        cmd = [
+            exe, "-query", str(query_fasta), "-db", str(db), "-out", str(raw), "-outfmt", OUTFMT,
+            "-evalue", str(evalue), "-max_target_seqs", str(max_target_seqs),
+            "-num_threads", str(threads_arg(threads)),
+        ] + [str(x) for x in extra]
+        run(cmd, cwd=wd)
+        frame = read_m8(raw, out)
+        if program == "psiblast":
+            # psiblast writes `Search has CONVERGED!` between the iterations of its -outfmt 6 output
+            frame = frame.filter(pl.col("target").is_not_null()
+                                 & ~pl.col("query").str.starts_with("Search has"))
+            frame.write_parquet(out)
+    meta = {
+        "tool": program, "version": version(program), "command": shlex.join(cmd), "evalue": evalue,
+        "max_target_seqs": max_target_seqs, "query": str(query_fasta), "target": str(target), **db_meta,
+    }
+    return HitTable(frame, meta)
 
 
 def search(
     query_fasta: str | Path,
-    target_fasta: str | Path,
-    out: str | Path | None = None,
+    target: str | Path,
+    out: str | Path,
     *,
-    bin_dir: str | Path | None = None,
-    evalue: float = 10.0,
+    evalue: float = 1e-3,
     max_target_seqs: int = 500,
     threads: int | None = None,
     extra=(),
-    cache_dir: str | Path | None = None,
+    keep_workdir: bool | str | Path = False,
 ) -> HitTable:
-    """``makeblastdb`` + ``blastp`` with BLAST's defaults (BLOSUM62, gapped, e-value 10, 500 targets per
-    query).
+    """``blastp`` of ``query_fasta`` against ``target`` (a FASTA file or an existing BLAST database).
 
-    Sequence ids are used as they are (no ``-parse_seqids``); ``pident`` is BLAST's percentage of identical
-    positions over the alignment length, the quantity the CAFA BLAST baseline scores with.  With
-    ``cache_dir`` the result is stored there under a hash of both inputs and all parameters and reused.
+    ``max_target_seqs`` is BLAST's own limit on the number of reported subjects (BLAST has no "all");
+    the default 500 is BLAST's.  Self hits are kept.  ``pident`` is a percentage, as in the DIAMOND
+    wrapper, and ``qcov``/``tcov`` are the alignment span over the sequence length.
     """
-    query_fasta, target_fasta = Path(query_fasta).resolve(), Path(target_fasta).resolve()
-    ver = version(bin_dir)
-    key = hashlib.sha256(
-        repr(
-            (
-                _sha256(query_fasta),
-                _sha256(target_fasta),
-                ver,
-                evalue,
-                max_target_seqs,
-                [str(x) for x in extra],
-            )
-        ).encode()
-    ).hexdigest()
-    cached = Path(cache_dir) / f"blast-{key[:20]}.parquet" if cache_dir else None
-    meta = {
-        "tool": "blastp",
-        "version": ver,
-        "evalue": evalue,
-        "max_target_seqs": max_target_seqs,
-        "extra": [str(x) for x in extra],
-        "query_sha256": _sha256(query_fasta),
-        "target_sha256": _sha256(target_fasta),
-        "outfmt": " ".join(OUTFMT),
-    }
-    if cached is not None and cached.exists():
-        return HitTable(pl.read_parquet(cached), dict(meta, cache=str(cached)))
-    with workdir("blast") as wd:
-        db = wd / "db"
-        run([_exe("makeblastdb", bin_dir), "-in", target_fasta, "-dbtype", "prot", "-out", db])
-        raw = wd / "hits.tsv"
-        cmd = [
-            _exe("blastp", bin_dir),
-            "-query",
-            str(query_fasta),
-            "-db",
-            str(db),
-            "-out",
-            str(raw),
-            "-outfmt",
-            " ".join(OUTFMT),
-            "-evalue",
-            str(evalue),
-            "-max_target_seqs",
-            str(max_target_seqs),
-            "-num_threads",
-            str(threads_arg(threads)),
-        ] + [str(x) for x in extra]
-        run(cmd, cwd=wd)
-        parquet = Path(out).with_suffix(".parquet") if out else (cached or wd / "hits.parquet")
-        parquet.parent.mkdir(parents=True, exist_ok=True)
-        frame = read_m8(raw, parquet, uniprot_ids=False)
-    meta["command"] = shlex.join(cmd)
-    return HitTable(frame, meta)
+    return _search("blastp", query_fasta, target, out, evalue=evalue, max_target_seqs=max_target_seqs,
+                   threads=threads, extra=extra, keep_workdir=keep_workdir, db_meta={})
+
+
+def psiblast(
+    query_fasta: str | Path,
+    target: str | Path,
+    out: str | Path,
+    *,
+    num_iterations: int = 3,
+    inclusion_ethresh: float = 1e-4,
+    evalue: float = 1e-3,
+    max_target_seqs: int = 500,
+    threads: int | None = None,
+    extra=(),
+    keep_workdir: bool | str | Path = False,
+) -> HitTable:
+    """``psiblast`` with ``-num_iterations`` and ``-inclusion_ethresh``.
+
+    CAFA1 built the profiles on NCBI ``nr`` (``-j 3 -h 0.0001``) and then searched the experimental
+    database with them; this wrapper iterates on ``target`` itself, because ``nr`` is far outside the
+    data budget of this library.  ``docs/baselines.md`` records the difference.  The reported
+    ``bitscore``/``evalue`` are those of the last iteration.
+    """
+    e = [str(x) for x in extra] + ["-num_iterations", str(num_iterations),
+                                   "-inclusion_ethresh", str(inclusion_ethresh)]
+    return _search("psiblast", query_fasta, target, out, evalue=evalue, max_target_seqs=max_target_seqs,
+                   threads=threads, extra=e, keep_workdir=keep_workdir,
+                   db_meta={"num_iterations": num_iterations, "inclusion_ethresh": inclusion_ethresh,
+                            "profile_database": str(Path(target).resolve())})

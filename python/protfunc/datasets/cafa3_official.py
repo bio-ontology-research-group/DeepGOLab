@@ -263,7 +263,7 @@ def build(
     views: dict[str, object] = {"sequence": seqs, "taxon": {p: taxon[p] for p in bench_ids}}
     view_meta: dict[str, object] = {}
     if blast:
-        from protfunc.tools import blast as blast_tool
+        from protfunc.tools import blast_bindir as blast_tool
 
         if blast_bin is None:
             snapshot.fetch(["blast_plus"])

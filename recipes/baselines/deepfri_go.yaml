@@ -1,0 +1,69 @@
+name: baselines_deepfri_go
+description: >
+  Every training-free baseline of docs/baselines.md that needs only sequences and alignment hits, on
+  the GO benchmark of DeepFRI (nrPDB-GO_2019.06.18, the full published test set), under both
+  evaluation conventions.  The published labels are flat term lists; they are propagated here with
+  the pinned GO release so that deepgo_eval and cafa_eval are defined.  No published number for any
+  of these baselines exists on this split (docs/reproductions/deepfri.md), so there are no targets.
+
+snapshot: deepfri.yaml
+dataset:
+  name: deepfri_go
+  params: {diamond_threads: 8}
+
+ontology:
+  relations: [is_a, part_of]
+
+labels:
+  which: propagated
+  terms: all
+  predict_terms: same
+  fit_proteins: fold
+
+split:
+  name: published
+  fit_folds: [train, valid]
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+predictors:
+  # --- prior / frequency baselines -----------------------------------------------------------
+  - {id: naive, name: naive}                     # CAFA Naive, S(f) = N_f / N_total
+  - {id: naive_max, name: naive_deepgo}          # evaluate_naive.py of DeepGOPlus, S(f) = N_f / max_g N_g
+  # --- the four scores already in the library ------------------------------------------------
+  - {id: cafa_blast, name: blast_knn, params: {view: "hits:diamond"}}        # CAFA1-3 BLAST: max identity
+  - {id: diamond_score, name: diamond_score, params: {view: "hits:diamond"}} # DeepGOPlus eq. 3 / TALE DIAMONDScore
+  - {id: diamond_blast, name: diamond_blast, params: {view: "hits:diamond"}} # DeepGOPlus eq. 2
+  - {id: blast_knn_golabeler, name: golabeler_knn, params: {view: "hits:diamond"}}  # GOLabeler/NetGO BLAST-KNN
+  # --- the parameterisations added by this work ----------------------------------------------
+  - {id: top_hit, name: top_hit, params: {view: "hits:diamond"}}                   # DeepGO 2018 BLAST baseline
+  - {id: top_hit_bitscore, name: top_hit_bitscore, params: {view: "hits:diamond"}} # ProteInfer BLASTp baseline
+  - {id: max_bitscore, name: max_bitscore, params: {view: "hits:diamond"}}         # GOLabeler "BLAST" competitor
+  - {id: gotcha_iscore, name: gotcha_iscore, params: {view: "hits:diamond"}}       # GOtcha I-score
+  - {id: topblast, name: topblast, params: {view: "hits:diamond"}}                 # GOtcha TOPBLAST control
+  - {id: argot_weight, name: argot_weight, params: {view: "hits:diamond"}}         # Argot2 / Wei2GO InC
+  - {id: knn_vote_uniform, name: knn_vote_uniform, params: {view: "hits:diamond"}} # plain k=10 vote
+  - {id: knn_vote_identity, name: knn_vote_identity, params: {view: "hits:diamond"}}  # identity-weighted vote
+  - {id: identity_50, name: identity_transfer, params: {view: "hits:diamond", min_identity: 50.0}}
+  - {id: identity_30, name: identity_transfer, params: {view: "hits:diamond", min_identity: 30.0}}
+  - {id: diamond_score_prior, name: hit_transfer,     # DiamondScore with the Naive fallback (coverage 1.00)
+     params: {view: "hits:diamond", weight: bitscore, aggregate: sum, normalise: weight_sum,
+              max_evalue: 0.001, duplicates: last, fallback: prior}}
+
+postprocess:
+  - {name: propagate, params: {mode: max}}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}
+    weights: {kind: deepgo_ic, folds: [train, valid, test], labels: propagated, scope: aspect}
+  - id: cafa_eval
+    name: cafa_eval
+    params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}
+    weights: {kind: information_accretion, folds: [train, valid], labels: propagated}
+
+targets: []

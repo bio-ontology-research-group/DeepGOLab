@@ -100,7 +100,7 @@ def test_blast_wrapper_identity_of_a_point_mutant(tmp_path):
     """blastp of a 60-residue protein against itself and a copy with 3 substitutions: identity 100 and 95
     percent
     (57/60 identical positions in an ungapped alignment of the whole length)."""
-    from protfunc.tools import blast
+    from protfunc.tools import blast_bindir as blast
 
     s = "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTGQQDLSGQVALYEAAAHQ"[:60]
     mut = list(s)
