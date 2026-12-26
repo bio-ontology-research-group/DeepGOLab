@@ -317,7 +317,6 @@ def build_se(snapshot, **params) -> Dataset:
                 "source": "column `esm2` of the DeepGO-SE training pickles (deepgo2 deepgo/extract_esm.py)"})
     mismatch = {"rows_compared": 0, "rows_different": 0, "seen": 0}
     frames, sha = _stream_se_frames(snapshot.archive_path("training_data"), store, mismatch)
-    members = {}
 
     def loader(a: str, f: str) -> dict[str, list]:
         return frames[(a, f)]
@@ -339,6 +338,5 @@ def build_se(snapshot, **params) -> Dataset:
     ds = build_deepgo_style(
         snapshot, resource="training_data", name="deepgo_se", root=root, paper=PAPER_SE,
         split_name="nohit", split_method="groups of proteins with any DIAMOND hit (e-value <= 0.001), whole groups to one fold",
-        frame_loader=loader, extra_views=views, extra_meta={"streamed_members_sha256": members}, **params)
-    members.update(sha)
+        frame_loader=loader, extra_views=views, extra_meta={"streamed_members_sha256": sha}, **params)
     return ds

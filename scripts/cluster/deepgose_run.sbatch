@@ -12,13 +12,13 @@
 #   RECIPE  path relative to ROOT/code
 #   EPOCHS  optional: replace `epochs: N` of the recipe (timing test only; changes the cache key, run dir gets -test)
 # The score matrices go to the content-addressed cache ROOT/data/cache/prediction/<hash>/, the run directory
-# (metrics of this predictor, manifest with the fit history) to ROOT/runs/<recipe>-<aspect>.  Copy the cache
+# (metrics of this predictor, manifest with the fit history) to ROOT/runs/<recipe>-<predictor>-<aspect>.  Copy the cache
 # entries to $PROTFUNC_DATA/cache/prediction/ on the workstation and run the recipe there: it reads them.
 set -euo pipefail
 ROOT=${1:?root}; RECIPE=${2:?recipe}; PRED=${3:?predictor id}; ASPECT=${4:?aspect}; EPOCHS=${5:-}
 export PROTFUNC_DATA=$ROOT/data PYTHONPATH=$ROOT/code/python TMPDIR=$ROOT/tmp OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8}
 cd "$ROOT/code"
-OUT=$ROOT/runs/$(basename "$RECIPE" .yaml)-$ASPECT
+OUT=$ROOT/runs/$(basename "$RECIPE" .yaml)-$PRED-$ASPECT
 if [ -n "$EPOCHS" ]; then
   sed "s/epochs: [0-9]*/epochs: $EPOCHS/" "$RECIPE" > "$TMPDIR/$(basename "$RECIPE" .yaml)-e$EPOCHS.yaml"
   RECIPE=$TMPDIR/$(basename "$RECIPE" .yaml)-e$EPOCHS.yaml; OUT=$OUT-test

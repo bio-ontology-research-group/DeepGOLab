@@ -149,13 +149,21 @@ predictors are then cache hits and only the post-processing and the metrics are 
    unpacked (`resources/<xx>/<sha256>/unpacked*`, no archive needed) and any embedding store the dataset refers
    to (`embeddings/<encoder>/`) into `ROOT/data/` (= `$PROTFUNC_DATA` there).  A saved dataset finds its ontology
    file and its embedding store under `$PROTFUNC_DATA` when the recorded absolute paths do not exist.
-2. **Environment** (once): `sbatch scripts/cluster/deepgose_setup_env.sbatch ROOT` (uv, Python 3.12, torch).
+2. **Environment** (once): `sbatch scripts/cluster/deepgose_setup_env.sbatch ROOT` (uv, Python 3.12, torch), then
+   `sbatch scripts/cluster/deepgose_fix_torch.sbatch ROOT`: IBEX's GPU drivers speak CUDA 12.8 at most, so the default
+   torch wheel (CUDA 13) silently trains on the CPU ("driver too old" warning in the job log, 5x slower); the fix
+   installs the CUDA 12.6 build.  The wheels are several GB and the compute nodes download slowly (about an hour for
+   the first install; pass an existing uv cache as 2nd argument to skip that).  IBEX rejects `--partition=gpu`;
+   `--gres=gpu:1` alone selects a GPU node.
 3. **One job per predictor and aspect**: `sbatch scripts/cluster/deepgose_run.sbatch ROOT recipes/X.yaml PREDICTOR
    ASPECT [EPOCHS]`.  The job runs `run_recipe` for that aspect and predictor only (`--only` semantics), so the
-   fit history and the metrics of that predictor are in `ROOT/runs/<recipe>-<aspect>/`, and the score matrices in
+   fit history and the metrics of that predictor are in `ROOT/runs/<recipe>-<predictor>-<aspect>/`, and the score matrices in
    `ROOT/data/cache/prediction/`.  `EPOCHS` replaces `epochs: N` for a timing test (a different cache key, the
    run directory gets `-test`).  On GPU partitions of ORIX the job must keep 75 % GPU utilisation; measure with a
    short test job first.
-4. **Collect**: `rsync -a ibex:ROOT/data/cache/prediction/ $PROTFUNC_DATA/cache/prediction/`, then
-   `protfunc run recipes/X.yaml --out runs/X` on the workstation.  `manifest.json` lists every cache entry as
-   `hit` or `computed`; a predictor that shows `computed` was trained locally and must not be.
+4. **Collect**: `scripts/cluster/deepgose_collect.sh ibex:ROOT recipes/X.yaml runs/X`.  It copies
+   `ROOT/data/cache/prediction/` into `$PROTFUNC_DATA/cache/prediction/` and runs
+   `PROTFUNC_NO_TRAIN=1 protfunc run recipes/X.yaml --out runs/X` on the workstation.  With that variable the runner
+   stops with an error that names the predictor (and aspect) instead of training it when a cache entry is missing.
+   `manifest.json` lists every cache entry as `hit` or `computed`; a trainable predictor that shows `computed` was
+   trained locally and must not be.
