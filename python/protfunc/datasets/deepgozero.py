@@ -3,6 +3,10 @@ the DeepGO-SE (deepgo2) training data. See docs/datasets.md."""
 from __future__ import annotations
 
 import glob
+import hashlib
+import re
+import tarfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +23,9 @@ from protfunc.datasets._convert import (
     sets_to_matrix,
     source_meta,
 )
+from protfunc.datasets._unpickle import restricted_load
 from protfunc.datasets.base import ASPECTS, Dataset, SparseView
+from protfunc.features.store import EmbeddingStore, EmbeddingView, encoder_id, seq_key
 from protfunc.registry import register
 from protfunc.types import ProteinSet, ProteinTermMatrix, Split, TermSpace
 
@@ -53,9 +59,16 @@ def _union_find_groups(sim_file: Path, proteins: set[str], min_pident: float = 5
 
 
 def build_deepgo_style(snapshot, *, resource: str, name: str, root: str | None, paper: str, split_name: str,
-                       split_method: str, sim_file: str | None = None, **params) -> Dataset:
+                       split_method: str, sim_file: str | None = None,
+                       frame_loader: Callable[[str, str], dict[str, list]] | None = None,
+                       extra_views: Callable[[list[str]], tuple[dict[str, Any], dict[str, Any]]] | None = None,
+                       extra_meta: dict[str, Any] | None = None, **params) -> Dataset:
     """Common conversion of the DeepGO-family pickles `<root>/<aspect>/{train,valid,test}_data.pkl`,
-    `terms.pkl` (column gos), `interpros.pkl`, `<root>/go.obo`, and `<aspect>/test_diamond.res`."""
+    `terms.pkl` (column gos), `interpros.pkl`, `<root>/go.obo`, and `<aspect>/test_diamond.res`.
+
+    `frame_loader(aspect, fold)` replaces reading `<aspect>/<fold>_data.pkl` from the unpacked directory (the
+    DeepGO-SE pickles are streamed out of the archive, see `build_se`); `extra_views(ids)` returns
+    (views, meta) added after the proteins are known."""
     snapshot.fetch([resource])
     base = snapshot.path(resource)
     if root is None:
@@ -86,8 +99,11 @@ def build_deepgo_style(snapshot, *, resource: str, name: str, root: str | None, 
         order: list[str] = []
         for f in ("train", "valid", "test"):
             path = R / a / f"{f}_data.pkl"
-            used.append(path)
-            c = frame_columns(path)
+            if frame_loader is None:
+                used.append(path)
+                c = frame_columns(path)
+            else:
+                c = frame_loader(a, f)
             for k, p in enumerate(c["proteins"]):
                 fold[p] = f
                 order.append(p)
@@ -127,6 +143,10 @@ def build_deepgo_style(snapshot, *, resource: str, name: str, root: str | None, 
 
     views: dict[str, Any] = {"sequence": seqs, "taxon": taxon}
     views.update(hits)
+    view_meta: dict[str, Any] = {}
+    if extra_views is not None:
+        ev, view_meta = extra_views(ids)
+        views.update(ev)
     if vocab and iprs:
         vi = {v: i for i, v in enumerate(vocab)}
         r, c = [], []
@@ -143,6 +163,8 @@ def build_deepgo_style(snapshot, *, resource: str, name: str, root: str | None, 
         "source": source_meta(snapshot, resource, used), "direct_label_resolution": dropped, "propagated_label_resolution": dropped_prop,
         "views": "sequence, taxon (NCBI taxon id, from 'orgs'), domains (InterPro, sparse), hits:diamond_<aspect> (per-aspect test hits)",
     }
+    meta.update(view_meta)
+    meta.update(extra_meta or {})
     sf = R / sim_file if sim_file else None
     if sf is not None and sf.exists():
         from protfunc._release import file_sha256
@@ -173,12 +195,148 @@ def build(snapshot, **params) -> Dataset:
         sim_file="swissprot_exp.sim", **params)
 
 
+ESM2_MODEL = "esm2_t36_3B_UR50D"
+ESM2_LAYER = 36
+ESM2_DIM = 2560
+ESM2_VIEW = "embedding:esm2_t36_3B"
+_SE_KEEP = ("proteins", "sequences", "orgs", "interpros", "exp_annotations", "prop_annotations")
+_SE_FRAME = re.compile(r"(?:^|/)(mf|bp|cc)/(train|valid|test)_data\.pkl$")
+
+
+class _HashingReader:
+    """Read-only file wrapper that sha256-hashes every byte read (so a streamed member gets a checksum)."""
+
+    def __init__(self, f):
+        self.f, self.h, self.n = f, hashlib.sha256(), 0
+
+    def read(self, n=-1):
+        b = self.f.read(n)
+        self.h.update(b)
+        self.n += len(b)
+        return b
+
+    def readline(self, n=-1):
+        b = self.f.readline(n)
+        self.h.update(b)
+        self.n += len(b)
+        return b
+
+    def readinto(self, buf):
+        n = self.f.readinto(buf)
+        self.h.update(memoryview(buf)[:n])
+        self.n += n
+        return n
+
+    def drain(self) -> str:
+        while self.read(1 << 22):
+            pass
+        return self.h.hexdigest()
+
+
+def _stream_se_frames(archive: Path, store: EmbeddingStore, mismatch: dict[str, int]) -> tuple[dict, dict]:
+    """One pass over `training-data.tar.gz`: for every `<aspect>/<fold>_data.pkl` keep the non-embedding columns
+    (`_SE_KEEP`) and write the `esm2` column into `store` (keyed by the sequence hash). The 3.7 GB pickles are
+    never written to disk. Returns ({(aspect, fold): columns}, {member: sha256})."""
+    frames: dict[tuple[str, str], dict[str, list]] = {}
+    sha: dict[str, str] = {}
+    with tarfile.open(archive, "r|gz") as tf:
+        for m in tf:
+            hit = _SE_FRAME.search(m.name) if m.isfile() else None
+            if hit is None:
+                continue
+            rd = _HashingReader(tf.extractfile(m))
+            df = restricted_load(rd)
+            cols = {c: df[c].tolist() for c in df.columns if c in _SE_KEEP}
+            if "esm2" in df.columns:
+                x = np.stack([np.asarray(v, dtype=np.float32) for v in df["esm2"].tolist()])
+                if x.shape[1] != ESM2_DIM:
+                    raise ValueError(f"{m.name}: esm2 has dimension {x.shape[1]}, expected {ESM2_DIM}")
+                keys = [seq_key(q) for q in cols["sequences"]]
+                have = [i for i, k in enumerate(keys) if k in store]
+                if have:  # same sequence already stored (other aspect): must carry the identical vector
+                    old = store.get([keys[i] for i in have])
+                    mismatch["rows_compared"] += len(have)
+                    mismatch["rows_different"] += int((np.abs(old - x[have]).max(axis=1) > 0).sum())
+                store.put(keys, x)
+                mismatch["seen"] += len(keys)
+                del x
+            del df
+            frames[(hit.group(1), hit.group(2))] = cols
+            sha[m.name] = rd.drain()
+    return frames, sha
+
+
+def _diamond_hits(frames: dict, evalue: float, threads: int, sensitivity: str) -> dict[str, Any]:
+    """`hits:diamond_<aspect>`: the test proteins of each aspect against its train+valid proteins, as
+    DeepGOZero's run_diamond.sh does (the DeepGO-SE archive ships no DIAMOND output). Run on the sequences of
+    the dataset itself, so every hit table is reproducible from the pinned archive and the DIAMOND version in `meta`."""
+    import tempfile
+
+    from protfunc.tools import diamond
+
+    out: dict[str, Any] = {}
+    with tempfile.TemporaryDirectory(prefix="deepgo_se_diamond_", dir=None) as td:
+        td = Path(td)
+        for a in ASPECTS:
+            db = {p: q for f in ("train", "valid") for p, q in zip(frames[(a, f)]["proteins"], frames[(a, f)]["sequences"])}
+            qr = dict(zip(frames[(a, "test")]["proteins"], frames[(a, "test")]["sequences"]))
+            for name, d in (("db", db), ("q", qr)):
+                with open(td / f"{a}_{name}.fa", "w") as f:
+                    for p, q in d.items():
+                        f.write(f">{p}\n{q}\n")
+            h = diamond.search(td / f"{a}_q.fa", td / f"{a}_db.fa", td / f"{a}_hits", sensitivity=sensitivity,
+                               evalue=evalue, threads=threads)
+            h.meta["role"] = f"test queries vs train+valid of {a}"
+            out[f"hits:diamond_{a}"] = h
+    return out
+
+
 @register("dataset", "deepgo_se")
 def build_se(snapshot, **params) -> Dataset:
     """DeepGO-SE (deepgo2) training data: same pickle layout as DeepGOZero's, split by groups of proteins that
     share any DIAMOND hit with e-value <= 1e-3 (so test proteins have no detectable similarity to training).
-    NOT verified against the real files (not downloaded, disk budget); see docs/datasets.md."""
-    return build_deepgo_style(
-        snapshot, resource="training_data", name="deepgo_se", root=params.pop("root", None), paper=PAPER_SE,
+    `labels` = exp_annotations, `labels_propagated` = prop_annotations, `term_space` = terms.pkl. Views: sequence,
+    taxon, domains (InterPro) and, if the pickles carry them, `embedding:esm2_t36_3B`: the ESM2 (esm2_t36_3B_UR50D,
+    layer 36, mean over residues) vectors shipped in the column `esm2`, written to the EmbeddingStore under
+    `$PROTFUNC_DATA/embeddings/` without recomputing. The aspect pickles are streamed from the archive (they are
+    about 8 GB unpacked); neXtProt files and PPI graphs are not converted. `diamond=True` adds
+    `hits:diamond_<aspect>` (test vs train+valid, `diamond_evalue` default 10 so a predictor can filter,
+    `diamond_sensitivity` default more-sensitive, as run_diamond.sh of DeepGOZero). See docs/datasets.md."""
+    snapshot.fetch(["training_data"])
+    root = params.pop("root", None)
+    want_diamond = bool(params.pop("diamond", False))
+    d_evalue = float(params.pop("diamond_evalue", 10.0))
+    d_sens = str(params.pop("diamond_sensitivity", "more-sensitive"))
+    d_threads = int(params.pop("diamond_threads", 8))
+    from protfunc.snapshot import data_root
+
+    eid = encoder_id(ESM2_MODEL, ESM2_LAYER, "mean", 1022, "float32")
+    store = EmbeddingStore(
+        params.pop("embedding_root", None) or data_root() / "embeddings", eid, dim=ESM2_DIM, dtype="float32",
+        config={"model": ESM2_MODEL, "layer": ESM2_LAYER, "pooling": "mean", "max_len": 1022,
+                "source": "column `esm2` of the DeepGO-SE training pickles (deepgo2 deepgo/extract_esm.py)"})
+    mismatch = {"rows_compared": 0, "rows_different": 0, "seen": 0}
+    frames, sha = _stream_se_frames(snapshot.archive_path("training_data"), store, mismatch)
+
+    def loader(a: str, f: str) -> dict[str, list]:
+        return frames[(a, f)]
+
+    def views(ids: list[str]):
+        extra = _diamond_hits(frames, d_evalue, d_threads, d_sens) if want_diamond else {}
+        if not mismatch["seen"]:
+            return extra, {}
+        seq = {p: q for (a, f), c in frames.items() for p, q in zip(c["proteins"], c["sequences"])}
+        v = EmbeddingView(store, {p: seq_key(seq[p]) for p in ids})
+        return {ESM2_VIEW: v, **extra}, {"embedding": {
+            "view": ESM2_VIEW, "store": str(store.dir), "encoder": eid, "dim": ESM2_DIM, "model": ESM2_MODEL,
+            "layer": ESM2_LAYER, "pooling": "mean over residues (BOS/EOS excluded), sequences cut at 1022",
+            "rows_in_store": len(store),
+            "same_sequence_other_aspect_compared": {k: v for k, v in mismatch.items() if k != "seen"},
+            "note": "column `esm2`, 2560 values = hidden size of esm2_t36_3B_UR50D; the pickles also carry `esm` "
+                    "(1280, ESM-1b), which is not exposed"}}
+
+    ds = build_deepgo_style(
+        snapshot, resource="training_data", name="deepgo_se", root=root, paper=PAPER_SE,
         split_name="nohit", split_method="groups of proteins with any DIAMOND hit (e-value <= 0.001), whole groups to one fold",
-        **params)
+        frame_loader=loader, extra_views=views, extra_meta={"streamed_members_sha256": sha}, **params)
+    return ds

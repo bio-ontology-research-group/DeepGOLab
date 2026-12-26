@@ -114,20 +114,60 @@ propagated lists contain alt ids). After that every direct label is also in the 
 (4) The paper's NetGO dataset (`data-netgo.tar.gz`, 2.5 GB) is not converted (not asked for; DESIGN.md names a
 `netgo2` builder for later).
 
-## deepgo_se (lockfile and builder, NOT downloaded)
+## deepgo_se
 
-`snapshots/deepgo_se.yaml` points to `training-data.tar.gz` of deepgo2 (7.06 GB, HTTP Last-Modified
-2023-10-25; `data.tar.gz`, 15.0 GB, is not needed). It was not downloaded: with the two downloads above (about
-11 GB on disk) it would have used most of the 25 GB budget once unpacked. `sha256` is therefore unpinned and
-`as_of` (2021-11-16) is copied from the paper, not checked in the file. `build_se` assumes the layout given in the
-deepgo2 README (`go.obo`, `<mf|bp|cc>/{train,valid,test}_data.pkl`, `terms.pkl`, `interpros.pkl`) and the
-column names of the DeepGOZero pickles; it is tested only on a hand-made archive of that layout. Splits are
-named `nohit_<aspect>`. The group file is not part of the member list, so no group check is made.
+Source: `training-data.tar.gz` of deepgo2 (README of github.com/bio-ontology-research-group/deepgo2;
+`https://bio2vec.net/data/deepgo/deepgo2/training-data.tar.gz`), 7.06 GB (7,062,285,322 bytes), sha256
+`80cc5446...7a44` (pinned, checked twice), members dated 2023-10-25. `data.tar.gz` (15 GB, the model files for
+prediction) is not needed. UniProtKB/Swiss-Prot 2021_04, GO 2021-11-16 (`go.obo` of the archive: release id
+`go:2021-11-16:0a6b4876`, the same file as DeepGOZero's), as_of 2021-11-16. Experimental = EXP, IDA, IPI, IMP, IGI,
+IEP, TAS, IC, HTP, HDA, HMP, HGI, HEP. Splits `nohit_mf`, `nohit_bp`, `nohit_cc` (a protein can be in another fold in
+another aspect): groups of proteins linked by any DIAMOND hit with e-value <= 1e-3, whole groups to one fold.
 
-Paper (Table 6 of `kulmanov2024_deepgose.txt`): GO terms 6,851 / 21,356 / 2,829, proteins 43,279 / 58,729 /
-59,257, groups 6,963 / 9,463 / 10,019, training 52,072 / 52,584 / 48,318, validation 2,964 / 2,870 / 4,970,
-testing 4,221 / 3,275 / 5,969 (MFO / BPO / CCO). The MFO and BPO rows do not add up (train+valid+test exceed
-the stated number of proteins); the CCO row equals DeepGOZero's. We cannot tell which is right without the data.
+The archive holds, per aspect, `{train,valid,test}_data.pkl` (14 columns: `proteins`, `accessions`, `genes`,
+`sequences`, `annotations`, `string_ids`, `orgs`, `interpros`, `exp_annotations`, `prop_annotations`,
+`cafa_target`, `esm`, `esm2`, and a row `index`), `terms.pkl`, `interpros.pkl`, `ppi_*.bin` (DGL graphs),
+`nextprot_data.pkl` (MF, BP; its pickles also hold torch tensors, which the restricted unpickler refuses), plus
+`go.obo`, `go.norm`, `go-plus.norm`. The BP and CC training pickles are 3.7 GB each (they carry more columns), 8.1 GB
+for the nine aspect pickles in total. The builder therefore **streams** them from the archive (`tarfile` mode
+`r|gz`, one pass of about 15 min; nothing is written to disk) and keeps only `proteins`, `sequences`, `orgs`,
+`interpros`, `exp_annotations`, `prop_annotations`; `go.obo`, `terms.pkl` and `interpros.pkl` are unpacked by the
+snapshot (`members`, 0.6 MB). The sha256 of every streamed pickle is recorded in `meta["streamed_members_sha256"]`.
+Not converted: neXtProt, PPI graphs, `esm` (ESM-1b, 1280-d), the group file (not shipped: no group check).
+
+* `labels` = `exp_annotations`; `labels_propagated` = `prop_annotations`; `term_space` = `terms.pkl` (root excluded);
+  same label resolution as DeepGOZero (alt ids resolved, obsolete dropped: 3,461 alt ids, 1,604 obsolete direct terms).
+* Views: `sequence`, `taxon`, `domains` (InterPro, 26,406), **`embedding:esm2_t36_3B`** and, with `diamond: true`,
+  `hits:diamond_<aspect>`.
+* **The ESM2 view.** The column `esm2` (2560 float32) is written once into an `EmbeddingStore` at
+  `$PROTFUNC_DATA/embeddings/esm2_t36_3B_UR50D.L36.mean.len1022.float32/` (0.75 GB, 76,548 distinct sequences) keyed by
+  the sequence hash; the dataset view is an `EmbeddingView` (`get(ids)` -> float32 `[n, 2560]`). Nothing is
+  recomputed. 2560 is the hidden size of `esm2_t36_3B_UR50D` and `deepgo/extract_esm.py` of deepgo2 is exactly that
+  model, layer 36, mean over residues 1..min(len, 1022) (BOS and EOS excluded), which is what the encoder id says; we
+  have not re-run ESM2, so "the vectors are what that script produces" rests on the code and the dimension. The 83,780
+  rows whose sequence was already stored from another aspect were compared with the stored vector: 0 differ. A saved
+  dataset records the store path and falls back to `$PROTFUNC_DATA/embeddings` when it is copied to another machine.
+  The same store is what `PLMEmbedding("esm2_t36_3B_UR50D", layer=36, dtype="float32")` would use, so recomputed
+  vectors of new proteins land beside the shipped ones.
+* **`diamond: true`.** The archive ships no DIAMOND output and the paper uses no similarity baseline. The builder runs
+  `diamond blastp --more-sensitive -e 10` (the sensitivity of DeepGOZero's `run_diamond.sh`; e-value 10 so that a
+  predictor can filter) with the test proteins of an aspect as queries against its train+valid proteins and stores the
+  hits as `hits:diamond_<aspect>` (query, target, pident, evalue, bitscore, ...).
+
+| aspect | proteins | terms | train | valid | test | paper (Table 6): terms, proteins, train / valid / test |
+|---|---|---|---|---|---|---|
+| MF | 43,279 | 6,851 | 38,533 | 1,901 | 2,845 | 6,851, 43,279, **52,072 / 2,964 / 4,221** |
+| BP | 58,729 | 21,356 | 52,584 | 2,870 | 3,275 | 21,356, 58,729, 52,584 / 2,870 / 3,275 |
+| CC | 59,257 | 2,829 | 52,072 | 2,964 | 4,221 | 2,829, 59,257, **48,318 / 4,970 / 5,969** |
+| union | 77,638 | | | | | "77,647" |
+
+**Table 6 of the paper is wrong in two cells, and the data say which.** Terms and protein counts of all three rows and
+the whole BPO row agree with the data. In the MFO row the paper gives 52,072 / 2,964 / 4,221, which are the CCO
+numbers of the data (they add up to CCO's 59,257, not to MFO's 43,279); in the CCO row it gives 48,318 / 4,970 / 5,969,
+which are the CCO numbers of DeepGOZero (Table 1 of that paper: the same 59,257 proteins, split by 50 % identity
+instead of by any hit), so the row was copied from there. The real MFO split is 38,533 / 1,901 / 2,845 (sum 43,279). The group counts (6,963 / 9,463 / 10,019) cannot
+be checked: the group file is not in the archive. The text says 77,647 proteins; the union of the three aspects has
+77,638, the same nine fewer as in DeepGOZero's data (empty `prop_annotations`).
 
 ## cafa3_official
 

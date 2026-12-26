@@ -58,6 +58,7 @@ class NeuralPredictor(Predictor):
     """
 
     required_views = ("sequence",)
+    trains = True  # the runner refuses to fit it when PROTFUNC_NO_TRAIN is set (docs/recipes.md)
 
     def __init__(self, featurizer: Any = "onehot", encoder: Any = "mlp", scorer: Any = "flat", loss: Any = "bce",
                  trainer: TrainerConfig | dict | None = None, ontology=None, floor: float = 0.01,

@@ -39,3 +39,21 @@ def test_deepgozero_counts_match_table1():
         assert ds.fold_counts(f"identity50_{a}", a) == {"train": tr, "valid": va, "test": te}
         assert len(ds.labels[a].proteins) == prots
         assert ds.meta["groups"][a] == {"n_groups": groups, "groups_spanning_folds": 0}
+
+
+def test_deepgo_se_counts_match_table6_except_the_two_wrong_cells():
+    ds = build_dataset("deepgo_se", _snapshot("deepgo_se"))
+    # Table 6, DeepGO-SE paper: terms, proteins, train, valid, test. The paper's MFO split cells (52,072 / 2,964 /
+    # 4,221) and CCO split cells (48,318 / 4,970 / 5,969) are wrong: they are the CCO split of this data and the CCO
+    # split of DeepGOZero, and do not add up to the stated protein counts (docs/datasets.md); the values below for
+    # those two rows are the ones in the data, which add up to the paper's protein counts.
+    paper = {"mf": (6851, 43279, 38533, 1901, 2845), "bp": (21356, 58729, 52584, 2870, 3275),
+             "cc": (2829, 59257, 52072, 2964, 4221)}
+    for a, (terms, prots, tr, va, te) in paper.items():
+        assert len(ds.term_space[a]) == terms
+        assert len(ds.labels[a].proteins) == prots == tr + va + te
+        assert ds.fold_counts(f"nohit_{a}", a) == {"train": tr, "valid": va, "test": te}
+    assert len(ds.proteins.ids) == 77638  # the paper's text says 77,647 (nine proteins have no propagated label)
+    v = ds.proteins.views["embedding:esm2_t36_3B"]
+    assert v.get(ds.proteins.ids[:5].tolist()).shape == (5, 2560)
+    assert ds.meta["embedding"]["same_sequence_other_aspect_compared"]["rows_different"] == 0

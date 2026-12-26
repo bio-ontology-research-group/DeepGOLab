@@ -15,6 +15,7 @@ run (nothing half-computed is ever written), and expensive intermediates are cac
 from __future__ import annotations
 
 import json
+import os
 import platform
 import resource
 import subprocess
@@ -494,6 +495,12 @@ class _AspectRun:
     def _fit(self, model, spec, fit_ids: np.ndarray, fit_labels: ProteinTermMatrix,
              use_valid: bool) -> None:
         t = time.perf_counter()
+        if os.environ.get("PROTFUNC_NO_TRAIN") and getattr(model, "trains", False):
+            # on a machine where training is not allowed (docs/recipes.md, "Running on a cluster"): a missing cache
+            # entry is an error that names the predictor, instead of a silent multi-hour fit
+            raise RecipeError(
+                f"predictor {spec.id!r} [{self.aspect}] is not in the prediction cache and would have to be trained, "
+                "but PROTFUNC_NO_TRAIN is set: train it on the cluster and copy its cache entries here")
         valid_set = self._subset(self.valid_ids) if use_valid else None
         valid_labels = self.valid_labels if use_valid else None
         model.fit(self._subset(fit_ids), fit_labels, valid_set, valid_labels)

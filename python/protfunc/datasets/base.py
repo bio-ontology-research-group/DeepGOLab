@@ -10,6 +10,7 @@ from typing import Any
 import numpy as np
 import scipy.sparse as sp
 
+from protfunc.features.store import EmbeddingStore, EmbeddingView
 from protfunc.hits import HitTable
 from protfunc.types import ProteinSet, ProteinTermMatrix, Split, TermSpace
 
@@ -48,8 +49,12 @@ class SparseView:
 
     def get(self, ids) -> sp.csr_matrix:
         idx = np.array([self._row.get(p, -1) for p in list(ids)], dtype=np.int64)
-        ext = sp.vstack([self.matrix, sp.csr_matrix((1, self.matrix.shape[1]), dtype=np.float32)]).tocsr()
-        return ext[np.where(idx < 0, self.matrix.shape[0], idx)]
+        # row selection as a sparse product: cost grows with the rows asked for, not with the whole matrix
+        # (the former vstack copied every row on each call, which dominated a training loop's batch loading)
+        have = np.nonzero(idx >= 0)[0]
+        sel = sp.csr_matrix((np.ones(len(have), dtype=np.float32), (have, idx[have])),
+                            shape=(len(idx), self.matrix.shape[0]))
+        return (sel @ self.matrix).tocsr()
 
     def save(self, path: Path) -> None:
         m = self.matrix
@@ -132,6 +137,13 @@ class Dataset:
                 fn = "hits_" + vname.split(":", 1)[1].replace("/", "_")
                 v.save(d / "views" / fn)
                 extra_views.append({"name": vname, "kind": "hits", "file": fn})
+            elif isinstance(v, EmbeddingView):
+                fn = "embedding_" + vname.replace(":", "_").replace("/", "_")
+                pq.write_table(pa.table({"protein": list(v.id_to_key), "key": list(v.id_to_key.values())}),
+                               d / "views" / (fn + ".parquet"))
+                (d / "views" / (fn + ".json")).write_text(json.dumps(
+                    {"store_root": str(v.store.dir.parent.resolve()), "encoder": v.store.encoder}))
+                extra_views.append({"name": vname, "kind": "embedding", "file": fn})
             elif isinstance(v, SparseView):
                 fn = "sparse_" + vname.replace(":", "_").replace("/", "_") + ".npz"
                 v.save(d / "views" / fn)
@@ -173,6 +185,16 @@ class Dataset:
         for v in h["views"]:
             if v["kind"] == "hits":
                 views[v["name"]] = HitTable.load(d / "views" / v["file"])
+            elif v["kind"] == "embedding":
+                ref = json.loads((d / "views" / (v["file"] + ".json")).read_text())
+                tab = pq.read_table(d / "views" / (v["file"] + ".parquet"))
+                root = Path(ref["store_root"])
+                if not (root / ref["encoder"]).exists():  # dataset directory copied to another machine
+                    from protfunc.snapshot import data_root
+
+                    root = data_root() / "embeddings"
+                store = EmbeddingStore(root, ref["encoder"], create=False)
+                views[v["name"]] = EmbeddingView(store, dict(zip(tab["protein"].to_pylist(), tab["key"].to_pylist())))
             else:
                 views[v["name"]] = SparseView.load(d / "views" / v["file"])
         return cls(

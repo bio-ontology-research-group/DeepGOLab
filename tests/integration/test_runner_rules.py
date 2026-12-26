@@ -130,3 +130,20 @@ def test_the_cache_returns_the_same_numbers_and_force_recomputes(tmp_path, cache
     assert third.manifest["cache"]["hit"] == 0  # --force ignores every entry
     for rep in (second, third):
         assert rep.metrics.equals(first.metrics)
+
+
+def test_no_train_guard_refuses_to_fit_a_trainable_predictor_but_not_a_cheap_one(monkeypatch, tmp_path):
+    """PROTFUNC_NO_TRAIN: a predictor that `trains` and is not in the cache stops the run with a message that names
+    it; predictors without that flag (the Spy here, like Naive and DIAMOND transfer) run as before."""
+    @register("predictor", "spy_trains_test_only")
+    class TrainsSpy(Spy):
+        trains = True
+
+    monkeypatch.setenv("PROTFUNC_NO_TRAIN", "1")
+    ok = run_recipe(_recipe(name="guard-ok"), tmp_path / "ok", use_cache=False, log=lambda *a, **k: None)
+    assert ok is not None
+    r = _recipe(name="guard-bad", predictors="  - {id: heavy, name: spy_trains_test_only}\n")
+    with pytest.raises(RecipeError, match=r"predictor 'heavy' \[mf\] .*PROTFUNC_NO_TRAIN"):
+        run_recipe(r, tmp_path / "bad", use_cache=False, log=lambda *a, **k: None)
+    monkeypatch.delenv("PROTFUNC_NO_TRAIN")
+    run_recipe(r, tmp_path / "bad2", use_cache=False, log=lambda *a, **k: None)  # without the variable it trains
