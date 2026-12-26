@@ -3,11 +3,11 @@ description: 'Mean-pooled protein language model embeddings for every protein of
   deepgozero_swissprot, deepgo_se, deepfri_go, deepfri_ec, cafa3_official), deduplicated by sequence: 116,400 distinct
   sequences, keyed by the sha1 of the upper-cased sequence (protfunc.features.store.seq_key). One resource per model,
   each a tar.gz of pooled.npy + index.parquet + manifest.json (protfunc.features.package). Sequences longer than
-  1,022 residues are truncated. THE URLs ARE PLACEHOLDERS: where these files are hosted is not decided (reports/embed.md);
+  1,022 residues are truncated. Hosted on bio2vec.net since 2026-12-26;
   install a local copy with `python -m protfunc.features.package install <dir>` instead.'
 resources:
 - name: esm2_t33_650M
-  url: PLACEHOLDER-NO-HOST-DECIDED-SEE-reports/embed.md/esm2_t33_650M_UR50D.L-1.mean.len1022.float16.tar.gz
+  url: https://bio2vec.net/data/deepgo/protfunc/embeddings/esm2_t33_650M_UR50D.L-1.mean.len1022.float16.tar.gz
   sha256: 4ffc40a8724333d53ec4a08674c93a9aca305627ad96dbe7740600eddc73ce92
   size: 279308122
   as_of: '2026-12-26'
@@ -18,7 +18,7 @@ resources:
   as_of_note: date the vectors were computed on the ORIX GPU cluster; the model checkpoint is pinned by its hub
     revision in `release`
 - name: prot_t5_xl_u50
-  url: PLACEHOLDER-NO-HOST-DECIDED-SEE-reports/embed.md/prot_t5_xl_half_uniref50-enc.L-1.mean.len1022.float16.tar.gz
+  url: https://bio2vec.net/data/deepgo/protfunc/embeddings/prot_t5_xl_half_uniref50-enc.L-1.mean.len1022.float16.tar.gz
   sha256: f18bfca87aade94234ec2c93a4b0efe611a596b0193fce89b1a71ed6e77fb57a
   size: 224269505
   as_of: '2026-12-26'
@@ -29,7 +29,7 @@ resources:
   as_of_note: date the vectors were computed on the ORIX GPU cluster; the model checkpoint is pinned by its hub
     revision in `release`
 - name: esm1b_t33_650M
-  url: PLACEHOLDER-NO-HOST-DECIDED-SEE-reports/embed.md/esm1b_t33_650M_UR50S.L-1.mean.len1022.float16.tar.gz
+  url: https://bio2vec.net/data/deepgo/protfunc/embeddings/esm1b_t33_650M_UR50S.L-1.mean.len1022.float16.tar.gz
   sha256: 6b37f80d177505008098e86e1de19d62cd21b7730929ab2be59a314e858c2641
   size: 279042638
   as_of: '2026-12-26'
@@ -40,7 +40,7 @@ resources:
   as_of_note: date the vectors were computed on the ORIX GPU cluster; the model checkpoint is pinned by its hub
     revision in `release`
 - name: esm2_t36_3B
-  url: PLACEHOLDER-NO-HOST-DECIDED-SEE-reports/embed.md/esm2_t36_3B_UR50D.L36.mean.len1022.float32.tar.gz
+  url: https://bio2vec.net/data/deepgo/protfunc/embeddings/esm2_t36_3B_UR50D.L36.mean.len1022.float32.tar.gz
   sha256: 67046d1f171665848c266deb78db836ab5f13a5fb2e75293345f09b2f3439751
   size: 1110820177
   as_of: '2026-12-26'
