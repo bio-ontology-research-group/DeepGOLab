@@ -50,3 +50,19 @@ def test_tuning_still_needs_a_validation_fold(tmp_path):
     text = RECIPE.replace("params: {alpha: 0.5}", "params: {}")
     with pytest.raises(RecipeError, match="validation fold"):
         run_recipe(Recipe.parse(text), tmp_path / "run", cache_root=tmp_path / "cache", log=lambda *a, **k: None)
+
+
+def test_cli_aspect_option(tmp_path, monkeypatch):
+    """`protfunc run --aspect mf` evaluates only that aspect and drops the targets of the others; an aspect the
+    recipe does not have is a usage error."""
+    from click.testing import CliRunner
+    from protfunc.cli import main
+
+    monkeypatch.setenv("PROTFUNC_DATA", str(tmp_path / "data"))
+    text = RECIPE.replace("aspects: [mf]", "aspects: [mf, bp]").replace(
+        "postprocess:", "targets:\n  - {predictor: naive, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.5,"
+        " source: 'x'}\npostprocess:")
+    recipe = tmp_path / "r.yaml"
+    recipe.write_text(text)
+    bad = CliRunner().invoke(main, ["run", str(recipe), "--aspect", "cc", "--out", str(tmp_path / "o")])
+    assert bad.exit_code != 0 and "cc" in bad.output

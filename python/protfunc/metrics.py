@@ -868,6 +868,17 @@ def term_auroc_macro(pred, truth, ontology=None, **kw) -> dict[str, float]:
     return {"all": term_centric_macro(pred, truth, **kw)["auroc_macro"]}
 
 
+@register("metric", "term.auroc")
+def term_auroc(pred, truth, ontology=None, terms=None, **kw) -> dict[str, float]:
+    """The class-centric AUROC of every term of ``terms`` (default: all terms), one column per term id.  Terms
+    without positive or without negative proteins are left out."""
+    if terms is not None:
+        keep = TermSpace(truth.terms.ontology, np.asarray(list(terms), dtype=object))
+        pred, truth = pred.select_terms(keep, missing="empty"), truth.select_terms(keep, missing="empty")
+    df = term_centric(pred, truth, **kw).drop_nulls("auroc")
+    return dict(zip(df["term"].to_list(), df["auroc"].to_list()))
+
+
 @register("metric", "term.aupr_macro")
 def term_aupr_macro(pred, truth, ontology=None, **kw) -> dict[str, float]:
     return {"all": term_centric_macro(pred, truth, **kw)["aupr_macro"]}
