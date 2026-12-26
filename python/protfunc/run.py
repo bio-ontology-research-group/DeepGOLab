@@ -15,6 +15,7 @@ run (nothing half-computed is ever written), and expensive intermediates are cac
 from __future__ import annotations
 
 import json
+import os
 import platform
 import resource
 import subprocess
@@ -32,7 +33,7 @@ import polars as pl
 from protfunc import metrics as M
 from protfunc._recipe import predictors as _extra_predictors  # noqa: F401  (registers naive_deepgo)
 from protfunc._recipe.cache import Cache
-from protfunc._recipe.weights import deepgo_information_content, information_accretion
+from protfunc._recipe.weights import cafa2_eia, deepgo_information_content, information_accretion
 from protfunc._release import file_sha256
 from protfunc.datasets import LOCKFILES, SNAPSHOT_DIR, Dataset
 from protfunc.recipe import Recipe
@@ -630,6 +631,12 @@ class _AspectRun:
     def _fit(self, model, spec, fit_ids: np.ndarray, fit_labels: ProteinTermMatrix,
              use_valid: bool) -> None:
         t = time.perf_counter()
+        if os.environ.get("PROTFUNC_NO_TRAIN") and getattr(model, "trains", False):
+            # on a machine where training is not allowed (docs/recipes.md, "Running on a cluster"): a missing cache
+            # entry is an error that names the predictor, instead of a silent multi-hour fit
+            raise RecipeError(
+                f"predictor {spec.id!r} [{self.aspect}] is not in the prediction cache and would have to be trained, "
+                "but PROTFUNC_NO_TRAIN is set: train it on the cluster and copy its cache entries here")
         valid_set = self._subset(self.valid_ids) if use_valid else None
         valid_labels = self.valid_labels if use_valid else None
         model.fit(self._subset(fit_ids), fit_labels, valid_set, valid_labels)
@@ -654,14 +661,17 @@ class _AspectRun:
 
     # ---- combiner -------------------------------------------------------------------------------
     def run_combiner(self, spec, predictions) -> dict[str, ProteinTermMatrix]:
-        if not self.tune_on_valid:
+        # a combiner with a fixed weight (`params: {alpha: 0.5}`, DeepGOZero's evaluate.py) tunes nothing and
+        # needs no validation fold
+        fixed = spec.params.get("alpha") is not None
+        if not fixed and not self.tune_on_valid:
             raise RecipeError(
                 f"combiner {spec.id!r} needs a validation fold that is not fitted on "
                 f"(split.valid_fold={self.r.split.valid_fold!r}, fit_folds={self.r.split.fit_folds})"
             )
         vf, tf = self.r.split.valid_fold, self.r.split.test_fold
-        valid_scores = [predictions[(c, self.aspect, vf)] for c in spec.components]
         test_scores = [predictions[(c, self.aspect, tf)] for c in spec.components]
+        valid_scores = test_scores if fixed else [predictions[(c, self.aspect, vf)] for c in spec.components]
         cls = resolve("combiner", spec.name)
         params = _sub(dict(spec.params), self.aspect)
         if _wants(cls, "ontology"):
@@ -670,11 +680,11 @@ class _AspectRun:
             params["metric"] = _fmax_on(self.ontology)
         # the components are already fitted and predicted; the weights are fitted on the validation
         # scores alone (`from_scores`), so the test scores never take part in the tuning
-        comb = cls.from_scores(valid_scores, self._labels_of(self.valid_ids), **params)
+        comb = cls.from_scores(valid_scores, None if fixed else self._labels_of(self.valid_ids), **params)
         out = {tf: self._restrict(self._postprocess(spec.id, comb.combine(test_scores)))}
         self.describe[spec.id] = {"name": spec.name, "components": list(spec.components),
                                   "weights": getattr(comb, "alphas", None),
-                                  "tuned_on": {"fold": vf, "n_proteins": len(self.valid_ids)}}
+                                  "tuned_on": None if fixed else {"fold": vf, "n_proteins": len(self.valid_ids)}}
         return out
 
     # ---- weights and metrics ----------------------------------------------------------------------
@@ -710,6 +720,12 @@ class _AspectRun:
             pos = {t: i for i, t in enumerate(union.terms.tolist())}
             vec = np.array([full[pos[t]] if t in pos else 0.0 for t in terms.terms.tolist()])
             rep |= {"scope": w.scope, "aspects_counted": aspects, "n_label_rows": n_rows}
+        elif w.kind == "cafa_eia":
+            m = labels.select_proteins(ids)
+            prim = self._primary(m.terms)
+            if prim != m.terms:
+                m = m.select_terms(prim)
+            vec, rep = cafa2_eia(self.ontology, m, terms)
         else:
             m = labels.select_proteins(ids)
             prim = self._primary(m.terms)
@@ -725,13 +741,24 @@ class _AspectRun:
         if mspec.is_block:
             fn = M.cafa_eval if mspec.name == "cafa_eval" else M.deepgo_eval
             kw: dict[str, Any] = dict(params)
+            truth = self.truth
+            extra_rows: list[tuple[str, float]] = []
+            mode = kw.pop("mode", "full")
+            if mode not in ("full", "partial"):
+                raise RecipeError(f"metric {mspec.id!r}: mode must be 'full' or 'partial', got {mode!r}")
+            if mode == "partial":
+                # CAFA "partial" mode: only benchmark proteins with at least one non-root predicted term are
+                # evaluated (CAFA2 cafa_eval_seq_curve.m, `pred_index = find(preeval.covered)`)
+                truth, n_all, n_cov = _covered_only(pred, truth, self.ontology)
+                extra_rows = [("n_benchmark", float(n_all)), ("coverage_benchmark", n_cov / max(n_all, 1))]
             if thr is not None:
                 kw["thresholds"] = thr
             if weights is not None:
                 kw["ia"] = weights
                 kw["ia_terms"] = self.truth.terms
-            df = fn(pred, self.truth, self.ontology, **kw)
-            rows = []
+            df = fn(pred, truth, self.ontology, **kw)
+            rows = [{"predictor": pid, "metric": mspec.id, "column": c, "aspect": self.aspect, "value": v,
+                     "n_proteins": float(len(truth.proteins))} for c, v in extra_rows]
             for row in df.iter_rows(named=True):
                 n = float(row.get("n_proteins") or 0.0)
                 for col, val in row.items():
@@ -742,9 +769,28 @@ class _AspectRun:
             return rows
         fn = resolve("metric", mspec.name)
         res = fn(pred, self.truth, self.ontology, **params)
+        if isinstance(res, dict) and getattr(fn, "one_column_per_key", False):
+            # a metric that returns one value per term (`term.auroc`): the keys are the columns
+            return [{"predictor": pid, "metric": mspec.id, "column": k, "aspect": self.aspect,
+                     "value": float(v), "n_proteins": float(len(self.truth.proteins))}
+                    for k, v in res.items() if v is not None]
         return [{"predictor": pid, "metric": mspec.id, "column": mspec.name, "aspect": self.aspect,
                  "value": float(v), "n_proteins": float(len(self.truth.proteins))}
                 for v in _single(res)]
+
+
+def _covered_only(
+    pred: ProteinTermMatrix, truth: ProteinTermMatrix, ontology
+) -> tuple[ProteinTermMatrix, int, int]:
+    """``truth`` restricted to the proteins that ``pred`` scores on at least one non-root term.
+
+    Also returns the benchmark size and the number of such proteins."""
+    roots = set(ontology.namespaces().values())
+    keep = np.array([t not in roots for t in pred.terms.terms.tolist()], dtype=bool)
+    m = pred.matrix[:, np.flatnonzero(keep)]
+    has = dict(zip(pred.proteins.tolist(), (np.diff(m.indptr) > 0).tolist()))
+    ids = [p for p in truth.proteins.tolist() if has.get(p, False)]
+    return truth.select_proteins(np.asarray(ids, dtype=object)), len(truth.proteins), len(ids)
 
 
 def _fmax_on(ontology):

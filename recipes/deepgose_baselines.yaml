@@ -1,0 +1,111 @@
+name: deepgose_baselines
+description: >
+  Naive, DiamondScore and the MLP baselines on the UniProtKB/Swiss-Prot dataset of DeepGO-SE (Kulmanov et al.
+  2024), per aspect, evaluated as deepgo2's evaluate.py does (deepgo_eval).  Targets are the Naive and MLP rows of
+  Tables 1-3 of the bioRxiv PREPRINT text txt/kulmanov2024_deepgose.txt.  Their "MLP" is the one on InterPro
+  domains (Methods 3.7.2: "from a protein's InterPro domain annotations"); the MLP on the ESM2 embeddings
+  (train_mlp.py -m mlp_esm, the baseline that DeepGO-SE builds on) is not in the paper's tables and is reported
+  without a target.  The paper excludes similarity-based methods (Methods 3.7: "we do not include ... Diamond"),
+  and its archive ships no DIAMOND output: DiamondScore is computed here from the dataset's own sequences
+  (test vs train+valid, `diamond: true`) and has no target; with the paper's e-value 1e-3 it is expected to find
+  almost nothing, because the split groups every pair with a hit of e-value <= 1e-3, and the run without
+  e-value filter (e-value <= 10) shows what the nearest sequences still carry.  Settings follow deepgo2
+  (train_mlp.py, naive.py, evaluate.py): Naive counts the propagated labels of train+valid and divides by the
+  count of the most frequent term (naive.py), the MLPs train on the train fold only, Adam 1e-3, batch 37,
+  256 epochs, the epoch with the lowest validation BCE is kept, MLPBlock = Linear-ReLU-LayerNorm-Dropout(0.1),
+  hidden 1024 + residual block, scores propagated up all relations.  neXtProt (Tables 4-5) is not converted.
+
+snapshot: deepgo_se.yaml
+dataset:
+  name: deepgo_se
+  params: {diamond: true}
+
+ontology:
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated       # `prop_annotations`
+  terms: paper            # terms.pkl of the aspect (root excluded)
+  predict_terms: same
+
+split:
+  name: nohit_{aspect}          # one published split per aspect
+  fit_folds: [train, valid]     # naive.py and the DIAMOND baselines use train+valid
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+predictors:
+  - id: naive
+    name: naive_deepgo
+  - id: diamond_score
+    name: diamond_score
+    params: {view: "hits:diamond_{aspect}", max_evalue: 0.001}
+  - id: diamond_score_e10
+    name: diamond_score
+    params: {view: "hits:diamond_{aspect}", max_evalue: null}
+  - id: mlp_interpro
+    name: neural
+    views: ["domains"]
+    fit_folds: [train]            # train_mlp.py trains on train and selects the epoch on valid
+    params: &mlp
+      featurizer: {name: view, view: domains, shape: [26406]}
+      encoder: {name: mlp, hidden: 1024, residual: true, norm: layer, dropout: 0.1}
+      scorer: flat
+      loss: bce
+      floor: 0.01   # the sparse score matrix cannot hold explicit zeros (see docs/reproductions.md)
+      trainer: &trainer
+        epochs: 256
+        batch_size: 37
+        lr: 0.001
+        optimizer: adam
+        early_stopping: {metric: val_loss, patience: 256}   # no early stop: all 256 epochs, best validation loss kept
+        seed: 0
+        device: auto
+        num_workers: 0
+  - id: mlp_esm2
+    name: neural
+    views: ["embedding:esm2_t36_3B"]
+    fit_folds: [train]
+    params:
+      <<: *mlp
+      featurizer: {name: view, view: "embedding:esm2_t36_3B", shape: [2560]}
+
+postprocess:
+  - name: propagate
+    params: {mode: max}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}
+    weights:
+      kind: deepgo_ic
+      folds: [train, valid, test]
+      labels: propagated
+      scope: dataset          # calculate_ic counts the whole-protein annotation lists (docs/reproductions.md)
+  - id: term_auc
+    name: term.auroc_macro    # the paper's class-centric "AUC" column, reported without a target
+
+targets:
+  - {predictor: naive, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.321, source: "Table 1 (MFO), line 320 'Naive 0.321 14.568 0.180 0.500' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: naive, metric: deepgo_eval, column: smin, aspect: mf, value: 14.568, source: "Table 1 (MFO), line 320 'Naive 0.321 14.568 0.180 0.500' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: naive, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.18, source: "Table 1 (MFO), line 320 'Naive 0.321 14.568 0.180 0.500' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.484, source: "Table 1 (MFO), line 321 'MLP 0.484 12.650 0.441 0.673' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro, metric: deepgo_eval, column: smin, aspect: mf, value: 12.65, source: "Table 1 (MFO), line 321 'MLP 0.484 12.650 0.441 0.673' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.441, source: "Table 1 (MFO), line 321 'MLP 0.484 12.650 0.441 0.673' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: naive, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.294, source: "Table 2 (BPO), line 336 'Naive 0.294 43.934 0.195 0.500' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: naive, metric: deepgo_eval, column: smin, aspect: bp, value: 43.934, source: "Table 2 (BPO), line 336 'Naive 0.294 43.934 0.195 0.500' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: naive, metric: deepgo_eval, column: aupr, aspect: bp, value: 0.195, source: "Table 2 (BPO), line 336 'Naive 0.294 43.934 0.195 0.500' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.35, source: "Table 2 (BPO), line 337 'MLP 0.350 42.059 0.303 0.668' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro, metric: deepgo_eval, column: smin, aspect: bp, value: 42.059, source: "Table 2 (BPO), line 337 'MLP 0.350 42.059 0.303 0.668' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro, metric: deepgo_eval, column: aupr, aspect: bp, value: 0.303, source: "Table 2 (BPO), line 337 'MLP 0.350 42.059 0.303 0.668' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: naive, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.62, source: "Table 3 (CCO), line 378 'Naive 0.620 11.879 0.490 0.500' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: naive, metric: deepgo_eval, column: smin, aspect: cc, value: 11.879, source: "Table 3 (CCO), line 378 'Naive 0.620 11.879 0.490 0.500' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: naive, metric: deepgo_eval, column: aupr, aspect: cc, value: 0.49, source: "Table 3 (CCO), line 378 'Naive 0.620 11.879 0.490 0.500' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.623, source: "Table 3 (CCO), line 379 'MLP 0.623 11.584 0.622 0.636' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro, metric: deepgo_eval, column: smin, aspect: cc, value: 11.584, source: "Table 3 (CCO), line 379 'MLP 0.623 11.584 0.622 0.636' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro, metric: deepgo_eval, column: aupr, aspect: cc, value: 0.622, source: "Table 3 (CCO), line 379 'MLP 0.623 11.584 0.622 0.636' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}

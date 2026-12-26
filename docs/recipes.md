@@ -194,6 +194,48 @@ several replacements or only a `consider` (`dropped_ambiguous`), are obsolete wi
 replacement (`dropped_obsolete`) or have vanished (`dropped_missing`).  With `--annotations` it
 also moves a label or score matrix into the new release and reports the fate of every entry.
 
+## Running on a cluster
+
+Training does not run on the workstation.  A recipe is run in two steps that need no new machinery,
+because every predictor's scores are cached under the sha256 of everything that went into them
+(dataset, aspect, terms, fit proteins, predictor parameters, seed, library version; **not** the device or the
+machine): the predictor is trained on the cluster with `--only`, the cache entries are copied back, and the full
+recipe is then run where the data and the evaluation live; the trained predictor is a cache hit.
+
+    # once: code, the built dataset and the files it points to, and the Python environment
+    ROOT=/ibex/scratch/projects/c2014/protfunc/<area>
+    rsync -a --exclude __pycache__ python recipes snapshots  ibex:$ROOT/code/
+    rsync -a $PROTFUNC_DATA/cache/dataset/<xx>/<key>          ibex:$ROOT/data/cache/dataset/<xx>/
+    rsync -aR $PROTFUNC_DATA/./resources/<sha>/unpacked/data/go.obo  ibex:$ROOT/data/    # ontology of the dataset
+    rsync -a $PROTFUNC_DATA/axioms                            ibex:$ROOT/data/             # recipe-specific files
+    sbatch scripts/cluster/ibex_setup_env.sbatch $ROOT                                     # uv venv + torch
+
+    # one job per aspect (GPU); the job writes ROOT/data/cache/prediction/... and ROOT/runs/<recipe>-<aspect>
+    sbatch --job-name=dgz-mf scripts/cluster/ibex_run_recipe.sbatch $ROOT recipes/<recipe>.yaml <predictor-id> mf
+
+    # collect: the new cache entries and the run directories (manifest.json holds the fit history)
+    rsync -a ibex:$ROOT/data/cache/prediction/ $PROTFUNC_DATA/cache/prediction/
+    rsync -a ibex:$ROOT/runs/                  runs/cluster/
+    PROTFUNC_NO_TRAIN=1 protfunc run recipes/<recipe>.yaml  # trained predictor = cache hit; evaluates everything
+
+What makes this work, and what to watch:
+
+* `PROTFUNC_NO_TRAIN=1` turns a cache miss of a `neural` predictor into an error instead of a training run;
+  set it wherever training is not allowed.  If the error appears, the cache key differs from the cluster's.
+* `protfunc run --only <predictor> --aspect <mf|bp|cc>` fits and predicts one predictor for one aspect and
+  evaluates it; targets of other predictors/aspects are not part of that run.  Its exit status is 1 when a
+  published target of the selected part is missed; the job script accepts that.
+* The recipe must give the same cache key on both machines: no machine-specific paths in predictor parameters
+  (`$PROTFUNC_DATA` is expanded by the part that reads the file, as the `axioms` of the `el_embedding` scorer does)
+  and `device: auto`.  The code must be the same commit; the library version string is part of the key, the
+  commit is not, so rsync the committed tree.
+* A `Dataset` records the absolute path of its ontology file; on another machine it is looked up under that
+  machine's `$PROTFUNC_DATA/resources/<sha>/...`.
+* The compiled extension `_core.abi3.so` is built on the workstation and is rsynced with `python/`; it needs
+  glibc 2.34 at most (IBEX runs RHEL 9).  Rebuild it with `maturin develop --release` after Rust changes.
+* ORIX instead of IBEX: the same two steps, but a GPU job must hold 75 % utilisation (see the `orix` skill);
+  measure with a short job first.
+
 ## Writing a new recipe
 
 1. `protfunc list datasets` and `protfunc list predictors` for the names that exist.
@@ -202,3 +244,36 @@ also moves a label or score matrix into the new release and reports the fate of 
    the paper text; never type a number from memory.
 4. `protfunc run recipes/your.yaml`.  Investigate every target that misses its tolerance; do not
    change the tolerance to make it pass.
+
+## Running on a cluster
+
+Training does not run on the workstation.  The runner needs nothing new for that: its cache is
+content-addressed (`$PROTFUNC_DATA/cache/prediction/<sha256>/matrix.npz`, keyed by dataset, labels, split,
+fitting proteins, predictor parameters and library version, not by machine or path), so a predictor can be
+trained anywhere, its cache entries copied back, and the recipe re-run on the workstation, where those
+predictors are then cache hits and only the post-processing and the metrics are computed.
+
+1. **Code and data to the cluster** (once per change of code): `rsync -a python recipes snapshots scripts
+   ROOT/code/` (the `_core` extension is built on the workstation; it needs glibc <= 2.34) and, for the dataset,
+   the cache entry of the built dataset (`cache/dataset/<xx>/<key>/`), the resource directory the snapshot
+   unpacked (`resources/<xx>/<sha256>/unpacked*`, no archive needed) and any embedding store the dataset refers
+   to (`embeddings/<encoder>/`) into `ROOT/data/` (= `$PROTFUNC_DATA` there).  A saved dataset finds its ontology
+   file and its embedding store under `$PROTFUNC_DATA` when the recorded absolute paths do not exist.
+2. **Environment** (once): `sbatch scripts/cluster/deepgose_setup_env.sbatch ROOT` (uv, Python 3.12, torch), then
+   `sbatch scripts/cluster/deepgose_fix_torch.sbatch ROOT`: IBEX's GPU drivers speak CUDA 12.8 at most, so the default
+   torch wheel (CUDA 13) silently trains on the CPU ("driver too old" warning in the job log, 5x slower); the fix
+   installs the CUDA 12.6 build.  The wheels are several GB and the compute nodes download slowly (about an hour for
+   the first install; pass an existing uv cache as 2nd argument to skip that).  IBEX rejects `--partition=gpu`;
+   `--gres=gpu:1` alone selects a GPU node.
+3. **One job per predictor and aspect**: `sbatch scripts/cluster/deepgose_run.sbatch ROOT recipes/X.yaml PREDICTOR
+   ASPECT [EPOCHS]`.  The job runs `run_recipe` for that aspect and predictor only (`--only` semantics), so the
+   fit history and the metrics of that predictor are in `ROOT/runs/<recipe>-<predictor>-<aspect>/`, and the score matrices in
+   `ROOT/data/cache/prediction/`.  `EPOCHS` replaces `epochs: N` for a timing test (a different cache key, the
+   run directory gets `-test`).  On GPU partitions of ORIX the job must keep 75 % GPU utilisation; measure with a
+   short test job first.
+4. **Collect**: `scripts/cluster/deepgose_collect.sh ibex:ROOT recipes/X.yaml runs/X`.  It copies
+   `ROOT/data/cache/prediction/` into `$PROTFUNC_DATA/cache/prediction/` and runs
+   `PROTFUNC_NO_TRAIN=1 protfunc run recipes/X.yaml --out runs/X` on the workstation.  With that variable the runner
+   stops with an error that names the predictor (and aspect) instead of training it when a cache entry is missing.
+   `manifest.json` lists every cache entry as `hit` or `computed`; a trainable predictor that shows `computed` was
+   trained locally and must not be.

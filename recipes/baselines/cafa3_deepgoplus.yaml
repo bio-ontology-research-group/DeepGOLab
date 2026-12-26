@@ -1,0 +1,80 @@
+name: baselines_cafa3_deepgoplus
+description: >
+  Every training-free baseline of docs/baselines.md that needs only sequences and alignment hits,
+  on the CAFA3 dataset of DeepGOPlus, under both evaluation conventions (deepgo_eval = the authors'
+  evaluate_*.py, cafa_eval = the CAFA/cafaeval definitions).  The four targets are the published
+  Fmax values of the three baselines that the DeepGOPlus paper reports on exactly this dataset; the
+  other rows have no published number on this dataset and are reported without a target
+  (docs/reproductions/baselines.md).
+
+snapshot: cafa3_deepgoplus.yaml
+dataset: cafa3_deepgoplus
+
+ontology:
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated
+  terms: all
+  predict_terms: same
+  fit_proteins: fold
+
+split:
+  name: time_cafa3
+  fit_folds: [train, valid]
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+predictors:
+  # --- prior / frequency baselines -----------------------------------------------------------
+  - {id: naive, name: naive}                     # CAFA Naive, S(f) = N_f / N_total
+  - {id: naive_max, name: naive_deepgo}          # evaluate_naive.py of DeepGOPlus, S(f) = N_f / max_g N_g
+  # --- the four scores already in the library ------------------------------------------------
+  # the CAFA BLAST baseline (max identity) and the two identity cut-off rows cannot run here: the
+  # published DeepGOPlus hit files (test_diamond.res, valid_diamond.res) hold query, target and
+  # bit-score only, so HitTable.pident is null (docs/reproductions/baselines.md).
+  - {id: diamond_score, name: diamond_score, params: {view: "hits:diamond"}} # DeepGOPlus eq. 3 / TALE DIAMONDScore
+  - {id: diamond_blast, name: diamond_blast, params: {view: "hits:diamond"}} # DeepGOPlus eq. 2
+  - {id: blast_knn_golabeler, name: golabeler_knn, params: {view: "hits:diamond"}}  # GOLabeler/NetGO BLAST-KNN
+  # --- the parameterisations added by this work ----------------------------------------------
+  # the e-value baselines (gotcha_iscore, topblast, argot_weight) are missing for the same reason:
+  # the published hit files have no e-value column either.  The e-value FILTERS of the rows below
+  # are therefore inactive on this dataset, which is what the published scripts do as well.
+  - {id: top_hit, name: top_hit, params: {view: "hits:diamond"}}                   # DeepGO 2018 BLAST baseline
+  - {id: top_hit_bitscore, name: top_hit_bitscore, params: {view: "hits:diamond"}} # ProteInfer BLASTp baseline
+  - {id: max_bitscore, name: max_bitscore, params: {view: "hits:diamond"}}         # GOLabeler "BLAST" competitor
+  - {id: knn_vote_uniform, name: knn_vote_uniform, params: {view: "hits:diamond"}} # plain k=10 vote
+  - {id: diamond_score_prior, name: hit_transfer,     # DiamondScore with the Naive fallback (coverage 1.00)
+     params: {view: "hits:diamond", weight: bitscore, aggregate: sum, normalise: weight_sum,
+              max_evalue: 0.001, duplicates: last, fallback: prior}}
+
+postprocess:
+  - {name: propagate, params: {mode: max}}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}
+    weights: {kind: deepgo_ic, folds: [train, valid, test], labels: propagated, scope: dataset}
+  - id: cafa_eval
+    name: cafa_eval
+    params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}
+    weights: {kind: information_accretion, folds: [train, valid], labels: propagated}
+
+targets:
+  # Table 2 of txt/kulmanov2020_deepgoplus.txt (preprint), lines 345-347:
+  #   "Naive        0.290 0.357 0.562 ..."  "DiamondBLAST 0.431 0.399 0.506 ..."
+  #   "DiamondScore 0.509 0.427 0.557 ..."
+  - {predictor: naive_max, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.290, source: "Table 2, line 345 (Naive, Fmax MFO) of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: naive_max, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.357, source: "Table 2, line 345 (Naive, Fmax BPO) of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: naive_max, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.562, source: "Table 2, line 345 (Naive, Fmax CCO) of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: diamond_blast, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.431, source: "Table 2, line 346 (DiamondBLAST, Fmax MFO) of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: diamond_blast, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.399, source: "Table 2, line 346 (DiamondBLAST, Fmax BPO) of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: diamond_blast, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.506, source: "Table 2, line 346 (DiamondBLAST, Fmax CCO) of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.509, source: "Table 2, line 347 (DiamondScore, Fmax MFO) of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.427, source: "Table 2, line 347 (DiamondScore, Fmax BPO) of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.557, source: "Table 2, line 347 (DiamondScore, Fmax CCO) of txt/kulmanov2020_deepgoplus.txt [preprint]"}

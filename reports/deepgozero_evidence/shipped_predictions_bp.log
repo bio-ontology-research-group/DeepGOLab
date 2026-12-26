@@ -1,0 +1,7 @@
+shipped predictions: (5444, 14) columns ['index', 'proteins', 'accessions', 'genes', 'sequences', 'annotations', 'string_ids', 'orgs', 'interpros', 'exp_annotations', 'prop_annotations', 'cafa_target', 'zero_annotations', 'preds']
+deepgozero           fmax  published   0.451 obtained   0.451 diff 0.000 ok
+deepgozero           smin  published  44.621 obtained  44.570 diff 0.051 MISS
+deepgozero           aupr  published   0.422 obtained   0.413 diff 0.009 MISS
+deepgozero_diamond   fmax  published   0.482 obtained   0.482 diff 0.000 ok
+deepgozero_diamond   smin  published  44.058 obtained  44.002 diff 0.056 MISS
+deepgozero_diamond   aupr  published   0.446 obtained   0.438 diff 0.008 MISS

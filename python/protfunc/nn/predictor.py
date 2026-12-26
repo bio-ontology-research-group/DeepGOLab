@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -57,6 +58,7 @@ class NeuralPredictor(Predictor):
     """
 
     required_views = ("sequence",)
+    trains = True  # the runner refuses to fit it when PROTFUNC_NO_TRAIN is set (docs/recipes.md)
 
     def __init__(self, featurizer: Any = "onehot", encoder: Any = "mlp", scorer: Any = "flat", loss: Any = "bce",
                  trainer: TrainerConfig | dict | None = None, ontology=None, floor: float = 0.01,
@@ -90,6 +92,10 @@ class NeuralPredictor(Predictor):
     # ---- fit ----------------------------------------------------------------------------------------
     def fit(self, train: ProteinSet, labels: ProteinTermMatrix, valid: ProteinSet | None = None,
             valid_labels: ProteinTermMatrix | None = None) -> NeuralPredictor:
+        if os.environ.get("PROTFUNC_NO_TRAIN"):
+            # machines without a GPU budget (the workstation): a cache miss must not start a training run
+            raise RuntimeError("PROTFUNC_NO_TRAIN is set: this predictor would be trained here; train it on a "
+                               "cluster and copy its cache entry back (docs/recipes.md, 'Running on a cluster')")
         cfg = self.trainer_cfg
         seed_everything(cfg.seed)
         self.term_space = labels.terms

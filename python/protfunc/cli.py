@@ -1,6 +1,6 @@
 """``protfunc`` command line.
 
-    protfunc run RECIPE.yaml [--out DIR] [--only PREDICTOR] [--predictions-from DIR] [--force]
+    protfunc run RECIPE.yaml [--out DIR] [--only PREDICTOR] [--aspect mf] [--predictions-from DIR] [--force]
     protfunc data fetch|build NAME
     protfunc eval --pred X.npz --truth Y.npz --ontology go.obo --metric cafa|deepgo
     protfunc list predictors|metrics|splits|datasets|...
@@ -46,18 +46,26 @@ def main() -> None:
 @click.option("--out", "out_dir", type=click.Path(file_okay=False, path_type=Path), default=None,
               help="run directory (default: runs/<recipe name>)")
 @click.option("--only", multiple=True, help="run only this predictor (id or registry name); repeatable")
+@click.option("--aspect", "aspects", multiple=True, type=click.Choice(["mf", "bp", "cc"]),
+              help="run only this aspect (repeatable); targets of the other aspects are dropped")
 @click.option("--predictions-from", type=click.Path(exists=True, file_okay=False, path_type=Path),
               default=None, help="take predictions a predictor already has in this run directory "
                                  "(e.g. copied back from a cluster) instead of fitting it")
 @click.option("--force", is_flag=True, help="recompute everything, ignore the cache")
 @click.option("--no-cache", is_flag=True, help="neither read nor write the cache")
 @click.option("--quiet", is_flag=True, help="no progress output")
-def run_cmd(recipe: Path, out_dir: Path | None, only, predictions_from: Path | None, force: bool,
-            no_cache: bool, quiet: bool) -> None:
+def run_cmd(recipe: Path, out_dir: Path | None, only, aspects, predictions_from: Path | None,
+            force: bool, no_cache: bool, quiet: bool) -> None:
     """Execute a recipe and write predictions, metrics, manifest and reproduction report."""
     from protfunc.run import run_recipe
 
     r = Recipe.load(recipe)
+    if aspects:
+        missing = [a for a in aspects if a not in r.aspects]
+        if missing:
+            raise click.UsageError(f"the recipe does not evaluate {missing}; it has {r.aspects}")
+        r = r.model_copy(update={"aspects": [a for a in r.aspects if a in aspects],
+                                 "targets": [t for t in r.targets if t.aspect in aspects]})
     out = out_dir or Path("runs") / r.name
     report = run_recipe(r, out, only=list(only) or None, predictions_from=predictions_from,
                         force=force, use_cache=not no_cache,

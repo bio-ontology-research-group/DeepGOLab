@@ -63,11 +63,12 @@ def resolve_set(obo: OboInfo, terms: Iterable[str], aspect: str | None, stats: d
     return out
 
 
-def frame_columns(path: str | Path, extra: dict | None = None) -> dict[str, list]:
+def frame_columns(path: str | Path, extra: dict | None = None, columns: Sequence[str] | None = None) -> dict[str, list]:
     """Load a pandas pickle with the restricted unpickler and return {column: python list}.
-    No pandas object leaves this function."""
+    `columns` restricts the conversion to those columns (absent ones are skipped), which keeps big
+    embedding columns out of the lists. No pandas object leaves this function."""
     df = restricted_load(path, extra)
-    return {c: df[c].tolist() for c in df.columns}
+    return {c: df[c].tolist() for c in df.columns if columns is None or c in columns}
 
 
 def sets_to_matrix(rows: Sequence[str], annots: Mapping[str, Iterable[str]], terms: Sequence[str]) -> sp.csr_matrix:

@@ -1,0 +1,86 @@
+name: deepgozero_swissprot_zeroshot
+description: >
+  DeepGOZero zero-shot prediction (Table 8 of Kulmanov et al. 2022): the 16 classes with more than 100
+  annotations that the authors hold out (terms.pkl minus terms_zero.pkl of their archive: 5 MFO, 7 BPO,
+  4 CCO classes) are removed from the training labels, a new model per aspect is trained on the rest with all
+  the GO axioms, and the held-out classes are scored from their class embeddings alone (predict_zero).
+  The column "AUC (test)" of Table 8 is the class-centric AUROC on the test proteins; it is the target.
+  The training labels are the published propagated annotations with the held-out columns dropped, which is what
+  the authors' code does (`prop_annotations` restricted to terms_zero.pkl); the paper text says the
+  annotations were removed before propagating.  No post-processing: the held-out score must stay the zero-shot
+  score.  "AUC (all)" (the same classes scored on training proteins too) needs predictions on the training
+  fold, which the runner does not produce, and is not reproduced.  Train on a cluster (docs/recipes.md).
+
+snapshot: deepgozero_swissprot.yaml
+dataset: deepgozero_swissprot
+
+ontology:
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated       # `prop_annotations`
+  terms: paper            # the model is trained on exactly the classes of terms.pkl; every other class of
+                          # go.norm is an extra ("zero") class that only exists in the embedding space
+  predict_terms: same
+  fit_proteins: fold
+
+split:
+  name: identity50_{aspect}
+  fit_folds: [train, valid]     # DiamondScore's database is train+valid (run_diamond.sh)
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+predictors:
+  - id: deepgozero_zero
+    name: neural_zero_shot
+    views: ["domains"]
+    fit_folds: [train]
+    params:
+      hold_out: [GO:0001227, GO:0001228, GO:0003735, GO:0004867, GO:0005096, GO:0000381, GO:0032729, GO:0032755, GO:0032760, GO:0046330, GO:0051897, GO:0120162, GO:0005762, GO:0022625, GO:0042788, GO:1904813]
+      featurizer: {name: view, view: domains, shape: [26406]}
+      encoder: {name: mlp, hidden: 1024, residual: true, norm: layer, dropout: 0.1}
+      scorer:
+        name: el_embedding
+        axioms: "$PROTFUNC_DATA/axioms/deepgozero_2021-11-16/go.norm"
+        axioms_sha256: 870f2caa1abc57b3b90a5e66c880ff9fd41a5bf1d5035cc908e3ff07da9e0dc3
+        margin: 0.1
+      loss: bce
+      floor: 0.01
+      trainer:
+        epochs: 256
+        batch_size: 37
+        lr: 0.0005
+        optimizer: adam
+        scheduler: multistep
+        scheduler_params: {milestones: [5, 20], gamma: 0.1}
+        early_stopping: {metric: val_loss, patience: 256}
+        seed: 0
+        device: auto
+        num_workers: 4
+
+metrics:
+  - id: zero_auc
+    name: term.auroc
+    params:
+      terms: [GO:0001227, GO:0001228, GO:0003735, GO:0004867, GO:0005096, GO:0000381, GO:0032729, GO:0032755, GO:0032760, GO:0046330, GO:0051897, GO:0120162, GO:0005762, GO:0022625, GO:0042788, GO:1904813]
+
+targets:
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0001227, aspect: mf, value: 0.257, source: "Table 8, line 702 'MFO GO:0001227 DNA-binding transcription repressor 0.257 0.405 0.932' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0001228, aspect: mf, value: 0.574, source: "Table 8, line 704 'MFO GO:0001228 DNA-binding transcription activator activity, 0.574 0.699 0.948' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0003735, aspect: mf, value: 0.400, source: "Table 8, line 706 'MFO GO:0003735 structural constituent of ribosome 0.400 0.194 0.940' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0004867, aspect: mf, value: 0.972, source: "Table 8, line 707 'MFO GO:0004867 serine-type endopeptidase inhibitor activity 0.972 0.967 0.985' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0005096, aspect: mf, value: 0.847, source: "Table 8, line 708 'MFO GO:0005096 GTPase activator activity 0.847 0.870 0.938' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0000381, aspect: bp, value: 0.855, source: "Table 8, line 709 'BPO GO:0000381 regulation of alternative mRNA splicing, via 0.855 0.865 0.907' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0032729, aspect: bp, value: 0.870, source: "Table 8, line 711 'BPO GO:0032729 positive regulation of interferon-gamma 0.870 0.919 0.928' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0032755, aspect: bp, value: 0.719, source: "Table 8, line 713 'BPO GO:0032755 positive regulation of interleukin-6 0.719 0.819 0.885' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0032760, aspect: bp, value: 0.861, source: "Table 8, line 715 'BPO GO:0032760 positive regulation of tumor necrosis factor 0.861 0.906 0.918' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0046330, aspect: bp, value: 0.855, source: "Table 8, line 717 'BPO GO:0046330 positive regulation of JNK cascade 0.855 0.894 0.894' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0051897, aspect: bp, value: 0.772, source: "Table 8, line 718 'BPO GO:0051897 positive regulation of protein kinase B 0.772 0.864 0.890' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0120162, aspect: bp, value: 0.637, source: "Table 8, line 720 'BPO GO:0120162 positive regulation of cold-induced 0.637 0.789 0.730' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0005762, aspect: cc, value: 0.889, source: "Table 8, line 722 'CCO GO:0005762 mitochondrial large ribosomal subunit 0.889 0.975 0.874' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0022625, aspect: cc, value: 0.898, source: "Table 8, line 723 'CCO GO:0022625 cytosolic large ribosomal subunit 0.898 0.969 0.893' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:0042788, aspect: cc, value: 0.858, source: "Table 8, line 724 'CCO GO:0042788 polysomal ribosome 0.858 0.950 0.889' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_zero, metric: zero_auc, column: GO:1904813, aspect: cc, value: 0.653, source: "Table 8, line 725 'CCO GO:1904813 ficolin-1-rich granule lumen 0.653 0.782 0.792' of txt/kulmanov2022_deepgozero.txt [preprint]"}

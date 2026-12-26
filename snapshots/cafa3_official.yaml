@@ -1,0 +1,56 @@
+name: cafa3_official
+description: 'The OFFICIAL CAFA3 release (Zhou et al. 2019, Genome Biology 20:244): benchmark20171115 (ground truth,
+  NK/LK lists), the target sequences, the Sept-2016 training data, the official result sheets (anonymised, with
+  the Naive and BLAST baselines BN7U / BB7U) and the GO release of the CAFA3 assessment. blast_plus is the BLAST+
+  build the CAFA2 baseline README names (a tool, not data; fetched only on request: Snapshot.fetch(["blast_plus"])).'
+resources:
+- name: cafa3_supplement
+  url: https://ndownloader.figshare.com/files/17519846
+  sha256: 2d10fa7cc7d0e3cc559406f5eb53b195d24c389fc52fc0db0403f33ba23ff108
+  size: 87529287
+  as_of: '2017-11-15'
+  release: figshare 10.6084/m9.figshare.8135393 'Supplementary_data' (version 3, published 2019-09-06); the paper's
+    data availability statement (zhou2019_cafa3.txt line 404) gives https://figshare.com/articles/Supplementary_data/8135393
+  filename: supplementary_data.tar.gz
+  unpack: tar.gz
+  members:
+  - supplementary_data/00README.txt
+  - supplementary_data/cafa3/benchmark20171115.tar
+  - supplementary_data/cafa3/CAFA3_targets.tgz
+  - supplementary_data/cafa3/sheets/*_sheet.csv
+  as_of_note: 'Date of the latest knowledge in the data, not of the file: benchmark20171115 holds the annotations
+    gained between t0 = 2017-02-13 and t1 = 2017-11-15 (its 00README.txt); the deposit itself is from 2019. The
+    figshare md5 of the file is 2eae900f6f3b60228fb99771576c3a12 (API v2 computed_md5, checked at pinning time).'
+- name: cafa3_training_data
+  url: https://biofunctionprediction.org/cafa-targets/CAFA3_training_data.tgz
+  sha256: 0815e7fd2e8e19176a15656c96b4386743e8ce5aa08e1062dc57e1712c9aab7c
+  size: 22672252
+  as_of: '2016-09-23'
+  release: CAFA3 training data, UniProtKB/Swiss-Prot experimental annotations (CAFA3_training_data/00README.txt)
+  filename: CAFA3_training_data.tgz
+  unpack: tar.gz
+  as_of_note: 'The fasta was downloaded from UniProt in September 2016 (its README); the files inside are dated
+    2016-09-23, the archive 2016-09-30 (HTTP Last-Modified). NOTE: the paper says the baselines were trained on
+    Swiss-Prot at t0 = 2017-02-13; this Sept-2016 release is the only CAFA3 training set that was published.'
+- name: go_cafa3
+  url: https://raw.githubusercontent.com/ashleyzhou972/CAFA_assessment_tool/910af41cd1e8b7751a68061de2c3fe77cd7c6148/precrec/go_cafa3.obo
+  sha256: aafba59201c3bee0105d689dc5f1bf98a6ddbf386c341c3a7cf00ec2b6fdde3d
+  size: 32192871
+  as_of: '2016-05-31'
+  release: data-version releases/2016-05-31 (the go.obo of the CAFA3 assessment tool, repository commit 910af41,
+    Zenodo 10.5281/zenodo.3401694)
+  filename: go_cafa3.obo
+  as_of_note: data-version header of the file. The assessment tool README says the obo files used in CAFA2 and CAFA3
+    are in ./precrec/ (go_cafa2.obo, go_cafa3.obo); the paper text does not name a GO release.
+- name: blast_plus
+  url: https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.2.29/ncbi-blast-2.2.29+-x64-linux.tar.gz
+  sha256: f53e97aaff424c2583cebff76a318f36610b5444657cee2b2072513ca907fedf
+  size: 158357911
+  as_of: '2013-12-10'
+  release: NCBI BLAST+ 2.2.29 (the version named in the CAFA2 baseline README, github.com/yuxjiang/CAFA2 baselines/README.txt)
+  filename: ncbi-blast-2.2.29+-x64-linux.tar.gz
+  unpack: tar.gz
+  members:
+  - ncbi-blast-2.2.29+/bin/blastp
+  - ncbi-blast-2.2.29+/bin/makeblastdb
+  as_of_note: build date printed by `blastp -version` (Dec 10 2013); a program, it holds no data.

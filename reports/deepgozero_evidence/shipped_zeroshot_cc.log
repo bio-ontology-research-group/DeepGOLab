@@ -1,0 +1,6 @@
+<All keys matched successfully>
+class        n_test_pos  AUC(test)  AUC(all)
+GO:1904813      12      0.653      0.782
+GO:0042788      14      0.858      0.950
+GO:0022625      26      0.898      0.969
+GO:0005762       8      0.889      0.975

@@ -1,0 +1,125 @@
+name: deepfri
+description: 'DeepFRI (Gligorijevic et al. 2021) structure-based benchmark: non-redundant PDB chains with GO (SIFTS
+  2019/06/18) and EC (2020/04) annotations, published train/valid/test lists and the test subsets at <30/40/50/70/95
+  % sequence identity, from github.com/flatironinstitute/DeepFRI preprocessing/data; plus the GO release used to
+  resolve the term ids. No coordinate files.'
+resources:
+- name: go_annot
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-GO_2019.06.18_annot.tsv
+  sha256: 0102ee3119eca752f0c5fa397e694e1c881865c0f2b8413b3e7bcc152bf1af75
+  size: 10325273
+  as_of: '2019-06-18'
+  release: SIFTS 2019/06/18, PDB 24.19, UniProtKB 2019.06
+  filename: nrPDB-GO_2019.06.18_annot.tsv
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: go_sequences
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-GO_2019.06.18_sequences.fasta
+  sha256: 35b1e38a98a21d39725eecd7d0fbbec4ac9cd7c20ddd41c689958d58a26cc719
+  size: 11041677
+  as_of: '2019-06-18'
+  release: SIFTS 2019/06/18, PDB 24.19, UniProtKB 2019.06
+  filename: nrPDB-GO_2019.06.18_sequences.fasta
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: go_train
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-GO_2019.06.18_train.txt
+  sha256: a2a42742ce45379f2ac19cde091b29f3c79de9e94c30fd3dbb401c0a252f00fe
+  size: 210233
+  as_of: '2019-06-18'
+  release: SIFTS 2019/06/18, PDB 24.19, UniProtKB 2019.06
+  filename: nrPDB-GO_2019.06.18_train.txt
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: go_valid
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-GO_2019.06.18_valid.txt
+  sha256: d72bf584d50ae1dd215fad031ccdada0399a32659ea753c2679756dba3fa1bf1
+  size: 23361
+  as_of: '2019-06-18'
+  release: SIFTS 2019/06/18, PDB 24.19, UniProtKB 2019.06
+  filename: nrPDB-GO_2019.06.18_valid.txt
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: go_test
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-GO_2019.06.18_test.txt
+  sha256: d164fe100ea90f723dfa39c22c7ea04d93eb949f4fe0866ce93f66c825a0e448
+  size: 24066
+  as_of: '2019-06-18'
+  release: SIFTS 2019/06/18, PDB 24.19, UniProtKB 2019.06
+  filename: nrPDB-GO_2019.06.18_test.txt
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: go_test_identity
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-GO_2019.06.18_test.csv
+  sha256: 0040f604ddb7e6cb4b05436e1956d5fe91a1a68067a5dfc13a8932eb4bdf6e49
+  size: 61678
+  as_of: '2019-06-18'
+  release: SIFTS 2019/06/18, PDB 24.19, UniProtKB 2019.06
+  filename: nrPDB-GO_2019.06.18_test.csv
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: ec_annot
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-EC_2020.04_annot.tsv
+  sha256: 79e429e2efe9f8a9ad973ddb27c1ba1425f2b6aa1989fb01fe10f65a84899ed1
+  size: 442511
+  as_of: '2020-04-01'
+  release: nrPDB-EC_2020.04 (SIFTS 2020/04, see docs/datasets.md)
+  filename: nrPDB-EC_2020.04_annot.tsv
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: ec_sequences
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-EC_2020.04_sequences.fasta
+  sha256: 979a4932c37dcfdd007dc7046752d274c8b576f9d1166354846c134f72c2c352
+  size: 6527609
+  as_of: '2020-04-01'
+  release: nrPDB-EC_2020.04 (SIFTS 2020/04, see docs/datasets.md)
+  filename: nrPDB-EC_2020.04_sequences.fasta
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: ec_train
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-EC_2020.04_train.txt
+  sha256: 5b674928876400203c6eb1e96250b951676024f17b2cfecf48de4f822a2606db
+  size: 108900
+  as_of: '2020-04-01'
+  release: nrPDB-EC_2020.04 (SIFTS 2020/04, see docs/datasets.md)
+  filename: nrPDB-EC_2020.04_train.txt
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: ec_valid
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-EC_2020.04_valid.txt
+  sha256: 2630c4d46fc35965979b57bfc1476f5cc3da17ac227c8beca9e12a3d1caf6fc2
+  size: 12109
+  as_of: '2020-04-01'
+  release: nrPDB-EC_2020.04 (SIFTS 2020/04, see docs/datasets.md)
+  filename: nrPDB-EC_2020.04_valid.txt
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: ec_test
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-EC_2020.04_test.txt
+  sha256: e1cfd23416673a9f594ee4c1f01c03f463baeb52ea1310f7d4b87868a28ccafe
+  size: 13439
+  as_of: '2020-04-01'
+  release: nrPDB-EC_2020.04 (SIFTS 2020/04, see docs/datasets.md)
+  filename: nrPDB-EC_2020.04_test.txt
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: ec_test_identity
+  url: https://raw.githubusercontent.com/flatironinstitute/DeepFRI/3bd6c7eae67894ccedbe1117e33b3abe544bca71/preprocessing/data/nrPDB-EC_2020.04_test.csv
+  sha256: 3cbaef7f4c022519c2f57d021ee84b6d2c342459525aec25ed056a7c2b9ad209
+  size: 34584
+  as_of: '2020-04-01'
+  release: nrPDB-EC_2020.04 (SIFTS 2020/04, see docs/datasets.md)
+  filename: nrPDB-EC_2020.04_test.csv
+  as_of_note: file name of the DeepFRI repository; pinned to repository commit 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+    (2023-01-11, the head of the default branch when the lockfile was written)
+- name: go
+  url: https://release.geneontology.org/2020-06-01/ontology/go.obo
+  sha256: 5af4fdd0b0374a07da424de42302d3ad64bb921510b39aa2c68cc8630555545c
+  size: 33848074
+  as_of: '2020-06-01'
+  release: data-version releases/2020-06-01
+  filename: go_2020-06-01.obo
+  as_of_note: 'Not shipped with the DeepFRI data and not stated by the authors. Chosen by experiment: of the 13
+    GO releases of 2019-12-09 .. 2020-12-08, only 2020-06-01 knows all 2,752 term ids as primary non-obsolete terms
+    AND makes every chain''s label set closed under is_a within the published term lists (0 of 36,641 chains miss
+    an is_a ancestor; 1,062 or more for every other release). See docs/datasets.md.'

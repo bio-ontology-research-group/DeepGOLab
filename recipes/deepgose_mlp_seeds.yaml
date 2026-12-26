@@ -1,0 +1,90 @@
+name: deepgose_mlp_seeds
+description: >
+  Seed check of the InterPro MLP of deepgose_baselines.yaml (same settings, seeds 1 and 2, MF only): how much of a
+  miss of a published number is training noise?  See docs/reproductions/deepgose.md.
+
+snapshot: deepgo_se.yaml
+dataset:
+  name: deepgo_se
+  params: {diamond: true}
+
+ontology:
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated       # `prop_annotations`
+  terms: paper            # terms.pkl of the aspect (root excluded)
+  predict_terms: same
+
+split:
+  name: nohit_{aspect}          # one published split per aspect
+  fit_folds: [train, valid]     # naive.py and the DIAMOND baselines use train+valid
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf]
+
+predictors:
+  - id: mlp_interpro_s1
+    name: neural
+    views: ["domains"]
+    fit_folds: [train]            # train_mlp.py trains on train and selects the epoch on valid
+    params:
+      featurizer: {name: view, view: domains, shape: [26406]}
+      encoder: {name: mlp, hidden: 1024, residual: true, norm: layer, dropout: 0.1}
+      scorer: flat
+      loss: bce
+      floor: 0.01   # the sparse score matrix cannot hold explicit zeros (see docs/reproductions.md)
+      trainer:
+        epochs: 256
+        batch_size: 37
+        lr: 0.001
+        optimizer: adam
+        early_stopping: {metric: val_loss, patience: 256}   # no early stop: all 256 epochs, best validation loss kept
+        seed: 1
+        device: auto
+        num_workers: 0
+  - id: mlp_interpro_s2
+    name: neural
+    views: ["domains"]
+    fit_folds: [train]            # train_mlp.py trains on train and selects the epoch on valid
+    params:
+      featurizer: {name: view, view: domains, shape: [26406]}
+      encoder: {name: mlp, hidden: 1024, residual: true, norm: layer, dropout: 0.1}
+      scorer: flat
+      loss: bce
+      floor: 0.01   # the sparse score matrix cannot hold explicit zeros (see docs/reproductions.md)
+      trainer:
+        epochs: 256
+        batch_size: 37
+        lr: 0.001
+        optimizer: adam
+        early_stopping: {metric: val_loss, patience: 256}   # no early stop: all 256 epochs, best validation loss kept
+        seed: 2
+        device: auto
+        num_workers: 0
+postprocess:
+  - name: propagate
+    params: {mode: max}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}
+    weights:
+      kind: deepgo_ic
+      folds: [train, valid, test]
+      labels: propagated
+      scope: dataset          # calculate_ic counts the whole-protein annotation lists (docs/reproductions.md)
+  - id: term_auc
+    name: term.auroc_macro    # the paper's class-centric "AUC" column, reported without a target
+
+targets:
+  - {predictor: mlp_interpro_s1, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.484, source: "Table 1 (MFO), line 321 'MLP 0.484 12.650 0.441 0.673' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro_s1, metric: deepgo_eval, column: smin, aspect: mf, value: 12.65, source: "Table 1 (MFO), line 321 'MLP 0.484 12.650 0.441 0.673' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro_s1, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.441, source: "Table 1 (MFO), line 321 'MLP 0.484 12.650 0.441 0.673' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro_s2, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.484, source: "Table 1 (MFO), line 321 'MLP 0.484 12.650 0.441 0.673' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro_s2, metric: deepgo_eval, column: smin, aspect: mf, value: 12.65, source: "Table 1 (MFO), line 321 'MLP 0.484 12.650 0.441 0.673' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
+  - {predictor: mlp_interpro_s2, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.441, source: "Table 1 (MFO), line 321 'MLP 0.484 12.650 0.441 0.673' of txt/kulmanov2024_deepgose.txt [bioRxiv preprint, 2023-09-28]"}
