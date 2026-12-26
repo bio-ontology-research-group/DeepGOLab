@@ -1,0 +1,118 @@
+name: deepgozero_swissprot
+description: >
+  DeepGOZero (Kulmanov et al. 2022) on its own UniProtKB/Swiss-Prot dataset, one model per aspect:
+  InterPro domains -> MLPBlock + residual MLPBlock (n = 1024) -> ELEmbeddings n-ball scorer, trained with
+  the BCE loss plus the four normal-form axiom losses on the normalised GO axioms of the authors' data
+  archive (go.norm), and the 0.5 / 0.5 average with DiamondScore ("DeepGOZero + DiamondScore",
+  evaluate.py --combine).  Hyperparameters are those of the authors' deepgozero.py, the same for the
+  three aspects (the paper names only Adam): Adam, lr 5e-4, MultiStepLR milestones [5, 20] gamma 0.1,
+  batch 37, 256 epochs, the epoch with the lowest validation BCE is kept, LayerNorm blocks with dropout
+  0.1 (the code at the time of the preprint; the paper text writes BatchNorm, see docs/reproductions.md),
+  margin 0.1.  Targets are Tables 3 (MFO), 4 (BPO) and 5 (CCO) of the bioRxiv PREPRINT text
+  txt/kulmanov2022_deepgozero.txt.  Evaluated with the authors' own evaluate.py conventions
+  (deepgo_eval) and, as a new result without targets, with the official CAFA conventions (cafa_eval).
+  The model trains on a GPU: run it on a cluster (docs/recipes.md, "Running on a cluster"), then run
+  the whole recipe where the data is; the trained predictions are found in the cache.
+
+snapshot: deepgozero_swissprot.yaml
+dataset: deepgozero_swissprot
+
+ontology:
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated       # `prop_annotations`
+  terms: paper            # the model is trained on exactly the classes of terms.pkl; every other class of
+                          # go.norm is an extra ("zero") class that only exists in the embedding space
+  predict_terms: same
+  fit_proteins: fold
+
+split:
+  name: identity50_{aspect}
+  fit_folds: [train, valid]     # DiamondScore's database is train+valid (run_diamond.sh)
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+predictors:
+  - id: diamond_score
+    name: diamond_score
+    params: {view: "hits:diamond_{aspect}"}
+  - id: deepgozero
+    name: neural
+    views: ["domains"]
+    fit_folds: [train]            # deepgozero.py trains on train and keeps the epoch with the best valid loss
+    params:
+      featurizer: {name: view, view: domains, shape: [26406]}
+      encoder: {name: mlp, hidden: 1024, residual: true, norm: layer, dropout: 0.1}
+      scorer:
+        name: el_embedding
+        axioms: "$PROTFUNC_DATA/axioms/deepgozero_2021-11-16/go.norm"
+        axioms_sha256: 870f2caa1abc57b3b90a5e66c880ff9fd41a5bf1d5035cc908e3ff07da9e0dc3
+        margin: 0.1
+      loss: bce
+      floor: 0.01   # the sparse score matrix cannot hold explicit zeros (see docs/reproductions.md)
+      trainer:
+        epochs: 256
+        batch_size: 37
+        lr: 0.0005
+        optimizer: adam
+        scheduler: multistep
+        scheduler_params: {milestones: [5, 20], gamma: 0.1}
+        early_stopping: {metric: val_loss, patience: 256}   # never stops early; the best epoch is restored
+        seed: 0
+        device: auto
+        num_workers: 4
+
+combiner:
+  id: deepgozero_diamond
+  name: weighted_sum
+  params: {alpha: 0.5}            # evaluate.py: `row.blast_preds * alpha + row.preds * (1 - alpha)`, alpha = 0.5
+  components: [diamond_score, deepgozero]
+
+postprocess:
+  - name: propagate
+    params: {mode: max}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}
+    weights:
+      kind: deepgo_ic
+      folds: [train, valid, test]
+      labels: propagated
+      scope: dataset
+  - id: cafa_eval
+    name: cafa_eval
+    params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}
+    weights:
+      kind: information_accretion
+      folds: [train, valid]
+      labels: propagated
+  - id: term_auc
+    name: term.auroc_macro        # the paper's class-centric "AUC" column, reported without a target
+
+targets:
+  # Columns of the published rows are Fmax, Smin, AUPR, AUC.  Table 3 (MFO), 4 (BPO), 5 (CCO).
+  - {predictor: deepgozero, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.657, source: "Table 3 (MFO), line 456 'DeepGOZero 0.657 9.808 0.657 0.903' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero, metric: deepgo_eval, column: smin, aspect: mf, value: 9.808, source: "Table 3 (MFO), line 456 'DeepGOZero 0.657 9.808 0.657 0.903' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.657, source: "Table 3 (MFO), line 456 'DeepGOZero 0.657 9.808 0.657 0.903' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_diamond, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.668, source: "Table 3 (MFO), line 457 'DeepGOZero + DiamondScore 0.668 9.595 0.673 0.906' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_diamond, metric: deepgo_eval, column: smin, aspect: mf, value: 9.595, source: "Table 3 (MFO), line 457 'DeepGOZero + DiamondScore 0.668 9.595 0.673 0.906' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_diamond, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.673, source: "Table 3 (MFO), line 457 'DeepGOZero + DiamondScore 0.668 9.595 0.673 0.906' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.451, source: "Table 4 (BPO), line 473 'DeepGOZero 0.451 44.621 0.422 0.798' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero, metric: deepgo_eval, column: smin, aspect: bp, value: 44.621, source: "Table 4 (BPO), line 473 'DeepGOZero 0.451 44.621 0.422 0.798' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero, metric: deepgo_eval, column: aupr, aspect: bp, value: 0.422, source: "Table 4 (BPO), line 473 'DeepGOZero 0.451 44.621 0.422 0.798' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_diamond, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.482, source: "Table 4 (BPO), line 474 'DeepGOZero + DiamondScore 0.482 44.058 0.446 0.803' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_diamond, metric: deepgo_eval, column: smin, aspect: bp, value: 44.058, source: "Table 4 (BPO), line 474 'DeepGOZero + DiamondScore 0.482 44.058 0.446 0.803' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_diamond, metric: deepgo_eval, column: aupr, aspect: bp, value: 0.446, source: "Table 4 (BPO), line 474 'DeepGOZero + DiamondScore 0.482 44.058 0.446 0.803' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.661, source: "Table 5 (CCO), line 521 'DeepGOZero 0.661 10.681 0.665 0.854' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero, metric: deepgo_eval, column: smin, aspect: cc, value: 10.681, source: "Table 5 (CCO), line 521 'DeepGOZero 0.661 10.681 0.665 0.854' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero, metric: deepgo_eval, column: aupr, aspect: cc, value: 0.665, source: "Table 5 (CCO), line 521 'DeepGOZero 0.661 10.681 0.665 0.854' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_diamond, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.667, source: "Table 5 (CCO), line 522 'DeepGOZero + DiamondScore 0.667 10.615 0.701 0.860' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_diamond, metric: deepgo_eval, column: smin, aspect: cc, value: 10.615, source: "Table 5 (CCO), line 522 'DeepGOZero + DiamondScore 0.667 10.615 0.701 0.860' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero_diamond, metric: deepgo_eval, column: aupr, aspect: cc, value: 0.701, source: "Table 5 (CCO), line 522 'DeepGOZero + DiamondScore 0.667 10.615 0.701 0.860' of txt/kulmanov2022_deepgozero.txt [preprint]"}

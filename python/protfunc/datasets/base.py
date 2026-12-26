@@ -18,6 +18,22 @@ NAMESPACE_TO_ASPECT = {"molecular_function": "mf", "biological_process": "bp", "
 LETTER_TO_ASPECT = {"F": "mf", "P": "bp", "C": "cc"}
 
 
+def _relocate(path: str | None) -> Path | None:
+    """The ontology path recorded in ``dataset.json`` is absolute (``<data root>/resources/<sha>/...``).  A dataset
+    directory copied to another machine keeps working when the same resource file sits under that machine's
+    ``$PROTFUNC_DATA`` (snapshot.data_root): if the recorded path is missing, look for it there."""
+    if not path:
+        return None
+    p = Path(path)
+    if not p.exists() and "resources" in p.parts:
+        from protfunc.snapshot import data_root
+
+        q = data_root().joinpath(*p.parts[p.parts.index("resources"):])
+        if q.exists():
+            return q
+    return p
+
+
 class SparseView:
     """Sparse feature rows per protein (e.g. InterPro domain membership). `get(ids)` returns a CSR matrix
     (rows in the order of `ids`; unknown ids give empty rows); `vocab` names the columns."""
@@ -161,7 +177,7 @@ class Dataset:
             labels={a: ProteinTermMatrix.load(d / f"labels_{a}") for a in h["labels"]},
             labels_propagated={a: ProteinTermMatrix.load(d / f"labels_propagated_{a}") for a in h["labels_propagated"]},
             term_space={a: TermSpace(x["ontology"], np.asarray(x["terms"], dtype=object)) for a, x in h["term_space"].items()},
-            ontology_path=Path(h["ontology_path"]) if h["ontology_path"] else None,
+            ontology_path=_relocate(h["ontology_path"]),
             splits={n: Split.load(d / "splits" / n) for n in h["splits"]},
             meta=h["meta"],
         )

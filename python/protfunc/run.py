@@ -518,14 +518,17 @@ class _AspectRun:
 
     # ---- combiner -------------------------------------------------------------------------------
     def run_combiner(self, spec, predictions) -> dict[str, ProteinTermMatrix]:
-        if not self.tune_on_valid:
+        # a combiner with a fixed weight (`params: {alpha: 0.5}`, DeepGOZero's evaluate.py) tunes nothing and
+        # needs no validation fold
+        fixed = spec.params.get("alpha") is not None
+        if not fixed and not self.tune_on_valid:
             raise RecipeError(
                 f"combiner {spec.id!r} needs a validation fold that is not fitted on "
                 f"(split.valid_fold={self.r.split.valid_fold!r}, fit_folds={self.r.split.fit_folds})"
             )
         vf, tf = self.r.split.valid_fold, self.r.split.test_fold
-        valid_scores = [predictions[(c, self.aspect, vf)] for c in spec.components]
         test_scores = [predictions[(c, self.aspect, tf)] for c in spec.components]
+        valid_scores = test_scores if fixed else [predictions[(c, self.aspect, vf)] for c in spec.components]
         cls = resolve("combiner", spec.name)
         params = _sub(dict(spec.params), self.aspect)
         if _wants(cls, "ontology"):
@@ -534,11 +537,11 @@ class _AspectRun:
             params["metric"] = _fmax_on(self.ontology)
         # the components are already fitted and predicted; the weights are fitted on the validation
         # scores alone (`from_scores`), so the test scores never take part in the tuning
-        comb = cls.from_scores(valid_scores, self._labels_of(self.valid_ids), **params)
+        comb = cls.from_scores(valid_scores, None if fixed else self._labels_of(self.valid_ids), **params)
         out = {tf: self._restrict(self._postprocess(spec.id, comb.combine(test_scores)))}
         self.describe[spec.id] = {"name": spec.name, "components": list(spec.components),
                                   "weights": getattr(comb, "alphas", None),
-                                  "tuned_on": {"fold": vf, "n_proteins": len(self.valid_ids)}}
+                                  "tuned_on": None if fixed else {"fold": vf, "n_proteins": len(self.valid_ids)}}
         return out
 
     # ---- weights and metrics ----------------------------------------------------------------------
