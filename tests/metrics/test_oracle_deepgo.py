@@ -115,7 +115,7 @@ def _rows(m, terms):
 
 @pytest.fixture(scope="session")
 def small_data(synth_ont):
-    from conftest import Synthetic
+    from metrics_conftest import Synthetic
 
     return Synthetic(synth_ont, n_proteins=120, seed=5, n_pred=(5, 25))
 

@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from stub_ontology import StubOntology
+from annot_stub_ontology import StubOntology
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "annot"
 

@@ -28,7 +28,7 @@ import math
 
 import numpy as np
 import pytest
-from conftest import hand_matrices
+from metrics_conftest import hand_matrices
 from protfunc.metrics import (
     bootstrap,
     cafa_curves,
