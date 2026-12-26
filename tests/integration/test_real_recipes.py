@@ -66,3 +66,41 @@ def test_deepgozero_baselines_match_except_the_documented_differences(tmp_path):
     for aspect, fmax in (("mf", 0.623), ("bp", 0.444),
                          ("cc", 0.581)):
         assert report.value("diamond_score", "deepgo_eval", "fmax", aspect) == pytest.approx(fmax, abs=5e-4)
+
+
+def test_published_deepgocnn_predictions_reproduce_table_2():
+    """Our metric, their predictions.
+
+    `probe_published_deepgoplus.evaluate` scores the authors' own `predictions.pkl` from
+    data-cafa.tar.gz with `deepgo_eval` and nothing else of ours but the ontology reader.  It must
+    return Table 2 line 349 (preprint TXT) exactly, which separates "our evaluation is right" from
+    "our training is right".  It also pins the cross-namespace propagation: scoring inside one
+    aspect's term space alone gives BP 0.375/0.307 instead of 0.378/0.323.
+    """
+    if not os.environ.get("PROTFUNC_DATA"):
+        pytest.skip("PROTFUNC_DATA is not set")
+    from probe_published_deepgoplus import evaluate
+    got = evaluate()
+    published = {"mf": (0.420, 9.711, 0.355, 1137),
+                 "bp": (0.378, 24.234, 0.323, 2392),
+                 "cc": (0.607, 8.153, 0.616, 1265)}
+    for aspect, (fmax, smin, aupr, n) in published.items():
+        d = got[("DeepGOCNN", aspect)]
+        assert d["n"] == n
+        assert d["fmax"] == pytest.approx(fmax, abs=5e-4)
+        assert d["smin"] == pytest.approx(smin, abs=5e-4)
+        assert d["aupr"] == pytest.approx(aupr, abs=5e-4)
+
+
+def test_deepgoplus_cafa3_diamond_score_is_unchanged_by_full_propagation():
+    """The new recipe propagates over the whole ontology (`postprocess.propagate full: true`).
+    DiamondScore on CAFA3 is a published row of the same table, so it is the control: it must stay
+    at the values `deepgoplus_cafa3_baselines.yaml` already reproduces."""
+    report = _run("deepgoplus_cafa3", Path(os.environ.get("TMPDIR", "/var/tmp")) /
+                  "protfunc-test-cafa3-diamond", only=["diamond_score"])
+    for aspect, fmax, smin, aupr in (("mf", 0.509, 9.031, 0.340),
+                                     ("bp", 0.427, 22.860, 0.267),
+                                     ("cc", 0.557, 8.198, 0.335)):
+        assert report.value("diamond_score", "deepgo_eval", "fmax", aspect) == pytest.approx(fmax, abs=5e-4)
+        assert report.value("diamond_score", "deepgo_eval", "smin", aspect) == pytest.approx(smin, abs=5e-3)
+        assert report.value("diamond_score", "deepgo_eval", "aupr", aspect) == pytest.approx(aupr, abs=5e-4)

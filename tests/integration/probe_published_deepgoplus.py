@@ -77,7 +77,9 @@ def matrix(rows: list[dict[str, float]], proteins, space: TermSpace, kind="score
     return ProteinTermMatrix(np.asarray(proteins, dtype=object), space, m, kind=kind)
 
 
-def main():
+def evaluate() -> dict:
+    """Return ``{(method, aspect): {"fmax":…, "smin":…, "aupr":…, "n":…}}`` for the authors' own
+    published predictions.  `test_real_recipes.py` asserts on this; `main` prints it."""
     go = Ontology.load(R / "go.obo", relations=DEEPGO_RELATIONS)
     terms = list(frame_columns(R / "terms.pkl")["terms"])
     test = frame_columns(R / "predictions.pkl")
@@ -117,7 +119,7 @@ def main():
     space = go.term_space()
     w = np.array([ic.get(t, 0.0) for t in space.terms.tolist()])
     truth = matrix([{t: 1.0 for t in a} for a in test_annots], test_prots, space, "labels")
-    print(f"{'method':11s} {'aspect':6s} {'n':>5s}  {'fmax':>6s} {'smin':>7s} {'aupr':>6s}   published")
+    out: dict = {}
     for name, rows in (("DeepGOCNN", cnn_rows), ("DeepGOPlus", plus_rows)):
         pred = matrix(rows, test_prots, space)
         # propagate_pred="max" == their `new_annots |= get_anchestors(go_id)` inside the
@@ -125,10 +127,20 @@ def main():
         df = deepgo_eval(pred, truth, go, ia=w, ia_terms=space, thresholds=np.arange(0, 1.005, 0.01),
                          propagate_pred="max", propagate_truth=False)
         rowsd = {r["aspect"]: r for r in df.to_dicts()}
-        for k, aspect in enumerate(("mf", "bp", "cc")):
+        for aspect in ("mf", "bp", "cc"):
             d = rowsd[NAMESPACE[aspect]]
-            pub = PUBLISHED[name]
-            print(f"{name:11s} {aspect:6s} {int(d['n_proteins']):5d}  {d['fmax']:6.3f} {d['smin']:7.3f} "
+            out[(name, aspect)] = {"fmax": d["fmax"], "smin": d["smin"], "aupr": d["aupr"],
+                                   "n": int(d["n_proteins"])}
+    return out
+
+
+def main():
+    got = evaluate()
+    print(f"{'method':11s} {'aspect':6s} {'n':>5s}  {'fmax':>6s} {'smin':>7s} {'aupr':>6s}   published")
+    for name in ("DeepGOCNN", "DeepGOPlus"):
+        for k, aspect in enumerate(("mf", "bp", "cc")):
+            d, pub = got[(name, aspect)], PUBLISHED[name]
+            print(f"{name:11s} {aspect:6s} {d['n']:5d}  {d['fmax']:6.3f} {d['smin']:7.3f} "
                   f"{d['aupr']:6.3f}   {pub['fmax'][k]:.3f} {pub['smin'][k]:.3f} {pub['aupr'][k]:.3f}")
 
 

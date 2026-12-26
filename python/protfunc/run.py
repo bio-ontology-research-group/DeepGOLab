@@ -560,10 +560,15 @@ class _AspectRun:
         fitted: dict[str, Any] = {}
         out: dict[str, ProteinTermMatrix] = {}
 
+        # `model` was built above to ask for its required views; it is unfitted, so the first job
+        # uses it and only a further job (a second fit on other folds) builds another instance.
+        spare = [model]
+
         def produce(ids, folds_, ids_fit, labels_fit):
             key = tuple(folds_)
             if key not in fitted:
-                m = _build_with_ontology("predictor", {"name": spec.name, **params}, self.ontology)
+                m = (spare.pop() if spare else
+                     _build_with_ontology("predictor", {"name": spec.name, **params}, self.ontology))
                 self._fit(m, spec, ids_fit, labels_fit, fit_space,
                           self._subset(valid_ids) if (use_valid and key == tuple(fit_folds)) else None,
                           valid_labels if (use_valid and key == tuple(fit_folds)) else None)
