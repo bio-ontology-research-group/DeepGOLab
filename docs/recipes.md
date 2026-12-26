@@ -126,6 +126,48 @@ several replacements or only a `consider` (`dropped_ambiguous`), are obsolete wi
 replacement (`dropped_obsolete`) or have vanished (`dropped_missing`).  With `--annotations` it
 also moves a label or score matrix into the new release and reports the fate of every entry.
 
+## Running on a cluster
+
+Nothing in a recipe knows about a cluster, and nothing has to: the runner caches every per-fold
+score matrix under the sha256 of a canonical description of everything that went into it
+(`$PROTFUNC_DATA/cache/prediction/`), and that description contains no machine-specific value.  A
+step that needs a GPU is therefore run **where the GPU is**, and only the cache entry travels back.
+
+1. Copy the code and the built dataset to the cluster (the dataset cache entry, the `go.obo` it
+   points at, and nothing else; the raw archives are not needed):
+
+        R=/ibex/scratch/projects/c2014/protfunc/<area>
+        rsync -a --exclude .venv --exclude target --exclude runs --exclude .git ./ ibex:$R/repo/
+        rsync -a --relative $PROTFUNC_DATA/./cache/dataset/<xx>/<hash> \
+                            $PROTFUNC_DATA/./resources/<...>/go.obo   ibex:$R/data/
+
+   `dataset.json` stores the absolute `ontology_path`, so rewrite that one string after copying
+   (`sed -i "s#<local data root>#$R/data#" $R/data/cache/dataset/*/*/dataset.json`).
+
+2. Build the environment there once (`scripts/cluster/README.md` has the exact commands: a venv,
+   the CUDA torch wheel, and `maturin develop --release`, which needs Rust on the cluster).
+
+3. Submit the expensive predictor alone:
+
+        sbatch --job-name=cafa3_cnn --export=ALL,RECIPE=recipes/deepgoplus_cafa3.yaml,\
+               ONLY=deepgocnn,OUT=runs/cafa3_cnn scripts/cluster/protfunc_run.sbatch
+
+   `--only` runs that predictor and reports every target of the others as a failure without a
+   value, so a partial run can never look like a reproduction.  What matters is the side effect:
+   the prediction cache entries.
+
+4. Bring the cache back and run the whole recipe locally, where the cheap steps (DIAMOND transfer,
+   the combiner, the metrics) run in minutes and the trained predictor is a cache hit:
+
+        rsync -a ibex:$R/data/cache/prediction/ $PROTFUNC_DATA/cache/prediction/
+        protfunc run recipes/deepgoplus_cafa3.yaml --out runs/cafa3
+
+   The `manifest.json` of the local run records `cache.hits` for those entries, so the report says
+   which numbers were computed here and which were imported.  A changed recipe (another seed, other
+   hyper-parameters, a different term space) misses the cache by construction and has to be rerun on
+   the cluster -- the cache cannot silently serve a stale model.
+
+
 ## Writing a new recipe
 
 1. `protfunc list datasets` and `protfunc list predictors` for the names that exist.

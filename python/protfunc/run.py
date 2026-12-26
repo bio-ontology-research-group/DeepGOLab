@@ -42,6 +42,8 @@ from protfunc.snapshot import Snapshot
 from protfunc.types import OntologyMismatch, ProteinSet, ProteinTermMatrix, Split, TermSpace
 
 LIBRARY_VERSION = "0.1.0"
+#: aspect code -> GO namespace, the `aspect` column of the evaluation blocks
+ASPECT_NAMESPACE = {"mf": "molecular_function", "bp": "biological_process", "cc": "cellular_component"}
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -694,6 +696,11 @@ class _AspectRun:
                 kw["ia"] = weights
                 kw["ia_terms"] = self.truth.terms
             df = fn(pred, self.truth, self.ontology, **kw)
+            # with `propagate full` a prediction spans all three namespaces, so an evaluation block
+            # with per_aspect=True returns a row per namespace; only this aspect's row is ours
+            ns = ASPECT_NAMESPACE.get(self.aspect)
+            if ns is not None and df.height > 1 and ns in df["aspect"].to_list():
+                df = df.filter(pl.col("aspect") == ns)
             rows = []
             for row in df.iter_rows(named=True):
                 n = float(row.get("n_proteins") or 0.0)
