@@ -337,7 +337,7 @@ initialisation is worth 0.012 of MF Fmax and the epsilon nothing; the spread bet
 also bounds the run-to-run noise of this training at about 0.003 of Fmax, which is well below the
 0.025 that MF is short.
 
-**What it is: our run fits further than theirs, and past the point that is best for MF and CC.**
+**What is left: which checkpoint the run lands on.**
 `training.csv`, their own Keras log, ships in the tarball, and `NeuralPredictor.describe()` now
 carries ours, so the two curves can be put side by side:
 
@@ -351,24 +351,46 @@ carries ours, so the two curves can be put side by side:
 | 5 | 0.03101 | 0.04011 | 0.01932 | 0.04131 |
 | 6-9 | 0.02816 .. 0.01976 | 0.04056 .. 0.04464 | 0.01567 .. 0.01086 | 0.04282 .. 0.04627 |
 
-Both runs select the epoch in bold by validation loss, and ours selects a model with a **lower**
-validation cross-entropy than theirs (0.0387 against 0.0396).  Our training loss at that epoch
-(0.0347) is theirs at their selected epoch (0.0343): the two models sit at the same place on the
-training curve, ours after 3 epochs and theirs after 5.  So the model we evaluate is not
-undertrained -- by the objective that both scripts select on, it is the better of the two.
+Both runs keep the epoch in bold -- `ModelCheckpoint(save_best_only=True)` for them, early
+stopping with the best state restored for us -- and ours keeps a model with a **lower** validation
+cross-entropy than theirs, 0.0387 against 0.0396.  So the model we evaluate is not undertrained:
+by the objective that both scripts select on, it is the better of the two.  The operating points
+agree too: the threshold that maximises Fmax is 0.11 / 0.18 / 0.31 for their predictions and
+0.10 / 0.21 / 0.35 for ours, so the scores are not mis-scaled.
 
-The operating points agree as well: the threshold that maximises Fmax is 0.11 / 0.18 / 0.31 for
-their predictions and 0.10 / 0.21 / 0.35 for ours, so the scores are not mis-scaled either.
+The obvious next guess, that our run goes too far for the small aspects -- one network carries all
+5,220 terms, 3,992 of them (76 %) BP against 677 MF and 551 CC, so the loss is BP-dominated --
+was tested and is **wrong**.  Two more runs took the same recipe and the same seed and only
+stopped elsewhere on the identical trajectory:
 
-What differs is which aspect the fit went into.  One network carries all 5,220 terms, 3,992 of
-them (76 %) BP against 677 MF and 551 CC, so the cross-entropy is a BP-dominated objective; our
-run drove it lower and BP is the
-aspect that reproduces, while MF and CC -- 13 % and 11 % of the outputs -- are the ones that lose.
-Fmax per aspect is not monotone in a term-count-weighted cross-entropy, and model selection on
-that loss is therefore not the same experiment in their Keras run and in ours even when both
-follow the published recipe.  DIAG_PLACEHOLDER
+| checkpoint | validation loss | MF Fmax | BP Fmax | CC Fmax |
+|---|---|---|---|---|
+| after epoch 1 (`cafa3_diag2`) | 0.03956 | 0.367 | 0.365 | 0.584 |
+| after epoch 2, what the recipe keeps | **0.03871** | 0.395 | 0.377 | 0.594 |
+| after epoch 4, no early stopping (`cafa3_diag4`) | 0.04004 | **0.424** | **0.391** | 0.578 |
+| their checkpoint, published | 0.03956 | 0.420 | 0.378 | 0.607 |
 
-This is the one difference that is not resolved.  It is a property of the published training
-procedure (one shared objective, selection on it, 12 epochs), not of a constant we could read out
-of their code: every constant that their code or their checkpoint records is now in the recipe and
-pinned by `tests/recipes/test_published_hyperparameters.py`.
+The epoch-1 model sits on their validation loss to five decimals (0.039556 against 0.039561) and
+is *worse* in every aspect, so matching their loss does not buy their Fmax.  Training two epochs
+further, which the validation loss says is overfitting, pushes MF to 0.424 and BP to 0.391 --
+both above the published values -- while CC falls to 0.578.
+
+So Fmax is not monotone in the validation cross-entropy and the three aspects do not peak at the
+same epoch: MF and BP keep improving well past the loss optimum, CC peaks at it.  One shared
+network and one shared selection criterion cannot be at all three optima at once, and the
+published row is not a point of our trajectory at all -- its CC 0.607 is above everything we
+measured (best 0.594), while its MF 0.420 needs the epoch where our CC has dropped to 0.578.
+Which checkpoint a run lands on is therefore worth 0.06 of MF Fmax here, far more than any
+constant in the recipe, and it is decided by a criterion that is only loosely coupled to the
+reported metric.
+
+The recipe keeps their rule (lowest validation loss) and reports what that gives, 0.395 / 0.377 /
+0.594.  Choosing epoch 4 instead would put MF and BP above the paper and CC further below it; it
+would also be picking an epoch because of its test numbers, which is exactly what a reproduction
+must not do.
+
+This is the one difference that is not resolved, and it is a property of the published training
+procedure -- one network over three aspects, selection on a single cross-entropy, 12 epochs --
+rather than of a constant we could read out of their code.  Every constant that their code or
+their checkpoint does record is now in the recipe and pinned by
+`tests/recipes/test_published_hyperparameters.py`.
