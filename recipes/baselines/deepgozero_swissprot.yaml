@@ -1,0 +1,79 @@
+name: baselines_deepgozero_swissprot
+description: >
+  Every training-free baseline of docs/baselines.md that needs only sequences, alignment hits or the
+  published InterPro domain membership, on the 50 %-identity Swiss-Prot split of DeepGOZero, under
+  both evaluation conventions.  The DIAMOND hits of this dataset are the per-aspect tables that the
+  authors' run_diamond.sh produces (train+valid as the database).  The three targets are the
+  DiamondScore Fmax values of the DeepGOZero preprint; nothing else is published for these baselines
+  on this dataset.  The domain baselines (mapping_transfer, vector_knn) are new results.
+
+snapshot: deepgozero_swissprot.yaml
+dataset: deepgozero_swissprot
+
+ontology:
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated
+  terms: all
+  predict_terms: paper
+  fit_proteins: fold
+
+split:
+  name: identity50_{aspect}
+  fit_folds: [train, valid]
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+predictors:
+  # --- prior / frequency baselines -----------------------------------------------------------
+  - {id: naive, name: naive}                     # CAFA Naive, S(f) = N_f / N_total
+  - {id: naive_max, name: naive_deepgo}          # evaluate_naive.py of DeepGOPlus, S(f) = N_f / max_g N_g
+  # --- the four scores already in the library ------------------------------------------------
+  - {id: cafa_blast, name: blast_knn, params: {view: "hits:diamond_{aspect}"}}        # CAFA1-3 BLAST: max identity
+  - {id: diamond_score, name: diamond_score, params: {view: "hits:diamond_{aspect}"}} # DeepGOPlus eq. 3 / TALE DIAMONDScore
+  - {id: diamond_blast, name: diamond_blast, params: {view: "hits:diamond_{aspect}"}} # DeepGOPlus eq. 2
+  - {id: blast_knn_golabeler, name: golabeler_knn, params: {view: "hits:diamond_{aspect}"}}  # GOLabeler/NetGO BLAST-KNN
+  # --- the parameterisations added by this work ----------------------------------------------
+  - {id: top_hit, name: top_hit, params: {view: "hits:diamond_{aspect}"}}                   # DeepGO 2018 BLAST baseline
+  - {id: top_hit_bitscore, name: top_hit_bitscore, params: {view: "hits:diamond_{aspect}"}} # ProteInfer BLASTp baseline
+  - {id: max_bitscore, name: max_bitscore, params: {view: "hits:diamond_{aspect}"}}         # GOLabeler "BLAST" competitor
+  - {id: gotcha_iscore, name: gotcha_iscore, params: {view: "hits:diamond_{aspect}"}}       # GOtcha I-score
+  - {id: topblast, name: topblast, params: {view: "hits:diamond_{aspect}"}}                 # GOtcha TOPBLAST control
+  - {id: argot_weight, name: argot_weight, params: {view: "hits:diamond_{aspect}"}}         # Argot2 / Wei2GO InC
+  - {id: knn_vote_uniform, name: knn_vote_uniform, params: {view: "hits:diamond_{aspect}"}} # plain k=10 vote
+  - {id: knn_vote_identity, name: knn_vote_identity, params: {view: "hits:diamond_{aspect}"}}  # identity-weighted vote
+  - {id: identity_50, name: identity_transfer, params: {view: "hits:diamond_{aspect}", min_identity: 50.0}}
+  - {id: identity_30, name: identity_transfer, params: {view: "hits:diamond_{aspect}", min_identity: 30.0}}
+  - {id: diamond_score_prior, name: hit_transfer,     # DiamondScore with the Naive fallback (coverage 1.00)
+     params: {view: "hits:diamond_{aspect}", weight: bitscore, aggregate: sum, normalise: weight_sum,
+              max_evalue: 0.001, duplicates: last, fallback: prior}}
+  # --- domain baselines (InterPro membership, no training) ------------------------------------
+  - {id: interpro_freq, name: mapping_transfer, views: ["domains"],
+     params: {view: domains, mapping: learned, combine: max, min_proteins: 2}}
+  - {id: interpro_noisy_or, name: mapping_transfer, views: ["domains"],
+     params: {view: domains, mapping: learned, combine: noisy_or, min_proteins: 2}}
+  - {id: interpro_knn, name: vector_knn, views: ["domains"], params: {view: domains, k: 10}}
+
+postprocess:
+  - {name: propagate, params: {mode: max}}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}
+    weights: {kind: deepgo_ic, folds: [train, valid, test], labels: propagated, scope: aspect}
+  - id: cafa_eval
+    name: cafa_eval
+    params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}
+    weights: {kind: information_accretion, folds: [train, valid], labels: propagated}
+
+targets:
+  # Tables 3-5 of txt/kulmanov2022_deepgozero.txt (preprint): the DiamondScore row
+  - {predictor: diamond_score, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.623, source: "Table 3 (MFO), DiamondScore row, Fmax, of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.444, source: "Table 4 (BPO), DiamondScore row, Fmax, of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: diamond_score, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.581, source: "Table 5 (CCO), DiamondScore row, Fmax, of txt/kulmanov2022_deepgozero.txt [preprint]"}

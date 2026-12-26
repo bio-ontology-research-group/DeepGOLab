@@ -19,10 +19,21 @@ import polars as pl
 
 from protfunc.hits import HitTable
 
-__all__ = ["ToolError", "ToolNotFound", "diamond", "mmseqs", "read_m8", "require", "run", "version", "workdir"]
+__all__ = [
+    "ToolError", "ToolNotFound", "blast", "diamond", "foldseek", "hmmer", "mmseqs", "read_m8",
+    "require", "run", "tool_root", "version", "workdir",
+]
 
-_BINARIES = {"diamond": "diamond", "mmseqs": "mmseqs"}
-_VERSION_CMD = {"diamond": ["diamond", "version"], "mmseqs": ["mmseqs", "version"]}
+_BINARIES = {
+    "diamond": "diamond", "mmseqs": "mmseqs", "blastp": "blastp", "psiblast": "psiblast",
+    "makeblastdb": "makeblastdb", "phmmer": "phmmer", "jackhmmer": "jackhmmer", "foldseek": "foldseek",
+}
+_VERSION_CMD = {
+    "diamond": ["diamond", "version"], "mmseqs": ["mmseqs", "version"],
+    "blastp": ["blastp", "-version"], "psiblast": ["psiblast", "-version"],
+    "makeblastdb": ["makeblastdb", "-version"], "phmmer": ["phmmer", "-h"],
+    "jackhmmer": ["jackhmmer", "-h"], "foldseek": ["foldseek", "version"],
+}
 _version_cache: dict[str, str] = {}
 
 M8_FIELDS = ("query", "target", "pident", "alnlen", "evalue", "bits", "qlen", "tlen", "qstart", "qend", "tstart", "tend")
@@ -36,12 +47,32 @@ class ToolError(RuntimeError):
     """The external binary exited with an error."""
 
 
+def tool_root() -> Path:
+    """``$PROTFUNC_DATA/tools``: where protfunc looks for binaries that are not on PATH.
+
+    protfunc never installs anything system-wide; `docs/baselines.md` says how to unpack BLAST+,
+    HMMER and Foldseek below this directory (``<package>/bin/<binary>``).
+    """
+    root = os.environ.get("PROTFUNC_DATA") or (Path.home() / ".cache" / "protfunc")
+    return Path(root) / "tools"
+
+
+def _find(binary: str) -> str | None:
+    exe = shutil.which(binary)
+    if exe is not None:
+        return exe
+    for cand in sorted(tool_root().glob(f"*/bin/{binary}")) + sorted(tool_root().glob(f"*/{binary}")):
+        if os.access(cand, os.X_OK):
+            return str(cand)
+    return None
+
+
 def require(name: str) -> str:
-    exe = shutil.which(_BINARIES.get(name, name))
+    exe = _find(_BINARIES.get(name, name))
     if exe is None:
         raise ToolNotFound(
             f"external tool {name!r} not found on PATH. Install it (e.g. `conda install -c bioconda {name}`) "
-            f"or put the binary on PATH; protfunc does not bundle it."
+            f"or put the binary on PATH or under {tool_root()}/<package>/bin/; protfunc does not bundle it."
         )
     return exe
 
@@ -50,10 +81,12 @@ def version(name: str) -> str:
     """Version string of an external tool, e.g. ``diamond`` -> ``2.1.11``. Cached per process."""
     if name not in _VERSION_CMD:
         raise KeyError(f"unknown tool {name!r}; known: {sorted(_VERSION_CMD)}")
-    require(name)
+    exe = require(name)
     if name not in _version_cache:
-        out = subprocess.run(_VERSION_CMD[name], capture_output=True, text=True, check=False)
+        out = subprocess.run([exe, *_VERSION_CMD[name][1:]], capture_output=True, text=True, check=False)
         text = (out.stdout + out.stderr).strip()
+        if name in ("phmmer", "jackhmmer"):  # `-h` prints "# HMMER 3.4 (Aug 2023)" and then the usage
+            text = next((ln for ln in text.splitlines() if "HMMER" in ln), text)
         m = re.search(r"(\d[\w.+\-~]*)", text.replace("diamond version", ""))
         _version_cache[name] = m.group(1) if m else text
     return _version_cache[name]
@@ -139,4 +172,4 @@ def hit_table(frame: pl.DataFrame, meta: dict) -> HitTable:
     return HitTable(frame, meta)
 
 
-from protfunc.tools import diamond, mmseqs
+from protfunc.tools import blast, diamond, foldseek, hmmer, mmseqs  # noqa: E402
