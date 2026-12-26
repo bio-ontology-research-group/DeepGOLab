@@ -141,7 +141,7 @@ cases (e.g. 2016-06-01 holds data-version 2016-05-31, go-basic 2024-11-03 holds 
 ## deepfri_go and deepfri_ec
 
 Source: `preprocessing/data` of github.com/flatironinstitute/DeepFRI (Gligorijevic et al. 2021, Nat. Commun. 12:3168),
-13 small files pinned in `snapshots/deepfri.yaml` (sha256, repository commit `3bd6c7e`, 2023-01-11, 19 MB in all) plus
+12 small files pinned in `snapshots/deepfri.yaml` (sha256, repository commit `3bd6c7e`, 2023-01-11, 29 MB in all) plus
 the GO release below. No coordinate files are downloaded; the `structure` view holds the PDB chain id
 (`PDBID-CHAIN`, e.g. `1ABC-A`) of every chain and nothing else. GO: `nrPDB-GO_2019.06.18` (SIFTS 2019/06/18, PDB
 release 24.19, UniProtKB 2019.06; EXP-type and IEA labels together, as the paper says). EC: `nrPDB-EC_2020.04`
@@ -156,7 +156,7 @@ ontology (`ontology_path` is None, term-space release id `ec:nrPDB-EC_2020.04`),
   except that ids are resolved against the release (below). Rows = chains with at least one label in the aspect
   (GO MF 31,126, BP 29,563, CC 16,019 of 36,641; EC 19,201 of 19,201). `term_space` = the term lists of the annotation
   header: GO 489 / 1,943 / 320 terms (the paper's rule: terms annotating more than 30 (MF, CC) or 50 (BP) chains),
-  EC 2,606 numbers incl. partial ones such as `3.2.2.-` (separate labels, as published).
+  EC 538 numbers incl. partial ones such as `3.2.2.-` (separate labels, as published).
 * Splits: `published` (train 29,902 / valid 3,323 / test 3,416 chains for GO; 15,551 / 1,729 / 1,919 for EC) and
   `identity_30|40|50|70|95`: train and valid as published, **test = the test chains flagged `<X%` in
   `*_test.csv`**, the other test chains are fold `dropped`. Subset sizes GO 1,717 / 1,937 / 2,199 / 2,733 / 3,416, EC

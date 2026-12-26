@@ -1,5 +1,7 @@
 """DeepFRI benchmark builders on hand-made files with the real layout (no network, no real data); expected values
 are worked out by hand from the text written below.  The slow tests at the end use the real files."""
+
+# ruff: noqa: E501
 import os
 from pathlib import Path
 
@@ -33,15 +35,20 @@ GO_ANNOT = (
 )
 FASTA = ">1ABC-A nrPDB\nMKT\nAAA\n>1ABC-B nrPDB\nMKV\n>2XYZ-A nrPDB\nMMM\n>3DEF-A nrPDB\nMLL\n>4GHI-A nrPDB\nMQQ\n"
 CSV = "PDB-chain,<30%,<40%,<50%,<70%,<95%\n3DEF-A,0,1,1,1,1\n4GHI-A,1,0,1,1,1\n"
-EC_ANNOT = ("### EC-numbers\n1.1.1.1\t2.7.-.-\n### PDB-chain\tEC-numbers\n"
-            "1ABC-A\t1.1.1.1\n1ABC-B\t2.7.-.-,1.1.1.1\n2XYZ-A\t\n3DEF-A\t2.7.-.-\n4GHI-A\t1.1.1.1\n")
+EC_ANNOT = (
+    "### EC-numbers\n1.1.1.1\t2.7.-.-\n### PDB-chain\tEC-numbers\n"
+    "1ABC-A\t1.1.1.1\n1ABC-B\t2.7.-.-,1.1.1.1\n2XYZ-A\t\n3DEF-A\t2.7.-.-\n4GHI-A\t1.1.1.1\n"
+)
 
 
 def test_parsers(tmp_path):
     (tmp_path / "a.tsv").write_text(GO_ANNOT)
     terms, rows = read_annotations(tmp_path / "a.tsv")
-    assert terms == {"mf": ["GO:0003674", "GO:0003824", "GO:0099999"], "bp": ["GO:0008150", "GO:0009987"],
-                     "cc": ["GO:0005575"]}
+    assert terms == {
+        "mf": ["GO:0003674", "GO:0003824", "GO:0099999"],
+        "bp": ["GO:0008150", "GO:0009987"],
+        "cc": ["GO:0005575"],
+    }
     assert rows["1ABC-A"] == {"mf": ["GO:0003674", "GO:0003824"], "bp": ["GO:0008150"], "cc": []}
     assert rows["2XYZ-A"]["mf"] == [] and rows["2XYZ-A"]["bp"] == ["GO:0008150", "GO:0009987"]
     assert len(rows) == 5
@@ -72,14 +79,29 @@ def _lock(tmp_path, server, task, files):
     url, www, _ = server
     res = []
     for kind, text in files.items():
-        (www / f"{task}_{kind}").write_text(text) if isinstance(text, str) else (www / f"{task}_{kind}").write_bytes(text)
-        res.append({"name": f"{task}_{kind}", "url": f"{url}/{task}_{kind}", "filename": f"{task}_{kind}", "as_of": "2020-01-01"})
+        (www / f"{task}_{kind}").write_text(text) if isinstance(text, str) else (
+            www / f"{task}_{kind}"
+        ).write_bytes(text)
+        res.append(
+            {
+                "name": f"{task}_{kind}",
+                "url": f"{url}/{task}_{kind}",
+                "filename": f"{task}_{kind}",
+                "as_of": "2020-01-01",
+            }
+        )
     return res
 
 
 def _snapshot(tmp_path, server, task):
-    files = {"annot": GO_ANNOT if task == "go" else EC_ANNOT, "sequences": FASTA,
-             "train": "1ABC-A\n1ABC-B\n", "valid": "2XYZ-A\n", "test": "3DEF-A\n4GHI-A\n", "test_identity": CSV}
+    files = {
+        "annot": GO_ANNOT if task == "go" else EC_ANNOT,
+        "sequences": FASTA,
+        "train": "1ABC-A\n1ABC-B\n",
+        "valid": "2XYZ-A\n",
+        "test": "3DEF-A\n4GHI-A\n",
+        "test_identity": CSV,
+    }
     res = _lock(tmp_path, server, task, files)
     if task == "go":
         url, www, _ = server
@@ -98,7 +120,9 @@ def test_go_builder(tmp_path, server, store):
     # the alt id GO:0099999 is resolved to its primary term GO:0016301 (mini.obo); the header lists become 3 / 2 / 1 terms
     assert ds.term_space["mf"].terms.tolist() == ["GO:0003674", "GO:0003824", "GO:0016301"]
     assert ds.term_space["bp"].terms.tolist() == ["GO:0008150", "GO:0009987"]
-    assert ds.meta["label_resolution"]["alt_resolved"] == 2  # once in the header list, once in the row of 1ABC-B
+    assert (
+        ds.meta["label_resolution"]["alt_resolved"] == 2
+    )  # once in the header list, once in the row of 1ABC-B
     mf = ds.labels["mf"]
     # rows = chains with >= 1 MF term: 1ABC-A, 1ABC-B, 3DEF-A, 4GHI-A (not 2XYZ-A)
     assert mf.proteins.tolist() == ["1ABC-A", "1ABC-B", "3DEF-A", "4GHI-A"]
@@ -107,21 +131,33 @@ def test_go_builder(tmp_path, server, store):
     assert ds.labels_propagated["mf"].matrix.toarray().tolist() == mf.matrix.toarray().tolist()
     pub = ds.splits["published"]
     assert dict(zip(pub.proteins.tolist(), pub.fold.tolist())) == {
-        "1ABC-A": "train", "1ABC-B": "train", "2XYZ-A": "valid", "3DEF-A": "test", "4GHI-A": "test"}
+        "1ABC-A": "train",
+        "1ABC-B": "train",
+        "2XYZ-A": "valid",
+        "3DEF-A": "test",
+        "4GHI-A": "test",
+    }
     # 3DEF-A is in the <40/50/70/95 subsets, 4GHI-A in <30/50/70/95
-    f = lambda c: dict(zip(ds.splits[f"identity_{c}"].proteins.tolist(), ds.splits[f"identity_{c}"].fold.tolist()))  # noqa: E731
+    def f(c):
+        sp = ds.splits[f"identity_{c}"]
+        return dict(zip(sp.proteins.tolist(), sp.fold.tolist()))
     assert f(30)["3DEF-A"] == "dropped" and f(30)["4GHI-A"] == "test"
     assert f(40)["3DEF-A"] == "test" and f(40)["4GHI-A"] == "dropped"
     assert f(95)["3DEF-A"] == "test" and f(95)["4GHI-A"] == "test" and f(95)["2XYZ-A"] == "valid"
     assert ds.meta["identity_subsets"]["sizes"] == {"30": 1, "40": 1, "50": 2, "70": 2, "95": 2}
     assert ds.meta["identity_subsets"]["non_nested_chains"] == ["4GHI-A"]  # 1 in <30 but 0 in <40: not nested
-    assert ds.fold_counts("identity_30", "mf") == {"train": 2, "dropped": 1, "test": 1}  # 2XYZ-A (valid) has no MF label
+    assert ds.fold_counts("identity_30", "mf") == {
+        "train": 2,
+        "dropped": 1,
+        "test": 1,
+    }  # 2XYZ-A (valid) has no MF label
 
 
 def test_go_dataset_save_load_keeps_structure_view(tmp_path, server, store):
     ds = build_go(_snapshot(tmp_path, server, "go"), hits=False)
     ds.save(tmp_path / "out")
     from protfunc.datasets.base import Dataset
+
     back = Dataset.load(tmp_path / "out")
     assert back.proteins.views["structure"] == {p: p for p in ds.proteins.ids.tolist()}
     assert back.splits["identity_50"].counts() == ds.splits["identity_50"].counts()
@@ -148,7 +184,9 @@ def test_inconsistent_files_are_refused(tmp_path, server, store):
 # ---------------------------------------------------------------------------------------------------------------
 def _real():
     s = Snapshot.load(SNAPSHOT_DIR / "deepfri.yaml")
-    if not os.environ.get("PROTFUNC_DATA") or not all(r.sha256 and s.archive_path(r.name).exists() for r in s.spec.resources):
+    if not os.environ.get("PROTFUNC_DATA") or not all(
+        r.sha256 and s.archive_path(r.name).exists() for r in s.spec.resources
+    ):
         pytest.skip("data not downloaded (protfunc data fetch deepfri)")
     return s
 
@@ -164,10 +202,20 @@ def test_real_counts_vs_gearnet_table4():
     assert go.splits["published"].counts() == {"train": 29902, "valid": 3323, "test": 3416}
     assert ec.splits["published"].counts() == {"train": 15551, "valid": 1729, "test": 1919, "dropped": 2}
     paper_go, paper_ec = (29898, 3322, 3415), (15550, 1729, 1919)
-    assert tuple(go.splits["published"].counts()[k] - v for k, v in zip(("train", "valid", "test"), paper_go)) == (4, 1, 1)
-    assert tuple(ec.splits["published"].counts()[k] - v for k, v in zip(("train", "valid", "test"), paper_ec)) == (1, 0, 0)
-    assert go.meta["identity_subsets"]["sizes"] == {"30": 1717, "40": 1937, "50": 2199, "70": 2733, "95": 3416}
+    assert tuple(
+        go.splits["published"].counts()[k] - v for k, v in zip(("train", "valid", "test"), paper_go)
+    ) == (4, 1, 1)
+    assert tuple(
+        ec.splits["published"].counts()[k] - v for k, v in zip(("train", "valid", "test"), paper_ec)
+    ) == (1, 0, 0)
+    assert go.meta["identity_subsets"]["sizes"] == {
+        "30": 1717,
+        "40": 1937,
+        "50": 2199,
+        "70": 2733,
+        "95": 3416,
+    }
     assert ec.meta["identity_subsets"]["sizes"] == {"30": 720, "40": 902, "50": 1117, "70": 1476, "95": 1919}
-    # GO term lists: 489 + 1,942 + 320 distinct ids 
+    # GO term lists: 489 + 1,942 + 320 distinct ids
     assert [len(go.term_space[a]) for a in ("mf", "bp", "cc")] == [489, 1943, 320]
     assert ec.labels["ec"].matrix.shape[0] == 19201

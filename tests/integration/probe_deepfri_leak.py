@@ -15,6 +15,8 @@ Searches: the DIAMOND table of the dataset (`--ultra-sensitive -e 10 -k0`) and, 
 
     python tests/integration/probe_deepfri_leak.py deepfri_go OUTDIR [--threads 8] [--mmseqs]
 """
+
+# ruff: noqa: E501
 from __future__ import annotations
 
 import argparse
@@ -22,7 +24,6 @@ import json
 from pathlib import Path
 
 import polars as pl
-
 from protfunc.datasets import build_dataset
 from protfunc.tools import mmseqs, workdir
 
@@ -30,7 +31,9 @@ CUTOFFS = (30, 40, 50, 70, 95)
 BINS = (30, 40, 50, 70, 90, 95)
 
 
-def max_identity(table: pl.DataFrame, queries: list[str], targets: set[str], measure: str) -> dict[str, float]:
+def max_identity(
+    table: pl.DataFrame, queries: list[str], targets: set[str], measure: str
+) -> dict[str, float]:
     t = table.filter(pl.col("target").is_in(list(targets)) & pl.col("query").is_in(queries))
     if measure == "shorter":
         ident = pl.col("pident") * pl.col("length") / pl.min_horizontal("qlen", "tlen")
@@ -63,9 +66,15 @@ def summarize(ds, table: pl.DataFrame, label: str) -> dict:
                 for lo, hi in zip(BINS, BINS[1:]):
                     hist[f"{lo}-{hi}"] = sum(lo <= x < hi for x in v)
                 hist[f">={BINS[-1]}"] = sum(x >= BINS[-1] for x in v)
-                rows[str(c)] = {"n": len(q), "max": round(v[-1], 2), "median": round(v[len(v) // 2], 2),
-                                "n_no_hit": sum(x == 0 for x in v), "n_at_or_above_cutoff": sum(x >= c for x in v),
-                                "n_above_cutoff_plus_10": sum(x >= c + 10 for x in v), "histogram": hist}
+                rows[str(c)] = {
+                    "n": len(q),
+                    "max": round(v[-1], 2),
+                    "median": round(v[len(v) // 2], 2),
+                    "n_no_hit": sum(x == 0 for x in v),
+                    "n_at_or_above_cutoff": sum(x >= c for x in v),
+                    "n_above_cutoff_plus_10": sum(x >= c + 10 for x in v),
+                    "histogram": hist,
+                }
             out[f"{measure}/{tname}"] = rows
     return out
 
@@ -88,8 +97,12 @@ def main() -> None:
         fold = dict(zip(pub.proteins.tolist(), pub.fold.tolist()))
         with workdir("deepfri_leak") as wd:
             (wd / "q.fa").write_text("".join(f">{p}\n{seqs[p]}\n" for p, f in fold.items() if f == "test"))
-            (wd / "db.fa").write_text("".join(f">{p}\n{seqs[p]}\n" for p, f in fold.items() if f in ("train", "valid")))
-            h = mmseqs.search(wd / "q.fa", wd / "db.fa", wd / "mm", sensitivity=7.5, evalue=10.0, threads=a.threads)
+            (wd / "db.fa").write_text(
+                "".join(f">{p}\n{seqs[p]}\n" for p, f in fold.items() if f in ("train", "valid"))
+            )
+            h = mmseqs.search(
+                wd / "q.fa", wd / "db.fa", wd / "mm", sensitivity=7.5, evalue=10.0, threads=a.threads
+            )
         res["mmseqs"] = summarize(ds, h.table, "mmseqs")
         res["mmseqs_meta"] = h.meta
     (out / "leak.json").write_text(json.dumps(res, indent=1, default=str))
@@ -101,8 +114,10 @@ def main() -> None:
                 continue
             print(f"\n{tool} {key}")
             for c, r in rows.items():
-                print(f"  <{c}%: n={r['n']} max={r['max']} median={r['median']} no_hit={r['n_no_hit']} "
-                      f">=cutoff={r['n_at_or_above_cutoff']} >=cutoff+10={r['n_above_cutoff_plus_10']}")
+                print(
+                    f"  <{c}%: n={r['n']} max={r['max']} median={r['median']} no_hit={r['n_no_hit']} "
+                    f">=cutoff={r['n_at_or_above_cutoff']} >=cutoff+10={r['n_above_cutoff_plus_10']}"
+                )
 
 
 if __name__ == "__main__":

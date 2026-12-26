@@ -3,6 +3,8 @@ labels, the published train/valid/test lists and the test subsets at <30/40/50/7
 See docs/datasets.md.
 
 No coordinate files are read: the `structure` view only records the PDB chain ids (`PDBID-CHAIN`)."""
+
+# ruff: noqa: E501
 from __future__ import annotations
 
 import csv
@@ -18,8 +20,10 @@ from protfunc.datasets.base import ASPECTS, Dataset
 from protfunc.registry import register
 from protfunc.types import ProteinSet, ProteinTermMatrix, Split, TermSpace
 
-PAPER = ("Gligorijevic et al. 2021, Structure-based protein function prediction using graph convolutional networks, "
-         "Nature Communications 12:3168 (DeepFRI); data: github.com/flatironinstitute/DeepFRI preprocessing/data")
+PAPER = (
+    "Gligorijevic et al. 2021, Structure-based protein function prediction using graph convolutional networks, "
+    "Nature Communications 12:3168 (DeepFRI); data: github.com/flatironinstitute/DeepFRI preprocessing/data"
+)
 CUTOFFS = (30, 40, 50, 70, 95)
 _CHAIN = re.compile(r"^[0-9A-Za-z]{4}-\S+$")
 _SECTION_TO_ASPECT = {"molecular_function": "mf", "biological_process": "bp", "cellular_component": "cc"}
@@ -63,7 +67,7 @@ def read_annotations(path: Path) -> tuple[dict[str, list[str]], dict[str, dict[s
     if len(head) != 1 + len(blocks):
         raise ValueError(f"{path}: header has {len(head)} columns for {len(blocks)} term blocks")
     rows: dict[str, dict[str, list[str]]] = {}
-    for line in lines[i + 1:]:
+    for line in lines[i + 1 :]:
         if not line:
             continue
         f = line.split("\t")
@@ -101,14 +105,18 @@ def _read_list(path: Path) -> list[str]:
     return ids
 
 
-def build_deepfri(snapshot, *, task: str, name: str, hits: bool = True, diamond_threads: int | None = None,
-                  **params) -> Dataset:
+def build_deepfri(
+    snapshot, *, task: str, name: str, hits: bool = True, diamond_threads: int | None = None, **params
+) -> Dataset:
     """Common builder of `deepfri_go` (`task='go'`) and `deepfri_ec` (`task='ec'`)."""
     names = [f"{task}_{k}" for k in ("annot", "sequences", "train", "valid", "test", "test_identity")]
     if task == "go":
         names.append("go")
     snapshot.fetch(names)
-    P = {k: snapshot.path(f"{task}_{k}") for k in ("annot", "sequences", "train", "valid", "test", "test_identity")}
+    P = {
+        k: snapshot.path(f"{task}_{k}")
+        for k in ("annot", "sequences", "train", "valid", "test", "test_identity")
+    }
 
     seqs = read_fasta(P["sequences"])
     block_terms, rows = read_annotations(P["annot"])
@@ -131,18 +139,21 @@ def build_deepfri(snapshot, *, task: str, name: str, hits: bool = True, diamond_
     meta: dict[str, Any] = {
         "paper": PAPER,
         "views": "sequence; structure = PDB chain ids only (no coordinates); hits:diamond (valid and test chains "
-                 "against train+valid, computed here)",
+        "against train+valid, computed here)",
         "labels": "flat term lists as published: nothing is propagated or added by protfunc. `labels` and "
-                  "`labels_propagated` are the same matrix: no direct-only set is published, and for GO the "
-                  "published lists are closed under is_a within the published term lists (docs/datasets.md)",
-        "n_chains": len(ids), "n_unassigned_chains": len(unassigned), "unassigned_chains": unassigned,
+        "`labels_propagated` are the same matrix: no direct-only set is published, and for GO the "
+        "published lists are closed under is_a within the published term lists (docs/datasets.md)",
+        "n_chains": len(ids),
+        "n_unassigned_chains": len(unassigned),
+        "unassigned_chains": unassigned,
         "published_fold_sizes": {f: len(v) for f, v in folds.items()},
         "identity_subsets": {
             "meaning": "test.csv column `<X%` = 1: the test chain has less than X % sequence identity to every "
-                       "train chain (as stated by the DeepFRI/GearNet papers; cd-hit; see docs/datasets.md)",
+            "train chain (as stated by the DeepFRI/GearNet papers; cd-hit; see docs/datasets.md)",
             "sizes": {str(c): sum(flags[p][c] for p in order) for c in CUTOFFS},
-            "non_nested_chains": [p for p in order if any(flags[p][a] > flags[p][b]
-                                                          for a, b in zip(CUTOFFS, CUTOFFS[1:]))],
+            "non_nested_chains": [
+                p for p in order if any(flags[p][a] > flags[p][b] for a, b in zip(CUTOFFS, CUTOFFS[1:]))
+            ],
         },
     }
 
@@ -155,6 +166,7 @@ def build_deepfri(snapshot, *, task: str, name: str, hits: bool = True, diamond_
         ontology_path = go
         resolution = {"alt_resolved": 0, "unknown": 0, "obsolete": 0, "other_namespace": 0}
         for a in ASPECTS:
+
             def prim(t, a=a):
                 if t in obo.alt:
                     resolution["alt_resolved"] += 1
@@ -171,13 +183,18 @@ def build_deepfri(snapshot, *, task: str, name: str, hits: bool = True, diamond_
             have = [p for p in ids if annots[p]]
             ts = TermSpace(release, np.asarray(terms, dtype=object))
             mat = sets_to_matrix(have, annots, terms)
-            labels[a] = ProteinTermMatrix(have, ts, mat, "labels", {"aspect": a, "kind_of_labels": "as published"})
+            labels[a] = ProteinTermMatrix(
+                have, ts, mat, "labels", {"aspect": a, "kind_of_labels": "as published"}
+            )
             tspace[a] = ts
-        meta.update(ontology_release=release, label_resolution=resolution,
-                    ontology_note="the data ship no go.obo and state no GO release (SIFTS 2019/06/18, PDB 24.19, "
-                                  "UniProtKB 2019.06); release 2020-06-01 was identified by experiment: the only one "
-                                  "of 13 releases (2019-12-09 .. 2020-12-08) under which every label set is closed "
-                                  "under is_a within the published term lists")
+        meta.update(
+            ontology_release=release,
+            label_resolution=resolution,
+            ontology_note="the data ship no go.obo and state no GO release (SIFTS 2019/06/18, PDB 24.19, "
+            "UniProtKB 2019.06); release 2020-06-01 was identified by experiment: the only one "
+            "of 13 releases (2019-12-09 .. 2020-12-08) under which every label set is closed "
+            "under is_a within the published term lists",
+        )
     else:
         release = f"ec:{Path(P['annot']).name.split('_annot')[0]}"
         ontology_path = None
@@ -188,31 +205,57 @@ def build_deepfri(snapshot, *, task: str, name: str, hits: bool = True, diamond_
             raise ValueError(f"EC numbers in rows but not in the header list: {stray[:5]}")
         have = [p for p in ids if annots[p]]
         ts = TermSpace(release, np.asarray(terms, dtype=object))
-        labels["ec"] = ProteinTermMatrix(have, ts, sets_to_matrix(have, annots, terms), "labels",
-                                         {"aspect": "ec", "kind_of_labels": "as published (leaf and partial EC)"})
+        labels["ec"] = ProteinTermMatrix(
+            have,
+            ts,
+            sets_to_matrix(have, annots, terms),
+            "labels",
+            {"aspect": "ec", "kind_of_labels": "as published (leaf and partial EC)"},
+        )
         tspace["ec"] = ts
-        meta.update(ontology_release=release,
-                    ontology_note="EC numbers are used as flat labels (partial numbers such as 3.2.2.- are separate "
-                                  "labels, as published); there is no ontology file")
+        meta.update(
+            ontology_release=release,
+            ontology_note="EC numbers are used as flat labels (partial numbers such as 3.2.2.- are separate "
+            "labels, as published); there is no ontology file",
+        )
 
     views: dict[str, Any] = {"sequence": seqs, "structure": {p: p for p in ids}}
     splits: dict[str, Split] = {}
     pub_fold = [fold_of.get(p, "dropped") for p in ids]
-    splits["published"] = Split(np.asarray(ids, dtype=object), np.asarray(pub_fold, dtype=object),
-                                meta={"method": "published train/valid/test lists of DeepFRI", "source": name})
+    splits["published"] = Split(
+        np.asarray(ids, dtype=object),
+        np.asarray(pub_fold, dtype=object),
+        meta={"method": "published train/valid/test lists of DeepFRI", "source": name},
+    )
     for c in CUTOFFS:
-        f = [("test" if flags[p][c] else "dropped") if fold_of.get(p) == "test" else fold_of.get(p, "dropped")
-             for p in ids]
+        f = [
+            ("test" if flags[p][c] else "dropped") if fold_of.get(p) == "test" else fold_of.get(p, "dropped")
+            for p in ids
+        ]
         splits[f"identity_{c}"] = Split(
-            np.asarray(ids, dtype=object), np.asarray(f, dtype=object),
-            meta={"method": f"published train/valid; test = chains of the published test set flagged <{c}% in test.csv; "
-                            "other test chains are fold 'dropped'", "cutoff": c, "source": name})
+            np.asarray(ids, dtype=object),
+            np.asarray(f, dtype=object),
+            meta={
+                "method": f"published train/valid; test = chains of the published test set flagged <{c}% in test.csv; "
+                "other test chains are fold 'dropped'",
+                "cutoff": c,
+                "source": name,
+            },
+        )
 
     if hits:
         views["hits:diamond"] = _diamond_hits(ids, seqs, fold_of, diamond_threads)
-    meta["source"] = {"snapshot": snapshot.name, "resources": {
-        n: {"url": snapshot.resource(n).url, "sha256": snapshot.resource(n).sha256, "size": snapshot.resource(n).size}
-        for n in names}}
+    meta["source"] = {
+        "snapshot": snapshot.name,
+        "resources": {
+            n: {
+                "url": snapshot.resource(n).url,
+                "sha256": snapshot.resource(n).sha256,
+                "size": snapshot.resource(n).size,
+            }
+            for n in names
+        },
+    }
     return Dataset(name, ProteinSet(ids, views), labels, tspace, ontology_path, splits, dict(labels), meta)
 
 
@@ -230,11 +273,22 @@ def _diamond_hits(ids, seqs, fold_of, threads):
     with workdir("deepfri") as wd:
         for fn, sel in (("db.fa", db), ("q.fa", qs)):
             (wd / fn).write_text("".join(f">{p}\n{seqs[p]}\n" for p in sel))
-        h = diamond.search(wd / "q.fa", wd / "db.fa", wd / "hits", sensitivity="ultra-sensitive", evalue=10.0,
-                           max_target_seqs=0, threads=threads)
+        h = diamond.search(
+            wd / "q.fa",
+            wd / "db.fa",
+            wd / "hits",
+            sensitivity="ultra-sensitive",
+            evalue=10.0,
+            max_target_seqs=0,
+            threads=threads,
+        )
         tab = h.table.filter(pl.col("query") != pl.col("target"))
-        meta = dict(h.meta, note="queries = valid+test chains, targets = train+valid chains; self hits removed",
-                    n_queries=len(qs), n_targets=len(db))
+        meta = dict(
+            h.meta,
+            note="queries = valid+test chains, targets = train+valid chains; self hits removed",
+            n_queries=len(qs),
+            n_targets=len(db),
+        )
     return HitTable(tab, meta)
 
 

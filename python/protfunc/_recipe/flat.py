@@ -6,6 +6,8 @@ named split and scores the test fold with the flat metrics, which is what `protf
 
 It is used for `deepfri_ec` (all five identity subsets) and, as a cross-check of the runner, for `deepfri_go`.
 """
+
+# ruff: noqa: E501
 from __future__ import annotations
 
 import argparse
@@ -32,7 +34,9 @@ PREDICTORS = (
 )
 
 
-def evaluate_split(ds: Dataset, aspect: str, split_name: str, fit_folds=("train", "valid"), test_fold="test") -> list[dict]:
+def evaluate_split(
+    ds: Dataset, aspect: str, split_name: str, fit_folds=("train", "valid"), test_fold="test"
+) -> list[dict]:
     """One row per predictor and metric: flat Fmax, micro AUPR over all chain-term pairs, macro AUPR over terms.
     Fitting uses the chains of `fit_folds` that have a label in `aspect`; the truth is the labelled chains of
     `test_fold`."""
@@ -54,10 +58,17 @@ def evaluate_split(ds: Dataset, aspect: str, split_name: str, fit_folds=("train"
         model = build_part("predictor", dict(spec))
         model.fit(ProteinSet(fit_ids, ds.proteins.views), fit_labels)
         pred = model.predict(ProteinSet(test_ids, ds.proteins.views))
-        row = {"split": split_name, "aspect": aspect, "predictor": pid, "n_test": len(test_ids),
-               "n_train": len(fit_ids), "n_terms": len(labels.terms),
-               "fmax": M.flat_fmax(pred, truth), "aupr_micro": M.pair_aupr(pred, truth),
-               "aupr_macro": M.term_centric_macro(pred, truth)["aupr_macro"]}
+        row = {
+            "split": split_name,
+            "aspect": aspect,
+            "predictor": pid,
+            "n_test": len(test_ids),
+            "n_train": len(fit_ids),
+            "n_terms": len(labels.terms),
+            "fmax": M.flat_fmax(pred, truth),
+            "aupr_micro": M.pair_aupr(pred, truth),
+            "aupr_macro": M.term_centric_macro(pred, truth)["aupr_macro"],
+        }
         rows.append(row)
     return rows
 
@@ -79,18 +90,29 @@ def main(argv=None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     df = pl.DataFrame(rows)
     df.write_parquet(out / "metrics.parquet")
-    (out / "metrics.md").write_text(df.to_pandas().to_markdown(index=False, floatfmt=".3f")
-                                    if _has_tabulate() else str(df))
-    (out / "manifest.json").write_text(json.dumps({
-        "dataset": a.dataset, "meta": ds.meta, "hits": ds.proteins.views["hits:diamond"].meta,
-        "term_counts": {k: len(v.terms) for k, v in ds.labels.items()},
-        "split_counts": {k: v.counts() for k, v in ds.splits.items()}}, indent=1, default=str))
+    (out / "metrics.md").write_text(
+        df.to_pandas().to_markdown(index=False, floatfmt=".3f") if _has_tabulate() else str(df)
+    )
+    (out / "manifest.json").write_text(
+        json.dumps(
+            {
+                "dataset": a.dataset,
+                "meta": ds.meta,
+                "hits": ds.proteins.views["hits:diamond"].meta,
+                "term_counts": {k: len(v.terms) for k, v in ds.labels.items()},
+                "split_counts": {k: v.counts() for k, v in ds.splits.items()},
+            },
+            indent=1,
+            default=str,
+        )
+    )
     print(df)
 
 
 def _has_tabulate() -> bool:
     try:
         import tabulate  # noqa: F401
+
         return True
     except ImportError:
         return False
