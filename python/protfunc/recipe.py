@@ -199,6 +199,9 @@ class WeightSpec(_Base):
     * ``deepgo_ic`` — the information *content* ``ic(t) = log2(min_p count(p)/count(t))`` of the DeepGO
       ``utils.Ontology.calculate_ic``, computed over the annotations of ``folds``.  Their scripts pass
       training **and test** annotations, so ``folds`` has to say so explicitly.
+    * ``cafa_eia`` — the empirical information accretion of the CAFA2/CAFA3 MATLAB assessment
+      (``pfp_eia.m``, natural logarithm, terms without an annotated protein weigh 0), computed from the
+      labels of ``folds``; ``Smin`` of the official CAFA3 result sheets is in these units.
     * ``none`` — no weights (``smin`` then counts terms instead of information).
 
     ``scope`` says which annotations are counted: ``aspect`` only this aspect's label matrix (the
@@ -208,7 +211,7 @@ class WeightSpec(_Base):
     molecular-function term can be a biological-process term reached through ``part_of``).
     """
 
-    kind: Literal["none", "information_accretion", "deepgo_ic"] = "none"
+    kind: Literal["none", "information_accretion", "deepgo_ic", "cafa_eia"] = "none"
     folds: list[str] = Field(default_factory=lambda: ["train"])
     labels: Literal["direct", "propagated"] = "propagated"
     scope: Literal["aspect", "dataset"] = "aspect"
@@ -218,7 +221,7 @@ class WeightSpec(_Base):
     def _check(self) -> WeightSpec:
         if self.kind != "none" and not self.folds:
             raise ValueError("weights need at least one fold")
-        if self.kind == "information_accretion" and self.scope != "aspect":
+        if self.kind in ("information_accretion", "cafa_eia") and self.scope != "aspect":
             raise ValueError("information_accretion is defined per namespace: scope must be 'aspect'")
         return self
 

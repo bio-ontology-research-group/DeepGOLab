@@ -32,7 +32,7 @@ import polars as pl
 from protfunc import metrics as M
 from protfunc._recipe import predictors as _extra_predictors  # noqa: F401  (registers naive_deepgo)
 from protfunc._recipe.cache import Cache
-from protfunc._recipe.weights import deepgo_information_content, information_accretion
+from protfunc._recipe.weights import cafa2_eia, deepgo_information_content, information_accretion
 from protfunc._release import file_sha256
 from protfunc.datasets import LOCKFILES, SNAPSHOT_DIR, Dataset
 from protfunc.recipe import Recipe
@@ -574,6 +574,12 @@ class _AspectRun:
             pos = {t: i for i, t in enumerate(union.terms.tolist())}
             vec = np.array([full[pos[t]] if t in pos else 0.0 for t in terms.terms.tolist()])
             rep |= {"scope": w.scope, "aspects_counted": aspects, "n_label_rows": n_rows}
+        elif w.kind == "cafa_eia":
+            m = labels.select_proteins(ids)
+            prim = self._primary(m.terms)
+            if prim != m.terms:
+                m = m.select_terms(prim)
+            vec, rep = cafa2_eia(self.ontology, m, terms)
         else:
             m = labels.select_proteins(ids)
             prim = self._primary(m.terms)
@@ -589,13 +595,24 @@ class _AspectRun:
         if mspec.is_block:
             fn = M.cafa_eval if mspec.name == "cafa_eval" else M.deepgo_eval
             kw: dict[str, Any] = dict(params)
+            truth = self.truth
+            extra_rows: list[tuple[str, float]] = []
+            mode = kw.pop("mode", "full")
+            if mode not in ("full", "partial"):
+                raise RecipeError(f"metric {mspec.id!r}: mode must be 'full' or 'partial', got {mode!r}")
+            if mode == "partial":
+                # CAFA "partial" mode: only benchmark proteins with at least one non-root predicted term are
+                # evaluated (CAFA2 cafa_eval_seq_curve.m, `pred_index = find(preeval.covered)`)
+                truth, n_all, n_cov = _covered_only(pred, truth, self.ontology)
+                extra_rows = [("n_benchmark", float(n_all)), ("coverage_benchmark", n_cov / max(n_all, 1))]
             if thr is not None:
                 kw["thresholds"] = thr
             if weights is not None:
                 kw["ia"] = weights
                 kw["ia_terms"] = self.truth.terms
-            df = fn(pred, self.truth, self.ontology, **kw)
-            rows = []
+            df = fn(pred, truth, self.ontology, **kw)
+            rows = [{"predictor": pid, "metric": mspec.id, "column": c, "aspect": self.aspect, "value": v,
+                     "n_proteins": float(len(truth.proteins))} for c, v in extra_rows]
             for row in df.iter_rows(named=True):
                 n = float(row.get("n_proteins") or 0.0)
                 for col, val in row.items():
@@ -609,6 +626,20 @@ class _AspectRun:
         return [{"predictor": pid, "metric": mspec.id, "column": mspec.name, "aspect": self.aspect,
                  "value": float(v), "n_proteins": float(len(self.truth.proteins))}
                 for v in _single(res)]
+
+
+def _covered_only(
+    pred: ProteinTermMatrix, truth: ProteinTermMatrix, ontology
+) -> tuple[ProteinTermMatrix, int, int]:
+    """``truth`` restricted to the proteins that ``pred`` scores on at least one non-root term.
+
+    Also returns the benchmark size and the number of such proteins."""
+    roots = set(ontology.namespaces().values())
+    keep = np.array([t not in roots for t in pred.terms.terms.tolist()], dtype=bool)
+    m = pred.matrix[:, np.flatnonzero(keep)]
+    has = dict(zip(pred.proteins.tolist(), (np.diff(m.indptr) > 0).tolist()))
+    ids = [p for p in truth.proteins.tolist() if has.get(p, False)]
+    return truth.select_proteins(np.asarray(ids, dtype=object)), len(truth.proteins), len(ids)
 
 
 def _fmax_on(ontology):
