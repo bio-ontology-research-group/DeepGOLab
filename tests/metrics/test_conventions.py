@@ -134,7 +134,9 @@ def test_registered_metrics_have_the_expected_shape(tiny_ont):
         assert isinstance(out, dict) and out
         assert all(isinstance(k, str) for k in out)
         assert all(v is None or isinstance(v, float) for v in out.values())
-        if name.startswith(("term.", "flat.", "pair.")):
+        if name == "term.auroc":  # per-term values: one column per term id (added with the DeepGOZero Table 8 recipe)
+            assert all(k.startswith("GO:") for k in out)
+        elif name.startswith(("term.", "flat.", "pair.")):
             assert set(out) == {"all"}
         else:
             assert set(out) <= {"molecular_function", "biological_process", "cellular_component"}

@@ -1,0 +1,6 @@
+missing: [] unexpected: []
+raw scores (no propagation): shape (5969, 2832)
+after our max-propagation vs their propagated scores: max |diff| 4.08e-01, entries with |diff| > 1e-4: 11 of 16886301
+differing terms: ['GO:0032991', 'GO:1990351']
+primary targets of the dropped alternative ids: ['GO:0000124', 'GO:1990429']
+validation BCE of the shipped model: 0.01233 over 4970 validation proteins
