@@ -7,7 +7,6 @@ requested.
 import numpy as np
 import pytest
 import scipy.sparse as sp
-
 from protfunc.metrics import term_auroc
 from protfunc.registry import resolve
 from protfunc.types import ProteinTermMatrix, TermSpace

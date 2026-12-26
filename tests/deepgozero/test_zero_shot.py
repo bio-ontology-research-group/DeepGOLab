@@ -11,12 +11,11 @@ import numpy as np
 import pytest
 import scipy.sparse as sp
 import torch
-from torch import nn
-
 from protfunc.features import Precomputed
 from protfunc.nn import NeuralPredictor
 from protfunc.nn.el_zero import ZeroShotNeural
 from protfunc.types import ProteinSet, ProteinTermMatrix, TermSpace
+from torch import nn
 
 REL = "toy:2021-11-16:abcd1234"
 IDS = [f"GO:000000{i}" for i in range(1, 6)]

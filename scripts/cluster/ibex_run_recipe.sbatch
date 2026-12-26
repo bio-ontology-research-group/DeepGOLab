@@ -2,12 +2,14 @@
 #SBATCH --job-name=pf-run
 #SBATCH --account=pi-hohndor
 #SBATCH --gres=gpu:1
+#SBATCH --constraint=a100|v100
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=24:00:00
 #SBATCH --output=%x-%j.log
 # Run one predictor of a recipe for one aspect on a GPU of IBEX (see docs/recipes.md, "Running on a cluster").
-# (IBEX refuses an explicit --partition=gpu: --gres=gpu:1 alone routes the job to a GPU node)
+# (IBEX refuses an explicit --partition=gpu: --gres=gpu:1 alone routes the job to a GPU node; the constraint keeps
+# it off the 11 GB GTX 1080 Ti nodes, whose queue is the same but which are 3-4 times slower)
 # usage: sbatch [--time=..] [--job-name=..] ibex_run_recipe.sbatch ROOT RECIPE PREDICTOR ASPECT [EPOCHS]
 #   ROOT       /ibex/scratch/projects/c2014/protfunc/<area>  (code/, data/, env/ as set up by ibex_setup_env.sbatch)
 #   EPOCHS     optional: replace `epochs: N` of the recipe (timing tests only; the cache key changes with it)
