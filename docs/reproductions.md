@@ -159,3 +159,55 @@ scores something for nearly every protein.  Smin, by contrast, differs by up to 
 (44.99 vs 34.22), purely because of the weights: DeepGO's information content is computed from the
 test annotations as well and is not the information accretion of CAFA.  A Smin is only comparable
 between papers that use the same weighting.
+
+
+## DeepGOZero (Kulmanov et al. 2022): the model, Tables 3-5 and Table 8
+
+`recipes/deepgozero_swissprot.yaml` (Tables 3-5, "DeepGOZero" and "DeepGOZero + DiamondScore", and the
+"AUC (trained)" column of Table 8) and `recipes/deepgozero_swissprot_zeroshot.yaml` (the "AUC (test)" column
+of Table 8).  The model is the `neural` predictor with the `el_embedding` scorer (`python/protfunc/nn/el.py`);
+it trains on a GPU of a cluster and the recipe is then run on the workstation against the cache
+(docs/recipes.md, "Running on a cluster").
+
+### What the published model is, from the authors' code
+
+The preprint states the architecture and "Adam"; everything else is in `deepgozero.py` of
+`bio-ontology-research-group/deepgozero` (clone in `work/deepgozero`).  The recipe follows the code, the same for
+the three aspects (the code has no per-aspect settings):
+
+| quantity | paper | code (`deepgozero.py`, commit 02949b1 of 2022-01-13, the state of the preprint) | recipe |
+|---|---|---|---|
+| input | 26,406 InterPro domains, binary | `interpros.pkl` of the aspect, binary | `view` featurizer `domains`, shape 26,406 |
+| protein embedding | MLPBlock + residual MLPBlock, n = 1024 | same | `mlp`, hidden 1024, residual |
+| MLPBlock | `Dropout(BatchNorm(ReLU(Wx+b)))` (Eq. 2) | `Linear -> ReLU -> LayerNorm -> Dropout(0.1)` | `norm: layer`, dropout 0.1 |
+| score | `sigmoid(f(p).(f(hF)+f(c))^T + r(c))` (Eq. 6) | same, `r = abs(go_rad)`, centres raw | `el_embedding` |
+| loss | BCE + NF1..NF4 (Eq. 7) | BCE + `nf1+nf2+nf3+nf4` losses over **all** axioms at every step, margin 0.1 | the scorer's `regularizer()` |
+| optimiser | Adam | Adam lr 5e-4, `MultiStepLR([5, 20], 0.1)` | `scheduler: multistep` |
+| batch / epochs | not stated | 37 / 256, validation BCE every epoch, the best epoch is kept (no patience) | 37 / 256, `early_stopping.patience: 256` |
+| output | | scores max-propagated over all relations of the closure | `postprocess: propagate` |
+| DeepGOZero + DiamondScore | "combined" | `evaluate.py --combine`: `blast * 0.5 + preds * 0.5` | `weighted_sum`, fixed `alpha: 0.5` |
+
+Where the code is not what the equations say (all reproduced as coded, because the published numbers come
+from the code; `python/protfunc/nn/el.py` documents each):
+
+* **Normalisation.**  The preprint's Eq. 2 says BatchNorm, the code at that time `nn.LayerNorm`.  The code
+  was changed to `nn.BatchNorm` on 2022-08-26 (`4e4ae9b`), and that line does not run (`torch.nn.BatchNorm` does
+  not exist).  LayerNorm is used here.
+* **NF2** has `-r_d` in its third term where Eq. 9 prints `-r_c`, and no `min(r_c, r_d) - r_e` term.
+* **NF3 / NF4** are numbered the other way round from Eq. 10-11: the authors' `nf3` is `R some C <= D`, their
+  `nf4` is `C <= R some D`, and `nf4` takes the radius of `C` from the radius table at the *relation* index.
+  `nf4_radius: class` selects the radius of `C` instead (not used).
+* **Disjointness** has no loss of its own: `go.norm` writes it as the NF2 axiom `C and D SubClassOf Nothing`, and
+  the reader makes `Nothing` an ordinary class (one of the 38,396 extra classes of the MF model).
+
+### The normalised axioms
+
+`go.norm` is a member of the authors' data archive, 124,196 lines, normalised from `go-plus.owl` with the jCel
+normaliser of their `Normalizer.groovy` (jcel 0.24.1 on OWLAPI 4).  It is not in the snapshot lockfile (a
+changed member list would re-extract the 8 GB archive that other recipes share); it was extracted once to
+`$PROTFUNC_DATA/axioms/deepgozero_2021-11-16/go.norm` (sha256 `870f2caa...`, checked against the archive member)
+and the recipe pins that hash.  `protfunc.axioms.read_axioms` reads it into integer arrays; for all three
+aspects the arrays are **identical to those of the authors' `load_normal_forms`**
+(`tests/deepgozero/probe_authors_normal_forms.py`): 80,942 NF1, 11,841 NF2, 11,810 NF3, 19,594 NF4, 8 relations,
+45,264 classes for MF (6,868 term-space classes plus 38,396 classes that exist only through the axioms).  Nine
+lines that fit none of the four shapes (`SubPropertyOf` property-chain lines) are skipped and counted.

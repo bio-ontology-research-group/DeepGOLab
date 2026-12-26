@@ -85,3 +85,11 @@ def test_requires_hold_out_and_el_scorer():
 
 def test_plain_neural_predictor_is_unchanged():
     assert issubclass(ZeroShotNeural, NeuralPredictor)
+
+
+def test_no_train_guard(tmp_path, monkeypatch):
+    # PROTFUNC_NO_TRAIN makes a cache miss of a neural predictor an error instead of a training run
+    pred, ps, labels = make(tmp_path)
+    monkeypatch.setenv("PROTFUNC_NO_TRAIN", "1")
+    with pytest.raises(RuntimeError, match="PROTFUNC_NO_TRAIN"):
+        pred.fit(ps, labels)

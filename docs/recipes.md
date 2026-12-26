@@ -148,10 +148,12 @@ recipe is then run where the data and the evaluation live; the trained predictor
     # collect: the new cache entries and the run directories (manifest.json holds the fit history)
     rsync -a ibex:$ROOT/data/cache/prediction/ $PROTFUNC_DATA/cache/prediction/
     rsync -a ibex:$ROOT/runs/                  runs/cluster/
-    protfunc run recipes/<recipe>.yaml                      # trained predictor = cache hit; evaluates everything
+    PROTFUNC_NO_TRAIN=1 protfunc run recipes/<recipe>.yaml  # trained predictor = cache hit; evaluates everything
 
 What makes this work, and what to watch:
 
+* `PROTFUNC_NO_TRAIN=1` turns a cache miss of a `neural` predictor into an error instead of a training run;
+  set it wherever training is not allowed.  If the error appears, the cache key differs from the cluster's.
 * `protfunc run --only <predictor> --aspect <mf|bp|cc>` fits and predicts one predictor for one aspect and
   evaluates it; targets of other predictors/aspects are not part of that run.  Its exit status is 1 when a
   published target of the selected part is missed; the job script accepts that.
