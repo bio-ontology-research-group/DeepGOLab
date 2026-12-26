@@ -41,9 +41,9 @@ predictors:
   - {id: top_hit, name: top_hit, params: {view: "hits:diamond_{aspect}"}}                   # DeepGO 2018 BLAST baseline
   - {id: top_hit_bitscore, name: top_hit_bitscore, params: {view: "hits:diamond_{aspect}"}} # ProteInfer BLASTp baseline
   - {id: max_bitscore, name: max_bitscore, params: {view: "hits:diamond_{aspect}"}}         # GOLabeler "BLAST" competitor
-  - {id: gotcha_iscore, name: gotcha_iscore, params: {view: "hits:diamond_{aspect}"}}       # GOtcha I-score
-  - {id: topblast, name: topblast, params: {view: "hits:diamond_{aspect}"}}                 # GOtcha TOPBLAST control
-  - {id: argot_weight, name: argot_weight, params: {view: "hits:diamond_{aspect}"}}         # Argot2 / Wei2GO InC
+  # gotcha_iscore, topblast and argot_weight are left out here: they weight a hit by -log10(E),
+  # and the DIAMOND hit tables of this dataset carry only query/target/bitscore/pident -- the
+  # e-value column is not stored.  They are run on deepfri_go, whose hit table keeps the e-value.
   - {id: knn_vote_uniform, name: knn_vote_uniform, params: {view: "hits:diamond_{aspect}"}} # plain k=10 vote
   - {id: knn_vote_identity, name: knn_vote_identity, params: {view: "hits:diamond_{aspect}"}}  # identity-weighted vote
   - {id: identity_50, name: identity_transfer, params: {view: "hits:diamond_{aspect}", min_identity: 50.0}}

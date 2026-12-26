@@ -30,6 +30,14 @@ point is reached moves.  Every such row says so.
 
 Running them: `recipes/baselines/*.yaml`, results in `docs/reproductions/baselines.md`.
 
+**What the hit tables on disk actually carry.**  A row whose view is `hits:* with evalue` or
+`hits:* with pident` can only run on a dataset whose hit table has that column.  Today:
+`cafa3_deepgoplus` has `query`, `target`, `bitscore` and a `pident` column that is entirely null
+(it ships the authors' published `test_diamond.res`); `deepgozero_swissprot` has `query`, `target`,
+`bitscore`, `pident` but no `evalue`; only `deepfri_go` carries all twelve columns.  Both
+`HitTransfer` and the older `AlignmentTransfer` now raise a message naming the missing column
+instead of passing a `NaN` to the transfer kernel.
+
 ---
 
 ## 1. Naive / prior / frequency
