@@ -61,6 +61,9 @@ predictors:
         batch_size: 32
         lr: 0.0003
         optimizer: adam
+        # Keras Adam: epsilon 1e-7, not torch's 1e-8.  The value is in their own model.h5
+        # (`training_config`: lr 3e-4, beta_1 0.9, beta_2 0.999, epsilon 1e-07, amsgrad false).
+        eps: 1.0e-7
         early_stopping: {metric: val_loss, patience: 6}
         seed: 0
         device: auto

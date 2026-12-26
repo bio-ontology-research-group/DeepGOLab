@@ -104,3 +104,23 @@ def test_deepgoplus_cafa3_diamond_score_is_unchanged_by_full_propagation():
         assert report.value("diamond_score", "deepgo_eval", "fmax", aspect) == pytest.approx(fmax, abs=5e-4)
         assert report.value("diamond_score", "deepgo_eval", "smin", aspect) == pytest.approx(smin, abs=5e-3)
         assert report.value("diamond_score", "deepgo_eval", "aupr", aspect) == pytest.approx(aupr, abs=5e-4)
+
+
+def test_our_deepgocnn_with_their_weights_reproduces_their_predictions():
+    """Our model, their weights.
+
+    `probe_keras_weights_deepgoplus.compare` loads every weight of the authors' trained Keras
+    checkpoint (`model.h5` of data-cafa.tar.gz, read as plain HDF5) into our one-hot featuriser,
+    our `deepgocnn` encoder and our `flat` scorer, and compares the forward pass with their own
+    `predictions.pkl`.  Agreement to float32 precision pins the architecture, the kernel sizes and
+    their order, the pooling, the output layer, the term order and the sequence encoding, so a
+    difference in a DeepGOCNN row trained here is a difference in the training run alone.
+    """
+    if not os.environ.get("PROTFUNC_DATA"):
+        pytest.skip("PROTFUNC_DATA is not set")
+    pytest.importorskip("h5py", reason="probe reads model.h5 as HDF5; h5py is not a dependency")
+    from probe_keras_weights_deepgoplus import TOLERANCE, compare
+    got = compare(n_proteins=16)
+    assert got["n_terms"] == 5220
+    assert got["max_abs_diff"] < TOLERANCE, got
+    assert got["corr"] > 1 - 1e-9, got

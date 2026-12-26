@@ -64,6 +64,9 @@ def test_deepgoplus_cnn_matches_deepgoplus_py():
       `dense_out` gets no `kernel_initializer`, so it keeps the Keras default `glorot_uniform`
       (and a zero bias) -- `init: glorot_uniform` on the scorer.
     * `Input(shape=(MAXLEN, 21))` with `MAXLEN = 2000` -> the `deepgoplus` one-hot preset.
+    * `Adam(lr=3e-4)` is the **Keras** Adam, whose epsilon is 1e-7 and not torch's 1e-8; the
+      value is recorded in their own `model.h5` (`training_config` -> `optimizer_config`:
+      `{"lr": 0.0003..., "beta_1": 0.9, "beta_2": 0.999, "epsilon": 1e-07, "amsgrad": false}`).
     * `@ck.option('--batch-size', default=32)`, `('--epochs', default=12)`,
       `EarlyStopping(monitor='val_loss', patience=6)`, `ModelCheckpoint(save_best_only=True)` and
       `model = load_model(model_file)` after training -> restore the best epoch.
@@ -78,6 +81,7 @@ def test_deepgoplus_cnn_matches_deepgoplus_py():
     assert p.params["loss"] == "bce"
     t = p.params["trainer"]
     assert (t["epochs"], t["batch_size"], t["lr"], t["optimizer"]) == (12, 32, 0.0003, "adam")
+    assert t["eps"] == pytest.approx(1e-7)
     assert t.get("scheduler") is None
     assert t["early_stopping"] == {"metric": "val_loss", "patience": 6}
     assert p.fit_folds == ["train"] and p.fit_scope == "dataset" and p.terms == "paper"
