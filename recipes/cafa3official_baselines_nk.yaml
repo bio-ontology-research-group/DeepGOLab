@@ -16,7 +16,7 @@ description: >
 snapshot: cafa3_official.yaml
 dataset:
   name: cafa3_official
-  params: {blast: true, blast_threads: 8}
+  params: {blast: true, blast_threads: 8, blast_self_hits: remove}
 
 ontology:
   relations: [is_a, part_of]      # pfp_ontbuild default (is_a + part_of), ancestors within the namespace
@@ -39,6 +39,7 @@ predictors:
     name: naive
   - id: blast
     name: cafa_blast
+    params: {view: "hits:blast"}
     views: ["hits:blast"]
 
 postprocess:

@@ -94,6 +94,7 @@ def build(
     blast: bool = False,
     blast_bin: str | None = None,
     blast_threads: int | None = None,
+    blast_self_hits: str = "remove",
     deepgoplus_hits: bool = False,
     **params,
 ) -> Dataset:
@@ -108,7 +109,8 @@ def build(
     * `splits`: `nk_<a>`, `lk_<a>`, `nklk_<a>` (train = all training proteins, test = the official list `<a>o_all_type1/2/x`).
     * `meta["benchmark_lists"][a][type][category]`: every official list (categories `all`, `eukarya`, `prokarya`, species).
     * `blast=True` adds `hits:blast` (BLAST+ 2.2.29 `blastp` of the benchmark proteins against the training
-      sequences, defaults, the CAFA baseline README's command); `deepgoplus_hits=True` adds `hits:diamond`, the
+      sequences, defaults, the CAFA baseline README's command); with `blast_self_hits="remove"` (default) hits to a
+      training protein of identical sequence are dropped, as `pfp_importblastp.m` drops self hits; `deepgoplus_hits=True` adds `hits:diamond`, the
       DIAMOND result file DeepGOPlus published for the same targets (bitscores only) from the
       `cafa3_deepgoplus` snapshot, for comparing the two evaluation protocols.
     """
@@ -274,6 +276,32 @@ def build(
             h = blast_tool.search(
                 wd / "queries.fa", P["train_fasta"], bin_dir=blast_bin, threads=blast_threads, cache_dir=cache
             )
+        if blast_self_hits not in ("remove", "keep"):
+            raise ValueError("blast_self_hits must be 'remove' or 'keep'")
+        if blast_self_hits == "remove":
+            # pfp_importblastp.m of the CAFA2 code drops every hit whose subject id equals the query id (`ksh` false):
+            # a benchmark protein that is already in the training database must not find itself.  Our queries carry
+            # CAFA target ids, so the same protein is recognised by its identical sequence.
+            by_seq: dict[str, list[str]] = defaultdict(list)
+            for p in train_ids:
+                by_seq[train_seqs[p]].append(p)
+            twins = pl.DataFrame(
+                [(q, t) for q in bench_ids for t in by_seq.get(seqs_bm[q], ())],
+                schema=["query", "target"],
+                orient="row",
+            )
+            n0 = h.table.height
+            h = HitTable(
+                h.table.join(twins, on=["query", "target"], how="anti"),
+                dict(
+                    h.meta,
+                    self_hits="removed: target sequence identical to the query sequence",
+                    n_hits_before=n0,
+                    n_self_hits_removed=None,
+                ),
+            )
+            h.meta["n_self_hits_removed"] = n0 - h.table.height
+            h.meta["n_benchmark_proteins_with_identical_training_sequence"] = int(twins["query"].n_unique())
         views["hits:blast"] = h
         view_meta["hits:blast"] = h.meta
     if deepgoplus_hits:
