@@ -146,13 +146,35 @@ class SplitSpec(_Base):
 
 
 class PredictorSpec(_Base):
-    """One predictor: a registry name, its parameters and the views it needs."""
+    """One predictor: a registry name, its parameters and the views it needs.
+
+    ``fit_scope`` decides whether the predictor is one model per aspect (``aspect``, the default) or a
+    single model over the terms of *all* aspects of the recipe (``dataset``).  DeepGOCNN is one Keras
+    model with one output unit per term of ``terms.pkl`` across MF, BP and CC
+    (``deepgoplus.py``), so it needs ``dataset``; its predictions are split by aspect only for the
+    evaluation.  ``dataset`` requires that all aspects use the same split (no ``{aspect}`` in
+    ``split.name``) and that the per-aspect term spaces are disjoint, which they are when the label
+    matrices are built per namespace.
+
+    ``valid_fit_folds`` only matters when ``fit_folds`` contains the validation fold, so the predictor
+    cannot honestly predict it: the predictor is then fitted a second time on ``valid_fit_folds`` and
+    that second model produces the validation scores a combiner tunes its weights on.  DeepGOPlus needs
+    it: ``evaluate_cafa3.py`` transfers test annotations from train+valid, ``alphas.py`` tunes alpha on
+    validation scores transferred from train alone.
+
+    ``terms`` overrides ``labels.terms`` for this predictor alone.  On CAFA3 DiamondScore transfers
+    every propagated annotation of its hits (``all``) while DeepGOCNN has one output unit per term of
+    ``terms.pkl`` (``paper``), so one recipe needs both.
+    """
 
     name: str
     id: str | None = None
     params: dict[str, Any] = Field(default_factory=dict)
     views: list[str] = Field(default_factory=list)
     fit_folds: list[str] | None = None
+    fit_scope: Literal["aspect", "dataset"] = "aspect"
+    valid_fit_folds: list[str] | None = None
+    terms: Literal["all", "paper"] | None = None
 
     @model_validator(mode="after")
     def _check(self) -> PredictorSpec:

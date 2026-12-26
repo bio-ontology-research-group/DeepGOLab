@@ -48,7 +48,7 @@ def test_fixed_alpha_without_validation_fold(tmp_path):
 
 def test_tuning_still_needs_a_validation_fold(tmp_path):
     text = RECIPE.replace("params: {alpha: 0.5}", "params: {}")
-    with pytest.raises(RecipeError, match="validation fold"):
+    with pytest.raises(RecipeError, match="validation fold|tunes its weights on the"):
         run_recipe(Recipe.parse(text), tmp_path / "run", cache_root=tmp_path / "cache", log=lambda *a, **k: None)
 
 

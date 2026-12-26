@@ -171,7 +171,8 @@ class NeuralPredictor(Predictor):
     def describe(self) -> dict[str, Any]:
         return {"name": "neural", "featurizer": self.featurizer_spec, "encoder": self.encoder_spec,
                 "scorer": self.scorer_spec, "loss": self.loss_spec, "trainer": self.trainer_cfg.model_dump(),
-                "floor": self.floor, "ontology": self.term_space.ontology if self.term_space else None}
+                "floor": self.floor, "ontology": self.term_space.ontology if self.term_space else None,
+                "fit_info": self.fit_info}
 
     # ---- persistence --------------------------------------------------------------------------------
     def save(self, path: str | Path) -> None:

@@ -18,7 +18,7 @@ NAMESPACE = {"T1": "molecular_function", "T2": "molecular_function", "T3": "mole
 
 
 class StandInOntology:
-    """propagate(m, mode="max"), namespace(term), namespaces(): the interface postprocess relies on."""
+    """propagate(m, mode, full), namespace(term), namespaces(): the interface postprocess relies on."""
 
     def __init__(self, parents=PARENTS, namespace=NAMESPACE):
         self.parents, self._ns = parents, dict(namespace)
@@ -38,8 +38,11 @@ class StandInOntology:
     def namespaces(self):
         return {"molecular_function": "T1", "biological_process": "T4"}
 
-    def propagate(self, m, mode="max"):
+    def propagate(self, m, mode="max", full=False):
         assert mode == "max"
+        # `full=True` would widen the matrix to every term of the release; this stand-in has no
+        # release beyond `TERMS`, so the tests that use it all propagate inside the given space.
+        assert not full
         x = m.matrix.toarray()
         out = x.copy()
         ti = m.terms.index()

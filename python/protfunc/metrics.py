@@ -94,14 +94,15 @@ class _Aligned:
         self.terms: list[str] = cols.terms.tolist()
         ia_vec = _ia_vector(ia, ia_terms, truth.terms, self.terms)
 
-        truth = truth.select_terms(cols) if truth.terms != cols else truth
-        # `cols` is the union of both term spaces, so a column missing from `pred` is a term that
-        # only the ground truth has: the prediction for it is 0 ("not predicted"), not an error.
+        # `cols` is the union of both term spaces: a column missing from `pred` is a term only the
+        # ground truth has (prediction 0, "not predicted"), a column missing from `truth` is a term
+        # only the prediction has (label 0, a false positive).  Neither is an error.
+        truth = truth.select_terms(cols, missing="empty") if truth.terms != cols else truth
         pred = pred.select_terms(cols, missing="empty") if pred.terms != cols else pred
         if not _same_ids(pred.proteins, truth.proteins):
             pred = pred.select_proteins(truth.proteins, missing="empty")
         if known is not None:
-            known = known.select_terms(cols, missing="error") if known.terms != cols else known
+            known = known.select_terms(cols, missing="empty") if known.terms != cols else known
             known = known.select_proteins(truth.proteins, missing="empty")
 
         self.proteins = truth.proteins
@@ -684,8 +685,9 @@ def _align_flat(pred: ProteinTermMatrix, truth: ProteinTermMatrix):
     t_terms = truth.terms.terms.tolist()
     seen = set(t_terms)
     cols = TermSpace(truth.terms.ontology, t_terms + [t for t in pred.terms.terms.tolist() if t not in seen])
-    tr = truth if truth.terms == cols else truth.select_terms(cols)
-    # as in `_Aligned`: a column of the union that `pred` lacks is simply not predicted (score 0)
+    tr = truth if truth.terms == cols else truth.select_terms(cols, missing="empty")
+    # as in `_Aligned`: a column of the union that `pred` lacks is simply not predicted (score 0),
+    # one that `truth` lacks is a term that is not annotated (label 0)
     pr = pred if pred.terms == cols else pred.select_terms(cols, missing="empty")
     if not _same_ids(pr.proteins, tr.proteins):
         pr = pr.select_proteins(tr.proteins, missing="empty")

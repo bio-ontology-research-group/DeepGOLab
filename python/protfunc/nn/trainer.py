@@ -30,6 +30,7 @@ class TrainerConfig(BaseModel):
     lr: float = 1e-3
     weight_decay: float = 0.0
     optimizer: str = "adam"  # adam | adamw | sgd
+    eps: float = 1e-8  # Adam/AdamW denominator; torch uses 1e-8, Keras 1e-7 (deepgoplus.py trains in Keras)
     scheduler: str | None = None  # None | cosine | step | multistep | plateau
     scheduler_params: dict = Field(default_factory=dict)
     early_stopping: EarlyStopping | None = Field(default_factory=EarlyStopping)
@@ -49,9 +50,9 @@ def resolve_device(device: str) -> torch.device:
 
 def make_optimizer(params, cfg: TrainerConfig):
     if cfg.optimizer == "adam":
-        return torch.optim.Adam(params, lr=cfg.lr, weight_decay=cfg.weight_decay)
+        return torch.optim.Adam(params, lr=cfg.lr, weight_decay=cfg.weight_decay, eps=cfg.eps)
     if cfg.optimizer == "adamw":
-        return torch.optim.AdamW(params, lr=cfg.lr, weight_decay=cfg.weight_decay)
+        return torch.optim.AdamW(params, lr=cfg.lr, weight_decay=cfg.weight_decay, eps=cfg.eps)
     if cfg.optimizer == "sgd":
         return torch.optim.SGD(params, lr=cfg.lr, weight_decay=cfg.weight_decay,
                                momentum=cfg.scheduler_params.get("momentum", 0.9))

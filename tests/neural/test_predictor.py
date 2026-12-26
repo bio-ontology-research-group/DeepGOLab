@@ -186,3 +186,31 @@ def test_registry_builds_neural_predictor():
     p = build("predictor", {"name": "neural", "featurizer": {"name": "onehot", "preset": "deepgo2"},
                             "encoder": {"name": "deepgocnn", "preset": "deepgo2"}, "trainer": {"epochs": 1}})
     assert isinstance(p, NeuralPredictor) and p.input_shape == (22, 1000)
+
+
+def test_adam_epsilon_is_configurable_and_defaults_to_torch():
+    """`deepgoplus.py` trains in Keras, whose Adam epsilon is 1e-7 while torch's is 1e-8; the
+    value is recorded in the authors' own model.h5.  `TrainerConfig.eps` carries it, and the
+    default stays torch's so that no existing recipe changes."""
+    import torch
+    from protfunc.nn.trainer import make_optimizer
+
+    w = [torch.nn.Parameter(torch.zeros(2))]
+    assert make_optimizer(w, TrainerConfig()).param_groups[0]["eps"] == pytest.approx(1e-8)
+    for name in ("adam", "adamw"):
+        opt = make_optimizer(w, TrainerConfig(optimizer=name, eps=1e-7))
+        assert opt.param_groups[0]["eps"] == pytest.approx(1e-7)
+
+
+def test_describe_carries_the_training_history():
+    """The per-epoch train/validation loss of a fitted neural predictor reaches the run manifest,
+    so a reproduction can be compared with the authors' own training log (their `training.csv`)."""
+    tr, ytr = planted(64, 11)
+    va, yva = planted(32, 12)
+    trainer = TrainerConfig(epochs=2, batch_size=16, device="cpu", num_workers=0, seed=0)
+    p = NeuralPredictor(OneHot("deepgoplus", max_len=100),
+                        {"name": "deepgocnn", "max_kernel": 17, "n_filters": 8},
+                        "flat", "bce", trainer).fit(tr, ytr, va, yva)
+    hist = p.describe()["fit_info"]["history"]
+    assert [r["epoch"] for r in hist] == [0, 1]
+    assert all("train_loss" in r and "val_loss" in r for r in hist)

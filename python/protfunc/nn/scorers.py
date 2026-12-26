@@ -27,11 +27,25 @@ class Scorer(nn.Module):
 
 @register("scorer", "flat")
 class FlatScorer(Scorer):
-    """One linear layer, one independent logit per term (DeepGOPlus output layer; sigmoid is in the loss)."""
+    """One linear layer, one independent logit per term (DeepGOPlus output layer; sigmoid is in the loss).
 
-    def __init__(self, in_dim: int, terms: TermSpace, ontology=None, bias: bool = True):
+    ``init`` is the weight initialisation: ``torch`` (the default: `nn.Linear`'s own
+    Kaiming-uniform weights and uniform bias) or ``glorot_uniform``, which is what a Keras
+    ``Dense`` layer uses by default -- `deepgoplus.py` leaves `kernel_initializer` unset on
+    `dense_out`, so a faithful port of that model needs it.  For the 8192 -> 5220 output layer of
+    DeepGOCNN the two differ by a factor of about two in scale.
+    """
+
+    def __init__(self, in_dim: int, terms: TermSpace, ontology=None, bias: bool = True,
+                 init: str = "torch"):
         super().__init__(in_dim, terms, ontology)
         self.linear = nn.Linear(in_dim, self.n_terms, bias=bias)
+        if init == "glorot_uniform":        # Keras Dense: glorot_uniform weights, zero bias
+            nn.init.xavier_uniform_(self.linear.weight)
+            if bias:
+                nn.init.zeros_(self.linear.bias)
+        elif init != "torch":
+            raise ValueError("init must be torch or glorot_uniform")
 
     def forward(self, h):
         return self.linear(h)

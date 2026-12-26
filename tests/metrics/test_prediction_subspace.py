@@ -60,3 +60,29 @@ def test_term_centric_with_a_narrower_prediction(tiny_ont):
     assert auroc[T[4]] == pytest.approx(1.0)
     assert auroc[T[2]] == pytest.approx(0.5)
     assert term_centric_macro(narrow, truth)["auroc_macro"] == pytest.approx(0.75)
+
+
+@pytest.mark.parametrize("fn", [cafa_eval, deepgo_eval])
+def test_prediction_on_more_terms_than_the_truth(tiny_ont, fn):
+    """The mirror image: the prediction has a column the ground truth does not -> a false positive.
+
+    Found by ``tests/integration/test_neural_recipes.py``: with ``propagate full: true`` a prediction
+    covers the whole ontology release while the label matrix of an aspect has only the terms that
+    occur in its annotations.  ``_Aligned`` moved the *truth* onto the union of both spaces with
+    ``missing="error"`` and raised ``KeyError`` instead of labelling the extra column 0.
+
+    Hand-computed (one protein, molecular function, threshold 0.5, roots excluded):
+    truth = {GO:0000004} propagated to {GO:0000002, GO:0000004}, prediction = GO:0000004: 0.9 and
+    GO:0000003: 0.9 (a sibling that is not annotated).  At tau = 0.5 the predicted set is
+    {GO:0000002 (propagated), GO:0000003, GO:0000004}: tp = 2, fp = 1, fn = 0 ->
+    precision 2/3, recall 1.0, F = 0.8.
+    """
+    pred, truth = hand_matrices(tiny_ont, {"P1": [T[4]]}, {"P1": {T[4]: 0.9, T[3]: 0.9}})
+    narrow_truth = _drop_columns(truth, [T[1], T[2], T[4], T[5], T[6]])  # no GO:0000003 column
+    assert T[3] not in narrow_truth.terms.terms.tolist()
+    assert T[3] in pred.terms.terms.tolist()
+    df = fn(pred, narrow_truth, tiny_ont, thresholds=np.array([0.5]))
+    row = df.filter(df["aspect"] == "molecular_function").row(0, named=True)
+    assert row["precision"] == pytest.approx(2 / 3)
+    assert row["recall"] == pytest.approx(1.0)
+    assert row["fmax"] == pytest.approx(0.8)

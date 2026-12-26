@@ -1,0 +1,128 @@
+name: deepgoplus_cafa3
+description: >
+  DeepGOCNN and DeepGOPlus on the CAFA3 dataset of DeepGOPlus (Kulmanov & Hoehndorf 2020), scored
+  with their own evaluate_cafa3.py conventions (protfunc.metrics.deepgo_eval) and, without targets,
+  with the official CAFA conventions.  DeepGOCNN is `deepgoplus.py`: one-hot 21 x 2000 input, one
+  Conv1D per kernel size 8, 16, ..., 128 with 512 filters and glorot_normal init, global max pooling,
+  the 8192-vector straight into one sigmoid output per term of terms.pkl (dense_depth 0), Adam at
+  3e-4, binary cross-entropy, batch 32, 12 epochs, early stopping on the validation loss with
+  patience 6 and the best epoch restored (ModelCheckpoint save_best_only).  It is ONE network for all
+  three aspects (`fit_scope: dataset`, 5,220 output units), trained on the `train` fold with the
+  `valid` fold held out, exactly as `load_data` splits train_data.pkl 90/10 with seed 0.
+  DeepGOPlus is the weighted sum S = alpha * DiamondScore + (1 - alpha) * DeepGOCNN of the paper
+  (Section "DeepGOPlus Learning Model"); the preprint does not give alpha, so it is tuned per aspect
+  on the validation fold over the grid of `alphas.py` (0.40 .. 0.69), with the validation DiamondScore
+  transferred from the `train` fold alone as `alphas.py` does (valid_diamond.res), while the test
+  DiamondScore transfers from train+valid as `evaluate_cafa3.py` does.  Targets are Table 2, lines
+  349-350 of txt/kulmanov2020_deepgoplus.txt (preprint).
+
+snapshot: cafa3_deepgoplus.yaml
+dataset: cafa3_deepgoplus
+
+ontology:
+  # utils.Ontology(..., with_rels=True) appends the target of every `relationship:` line to `is_a`
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated        # the `annotations` column of the pickles (already propagated)
+  terms: all               # evaluate_cafa3.py scores every term of the aspect, not only terms.pkl
+  predict_terms: same
+  fit_proteins: fold       # all 66,841 rows of train_data.pkl, also those without an annotation here
+
+split:
+  name: time_cafa3
+  fit_folds: [train, valid]   # evaluate_cafa3.py transfers from train_data.pkl = train + valid
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+predictors:
+  - id: diamond_score
+    name: diamond_score            # eq. (3): sum bitscore of the hits carrying f / sum of bitscores
+    views: ["hits:diamond"]
+    valid_fit_folds: [train]       # alphas.py tunes on valid_diamond.res = valid queries vs train
+  - id: deepgocnn
+    name: neural
+    fit_folds: [train]             # deepgoplus.py: fit on train, early stop on valid
+    fit_scope: dataset             # one network for MF+BP+CC, 5,220 outputs
+    terms: paper                   # ... one output unit per term of terms.pkl
+    params:
+      featurizer: {name: onehot, preset: deepgoplus}     # 21 x 2000, channel 0 = padding/unknown
+      encoder: {name: deepgocnn, preset: deepgoplus}     # 16 x Conv1D(512, k), global max, no hidden layer
+      # Keras `Dense(nb_classes, activation='sigmoid')` with no kernel_initializer given:
+      # glorot_uniform weights and zero bias (deepgoplus.py, create_model)
+      scorer: {name: flat, init: glorot_uniform}
+      loss: bce
+      floor: 0.01     # a sparse score matrix cannot hold explicit zeros (docs/reproductions.md)
+      trainer:
+        epochs: 12
+        batch_size: 32
+        lr: 0.0003
+        optimizer: adam
+        # Keras Adam: epsilon 1e-7, not torch's 1e-8.  The value is in their own model.h5
+        # (`training_config`: lr 3e-4, beta_1 0.9, beta_2 0.999, epsilon 1e-07, amsgrad false).
+        eps: 1.0e-7
+        early_stopping: {metric: val_loss, patience: 6}
+        seed: 0
+        device: auto
+        num_workers: 4
+
+combiner:
+  id: deepgoplus
+  name: weighted_sum
+  components: [diamond_score, deepgocnn]
+  params: {grid: [0.40, 0.41, 0.42, 0.43, 0.44, 0.45, 0.46, 0.47, 0.48, 0.49,
+                  0.50, 0.51, 0.52, 0.53, 0.54, 0.55, 0.56, 0.57, 0.58, 0.59,
+                  0.60, 0.61, 0.62, 0.63, 0.64, 0.65, 0.66, 0.67, 0.68, 0.69]}
+
+postprocess:
+  # `full: true` because their `get_anchestors` crosses namespaces and reaches terms that are not
+  # columns of a prediction over terms.pkl; without it BP loses 0.003 Fmax and 0.016 AUPR
+  # (tests/integration/probe_published_deepgoplus.py)
+  - name: propagate
+    params: {mode: max, full: true}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}   # evaluate_cafa3.py: `for t in range(0, 101)`
+    weights:
+      kind: deepgo_ic
+      folds: [train, valid, test]   # calculate_ic(annotations + test_annotations)
+      labels: propagated
+      scope: dataset                # one annotation set per protein across all three aspects
+  - id: cafa_eval
+    name: cafa_eval
+    params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}
+    weights:
+      kind: information_accretion
+      folds: [train, valid]         # CAFA: information accretion of the training annotations
+      labels: propagated
+
+targets:
+  # Table 2, line 349 of txt/kulmanov2020_deepgoplus.txt (preprint):
+  #   "DeepGOCNN 0.420  0.378  0.607   9.711  24.234  8.153   0.355  0.323  0.616"
+  - {predictor: deepgocnn, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.420, source: "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgocnn, metric: deepgo_eval, column: smin, aspect: mf, value: 9.711, source: "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgocnn, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.355, source: "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgocnn, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.378, source: "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgocnn, metric: deepgo_eval, column: smin, aspect: bp, value: 24.234, source: "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgocnn, metric: deepgo_eval, column: aupr, aspect: bp, value: 0.323, source: "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgocnn, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.607, source: "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgocnn, metric: deepgo_eval, column: smin, aspect: cc, value: 8.153, source: "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgocnn, metric: deepgo_eval, column: aupr, aspect: cc, value: 0.616, source: "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+
+  # Table 2, line 350:
+  #   "DeepGOPlus 0.547  0.470  0.625   8.660  22.514  7.804   0.489  0.405  0.631"
+  - {predictor: deepgoplus, metric: deepgo_eval, column: fmax, aspect: mf, value: 0.547, source: "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgoplus, metric: deepgo_eval, column: smin, aspect: mf, value: 8.660, source: "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgoplus, metric: deepgo_eval, column: aupr, aspect: mf, value: 0.489, source: "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgoplus, metric: deepgo_eval, column: fmax, aspect: bp, value: 0.470, source: "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgoplus, metric: deepgo_eval, column: smin, aspect: bp, value: 22.514, source: "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgoplus, metric: deepgo_eval, column: aupr, aspect: bp, value: 0.405, source: "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgoplus, metric: deepgo_eval, column: fmax, aspect: cc, value: 0.625, source: "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgoplus, metric: deepgo_eval, column: smin, aspect: cc, value: 7.804, source: "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]"}
+  - {predictor: deepgoplus, metric: deepgo_eval, column: aupr, aspect: cc, value: 0.631, source: "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]"}

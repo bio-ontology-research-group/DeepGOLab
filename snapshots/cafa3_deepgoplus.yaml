@@ -30,6 +30,9 @@ resources:
   - CAFA3_training_data/proteins.txt
   - CAFA3_training_data/uniprot_sprot_exp.txt
   - benchmark20171115/groundtruth/*.txt
+  # the published CAFA3 predictions of the trained DeepGOCNN (tests/integration/probe_published_deepgoplus.py).
+  # model.h5 (the Keras weights, 654 MB) is NOT unpacked: nothing here can run a Keras model.
+  - predictions.pkl
   as_of_note: 'Date of the latest knowledge in the data, not of the file: the test benchmark of CAFA3 was published
     on 2017-11-15 (kulmanov2020_deepgoplus.txt, Materials and Methods; benchmark20171115 directory name). The tarball
     itself was last modified 2021-06-02 (HTTP Last-Modified).'

@@ -115,15 +115,11 @@ Nothing was tuned to hit a number and no tolerance was loosened.
 
 ## What is not done
 
-* **The InterPro MLP of DeepGOZero (9 of the 18 targets).**  Training on 56 CPU cores is slow:
-  the run was started in the background on 2026-12-26 at 00:01 and was still in the MF aspect
-  after a quarter of an hour, so the full three-aspect run is a matter of hours, not minutes.  As
-  the task allows, it is reported as "where it stands" rather than waited for.  The recipe,
-  the featurizer and the targets are in place; `protfunc run
-  recipes/deepgozero_swissprot_baselines.yaml` completes it, and the two DIAMOND/Naive predictors
-  come from the cache.  The numbers in `docs/reproductions.md` for that dataset therefore come
-  from `--only diamond_score --only naive`.
-* The combiner path (`combiner:` in the schema, weights tuned on the validation fold) is
-  implemented and covered by the schema tests, but no committed recipe uses it, so it has no
-  end-to-end test on real data.
+* **The InterPro MLP of DeepGOZero** was still untrained when this report was written.  It has
+  since been trained on an IBEX GPU and reaches its published Fmax in all three aspects; see
+  `reports/deepgoplus.md` and `docs/reproductions.md`, which now carry the full nine-row table.
+  (The first version of the recipe missed all nine targets; four constants of
+  `deepgopro.py` were wrong and are now pinned by `tests/recipes/test_published_hyperparameters.py`.)
+* The combiner path (`combiner:` in the schema, weights tuned on the validation fold) now has a
+  committed user and an end-to-end test on real data: DeepGOPlus in `recipes/deepgoplus_cafa3.yaml`.
 * `protfunc split` is covered by a test that needs DIAMOND (`-m tools`), not by a pure-Python one.

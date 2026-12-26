@@ -29,6 +29,7 @@ from typing import Any
 
 import numpy as np
 import polars as pl
+import scipy.sparse as sparse
 
 from protfunc import metrics as M
 from protfunc._recipe import predictors as _extra_predictors  # noqa: F401  (registers naive_deepgo)
@@ -42,6 +43,8 @@ from protfunc.snapshot import Snapshot
 from protfunc.types import OntologyMismatch, ProteinSet, ProteinTermMatrix, Split, TermSpace
 
 LIBRARY_VERSION = "0.1.0"
+#: aspect code -> GO namespace, the `aspect` column of the evaluation blocks
+ASPECT_NAMESPACE = {"mf": "molecular_function", "bp": "biological_process", "cc": "cellular_component"}
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -349,6 +352,7 @@ def run_recipe(
         combiner_spec = None
 
     rows: list[dict[str, Any]] = []
+    shared: dict[str, Any] = {}        # dataset-scope quantities, built once (fit_scope: dataset)
     predictions: dict[tuple[str, str, str], ProteinTermMatrix] = {}
     manifest_folds: dict[str, Any] = {}
     manifest_terms: dict[str, Any] = {}
@@ -357,7 +361,7 @@ def run_recipe(
 
     for aspect in recipe.aspects:
         step = time.perf_counter()
-        ctx = _AspectRun(recipe, ds, ontology, aspect, cache, log, imported)
+        ctx = _AspectRun(recipe, ds, ontology, aspect, cache, log, imported, shared)
         manifest_folds[aspect] = ctx.fold_sizes
         manifest_terms[aspect] = ctx.term_info
         for spec in chosen:
@@ -460,14 +464,15 @@ class _AspectRun:
     """Everything that happens inside one GO aspect of one recipe."""
 
     def __init__(self, recipe: Recipe, ds: Dataset, ontology, aspect: str, cache: Cache, log,
-                 imported: Path | None = None):
+                 imported: Path | None = None, shared: dict[str, Any] | None = None):
         self.r, self.ds, self.ontology = recipe, ds, ontology
         self.aspect, self.cache, self.log = aspect, cache, log
         self.imported = imported
+        self.shared = {} if shared is None else shared
         self.describe: dict[str, Any] = {}
 
         which = recipe.labels.which
-        source = ds.labels_propagated if which == "propagated" else ds.labels
+        self.source = source = ds.labels_propagated if which == "propagated" else ds.labels
         if aspect not in source:
             raise RecipeError(f"dataset {ds.name!r} has no {which} labels for aspect {aspect!r}")
         self.labels = source[aspect]
@@ -515,11 +520,15 @@ class _AspectRun:
         keep = [t for t in space.terms.tolist() if self.ontology.resolve(t) == t]
         return space if len(keep) == len(space) else TermSpace(space.ontology, np.asarray(keep, dtype=object))
 
-    def _term_space(self) -> tuple[TermSpace, dict[str, Any]]:
+    def _term_space(self, aspect: str | None = None,
+                    source: str | None = None) -> tuple[TermSpace, dict[str, Any]]:
+        aspect = self.aspect if aspect is None else aspect
         spec = self.r.labels
-        base = self.labels.terms if spec.terms == "all" else self.ds.term_space[self.aspect]
+        source = spec.terms if source is None else source
+        labels = self.source[aspect]
+        base = labels.terms if source == "all" else self.ds.term_space[aspect]
         terms = list(base.terms.tolist())
-        info: dict[str, Any] = {"source": spec.terms, "n_terms_total": len(self.labels.terms),
+        info: dict[str, Any] = {"source": source, "n_terms_total": len(labels.terms),
                                 "n_terms_selected": len(terms)}
         # a published term list can contain alternative ids (DeepGOZero's terms.pkl does); the
         # ontology refuses them as matrix columns, so they are dropped here and counted
@@ -532,48 +541,127 @@ class _AspectRun:
             terms = [t for t in terms if t not in roots]
             info["roots_removed"] = info["n_terms_selected"] - len(terms)
         if spec.min_count:
-            sub = self._labels_of(self.fit_ids).select_terms(
+            sub = labels.select_proteins(self.fit_ids, missing="empty").select_terms(
                 TermSpace(base.ontology, np.asarray(terms, dtype=object)))
             counts = np.diff(sub.matrix.tocsc().indptr)
             terms = [t for t, c in zip(terms, counts.tolist()) if c >= spec.min_count]
             info["min_count"] = spec.min_count
         info["n_terms_fitted"] = len(terms)
         if not terms:
-            raise RecipeError(f"aspect {self.aspect}: the term selection is empty")
+            raise RecipeError(f"aspect {aspect}: the term selection is empty")
         return TermSpace(base.ontology, np.asarray(terms, dtype=object)), info
 
     def _subset(self, ids: np.ndarray) -> ProteinSet:
         return ProteinSet(ids, self.ds.proteins.views)
 
     # ---- predictors -----------------------------------------------------------------------------
+    def _joint(self, terms: str | None = None) -> dict[str, Any]:
+        """Term space, protein sets and labels over ALL aspects: one model for the whole dataset.
+
+        ``fit_scope: dataset`` (DeepGOCNN is a single network with one output per term of
+        ``terms.pkl`` across MF, BP and CC).  Built once per run and shared by the aspects.
+        """
+        terms = self.r.labels.terms if terms is None else terms
+        key = f"joint:{terms}"
+        if key in self.shared:
+            return self.shared[key]
+        r = self.r
+        if r.split.name is not None and "{aspect}" in r.split.name:
+            raise RecipeError(f"fit_scope 'dataset' needs one split for every aspect, but split.name "
+                              f"is {r.split.name!r}")
+        spaces, all_terms, per_aspect = {}, [], {}
+        for a in r.aspects:
+            space_a, info_a = self._term_space(a, terms)
+            spaces[a] = space_a
+            all_terms += space_a.terms.tolist()
+            per_aspect[a] = info_a["n_terms_fitted"]
+        if len(set(all_terms)) != len(all_terms):
+            raise RecipeError("fit_scope 'dataset' needs disjoint per-aspect term spaces; this "
+                              "dataset puts the same term into two aspects")
+        space = TermSpace(self.ontology.release_id, np.asarray(all_terms, dtype=object))
+        have: set[str] = set()
+        for a in r.aspects:
+            have |= set(self.source[a].proteins.tolist())
+        fit_have = set(self.ds.proteins.ids.tolist()) if r.labels.fit_proteins == "fold" else have
+
+        def fold_ids(folds: Sequence[str]) -> np.ndarray:
+            return self._fold_ids(folds, fit_have)
+
+        def labels_of(ids: np.ndarray) -> ProteinTermMatrix:
+            mats = [self.source[a].select_proteins(ids, missing="empty")
+                    .select_terms(spaces[a], missing="empty").matrix for a in r.aspects]
+            return ProteinTermMatrix(np.asarray(ids, dtype=object), space,
+                                     sparse.hstack(mats).tocsr(), kind="labels")
+
+        j = {"space": space, "spaces": spaces, "fold_ids": fold_ids, "labels": labels_of,
+             "n_terms": len(space), "terms_per_aspect": per_aspect}
+        self.shared[key] = j
+        return j
+
     def run_predictor(self, spec) -> dict[str, ProteinTermMatrix]:
         params = _sub(dict(spec.params), self.aspect)
         fit_folds = spec.fit_folds or self.r.split.fit_folds
-        fit_ids = self.fit_ids if list(fit_folds) == list(self.r.split.fit_folds) else self._fold_ids(
-            fit_folds, set(self.labels.proteins.tolist()))
         if self.r.split.test_fold in fit_folds:
             raise RecipeError(f"predictor {spec.id!r}: the test fold must never be fitted on")
-        fit_labels = (self.fit_labels if fit_ids is self.fit_ids
-                      else self._labels_of(fit_ids).select_terms(self.fit_space))
+        joint = spec.fit_scope == "dataset"
+        if joint:
+            j = self._joint(spec.terms)
+            fit_space = j["space"]
+            fit_ids = j["fold_ids"](fit_folds)
+            fit_labels = j["labels"](fit_ids)
+            valid_ids = j["fold_ids"]([self.r.split.valid_fold])
+            valid_labels = j["labels"](valid_ids)
+            pred_ids = {self.r.split.test_fold: j["fold_ids"]([self.r.split.test_fold]),
+                        self.r.split.valid_fold: valid_ids}
+        else:
+            own = spec.terms is not None and spec.terms != self.r.labels.terms
+            fit_space = self._term_space(self.aspect, spec.terms)[0] if own else self.fit_space
+            fit_ids = self.fit_ids if list(fit_folds) == list(self.r.split.fit_folds) else self._fold_ids(
+                fit_folds, set(self.labels.proteins.tolist()))
+            fit_labels = (self.fit_labels if (fit_ids is self.fit_ids and not own)
+                          else self._labels_of(fit_ids).select_terms(fit_space))
+            valid_ids = self.valid_ids
+            valid_labels = (self.valid_labels if not own or self.valid_labels is None
+                            else self._labels_of(valid_ids).select_terms(fit_space))
+            pred_ids = {self.r.split.test_fold: self.test_ids, self.r.split.valid_fold: self.valid_ids}
 
         key_common = {
-            "dataset": self.ds.name, "aspect": self.aspect, "ontology": self.ontology.release_id,
+            "dataset": self.ds.name, "aspect": "*" if joint else self.aspect,
+            "ontology": self.ontology.release_id,
             "relations": list(self.ontology.relations), "labels": self.r.labels.model_dump(mode="json"),
             "split": self.r.split.model_dump(mode="json"), "fit_ids": _ids_hash(fit_ids),
-            "terms": _ids_hash(self.fit_space.terms), "predictor": {"name": spec.name, "params": params},
+            "terms": _ids_hash(fit_space.terms), "predictor": {"name": spec.name, "params": params},
             "postprocess": [s.model_dump(mode="json") for s in self.r.postprocess],
             "seed": self.r.seed, "library": LIBRARY_VERSION,
         }
         # a predictor that is not fitted on the validation fold may use it (early stopping), and its
         # validation predictions are what a combiner tunes its weights on
-        use_valid = self.r.split.valid_fold not in fit_folds and len(self.valid_ids) > 0
-        folds: dict[str, np.ndarray] = {self.r.split.test_fold: self.test_ids}
+        vf, tf = self.r.split.valid_fold, self.r.split.test_fold
+        use_valid = vf not in fit_folds and len(valid_ids) > 0
+        # one job per fold to predict: (fold, prediction ids, folds to fit on, fit ids, fit labels)
+        jobs = [(tf, pred_ids[tf], list(fit_folds), fit_ids, fit_labels)]
         if use_valid:
-            folds[self.r.split.valid_fold] = self.valid_ids
-        wanted = {f: ids for f, ids in folds.items() if len(ids)}
+            jobs.append((vf, pred_ids[vf], list(fit_folds), fit_ids, fit_labels))
+        elif spec.valid_fit_folds and len(valid_ids):
+            # DeepGOPlus tunes alpha on validation DiamondScore scores built from the training fold
+            # alone (alphas.py uses valid_diamond.res), while the test scores come from train+valid
+            # (evaluate_cafa3.py).  A second fit on `valid_fit_folds` gives honest validation scores.
+            vff = list(spec.valid_fit_folds)
+            if vf in vff or tf in vff:
+                raise RecipeError(f"predictor {spec.id!r}: valid_fit_folds must contain neither the "
+                                  f"validation fold {vf!r} nor the test fold {tf!r}")
+            vfi = (self._joint(spec.terms)["fold_ids"](vff) if joint
+                   else self._fold_ids(vff, set(self.labels.proteins.tolist())))
+            vfl = (self._joint(spec.terms)["labels"](vfi) if joint
+                   else self._labels_of(vfi).select_terms(fit_space))
+            jobs.append((vf, pred_ids[vf], vff, vfi, vfl))
 
         # predictions computed elsewhere (a cluster) come first: a predictor that is not fitted here
         # needs neither its model nor its views, which may not exist on this machine at all
+        # (imported score files are per aspect, so they are asked for by this aspect's proteins even
+        # when the predictor is fitted jointly over all aspects)
+        wanted = {fold: (self.test_ids if fold == tf else self.valid_ids)
+                  for fold, ids, *_ in jobs if len(ids)}
         taken = self._import_predictions(spec.id, wanted)
         if taken is not None:
             self.describe[spec.id] = {"name": spec.name, "params": params, "fit_folds": list(fit_folds),
@@ -589,23 +677,40 @@ class _AspectRun:
                     f"predictor {spec.id!r} needs view {v!r}, which dataset {self.ds.name!r} does not have "
                     f"(views: {sorted(self.ds.proteins.views)})"
                 )
-        fitted = [False]
+        fitted: dict[str, Any] = {}
         out: dict[str, ProteinTermMatrix] = {}
 
-        def produce(ids: np.ndarray) -> ProteinTermMatrix:
-            if not fitted[0]:
-                self._fit(model, spec, fit_ids, fit_labels, use_valid)
-                fitted[0] = True
-            return self._postprocess(spec.id, model.predict(self._subset(ids)))
+        # `model` was built above to ask for its required views; it is unfitted, so the first job
+        # uses it and only a further job (a second fit on other folds) builds another instance.
+        spare = [model]
 
-        for fold, ids in wanted.items():
-            m = self.cache.matrix("prediction", dict(key_common, fold=fold, ids=_ids_hash(ids)),
-                                  lambda ids=ids: produce(ids))
+        def produce(ids, folds_, ids_fit, labels_fit):
+            key = tuple(folds_)
+            if key not in fitted:
+                m = (spare.pop() if spare else
+                     _build_with_ontology("predictor", {"name": spec.name, **params}, self.ontology))
+                self._fit(m, spec, ids_fit, labels_fit, fit_space,
+                          self._subset(valid_ids) if (use_valid and key == tuple(fit_folds)) else None,
+                          valid_labels if (use_valid and key == tuple(fit_folds)) else None)
+                fitted[key] = m
+            return self._postprocess(spec.id, fitted[key].predict(self._subset(ids)))
+
+        for fold, ids, folds_, ids_fit, labels_fit in jobs:
+            if not len(ids):
+                continue
+            key = dict(key_common, fold=fold, ids=_ids_hash(ids), fit_ids=_ids_hash(ids_fit),
+                       fit_folds=list(folds_))
+            m = self.cache.matrix("prediction", key,
+                                  lambda i=ids, f=folds_, fi=ids_fit, fl=labels_fit: produce(i, f, fi, fl))
+            if joint:   # one joint prediction, split by aspect for the evaluation
+                m = m.select_proteins(self.test_ids if fold == tf else self.valid_ids)
             out[fold] = self._restrict(m)
         self.describe[spec.id] = {"name": spec.name, "params": params, "fit_folds": list(fit_folds),
-                                  "n_fit": len(fit_ids), "n_terms": len(self.fit_space),
-                                  "fitted_in_this_run": fitted[0],
-                                  "model": model.describe() if fitted[0] else None}
+                                  "fit_scope": spec.fit_scope, "terms": spec.terms or self.r.labels.terms,
+                                  "valid_fit_folds": list(spec.valid_fit_folds or []) or None,
+                                  "n_fit": len(fit_ids), "n_terms": len(fit_space),
+                                  "fitted_in_this_run": sorted("+".join(k) for k in fitted),
+                                  "model": (next(iter(fitted.values())).describe() if fitted else None)}
         return out
 
     def _import_predictions(self, pid: str, wanted: dict[str, np.ndarray]):
@@ -633,8 +738,8 @@ class _AspectRun:
             self.log(f"[{self.aspect}] imported {pid} / {fold} from {path}")
         return out
 
-    def _fit(self, model, spec, fit_ids: np.ndarray, fit_labels: ProteinTermMatrix,
-             use_valid: bool) -> None:
+    def _fit(self, model, spec, fit_ids: np.ndarray, fit_labels: ProteinTermMatrix, fit_space: TermSpace,
+             valid_set: ProteinSet | None, valid_labels: ProteinTermMatrix | None) -> None:
         t = time.perf_counter()
         if os.environ.get("PROTFUNC_NO_TRAIN") and getattr(model, "trains", False):
             # on a machine where training is not allowed (docs/recipes.md, "Running on a cluster"): a missing cache
@@ -642,11 +747,9 @@ class _AspectRun:
             raise RecipeError(
                 f"predictor {spec.id!r} [{self.aspect}] is not in the prediction cache and would have to be trained, "
                 "but PROTFUNC_NO_TRAIN is set: train it on the cluster and copy its cache entries here")
-        valid_set = self._subset(self.valid_ids) if use_valid else None
-        valid_labels = self.valid_labels if use_valid else None
         model.fit(self._subset(fit_ids), fit_labels, valid_set, valid_labels)
         self.log(f"[{self.aspect}] fitted {spec.id} on {len(fit_ids)} proteins "
-                 f"x {len(self.fit_space)} terms in {time.perf_counter() - t:.1f} s")
+                 f"x {len(fit_space)} terms in {time.perf_counter() - t:.1f} s")
 
     def _postprocess(self, pid: str, m: ProteinTermMatrix) -> ProteinTermMatrix:
         for step in self.r.postprocess:
@@ -666,30 +769,33 @@ class _AspectRun:
 
     # ---- combiner -------------------------------------------------------------------------------
     def run_combiner(self, spec, predictions) -> dict[str, ProteinTermMatrix]:
-        # a combiner with a fixed weight (`params: {alpha: 0.5}`, DeepGOZero's evaluate.py) tunes nothing and
-        # needs no validation fold
-        fixed = spec.params.get("alpha") is not None
-        if not fixed and not self.tune_on_valid:
-            raise RecipeError(
-                f"combiner {spec.id!r} needs a validation fold that is not fitted on "
-                f"(split.valid_fold={self.r.split.valid_fold!r}, fit_folds={self.r.split.fit_folds})"
-            )
         vf, tf = self.r.split.valid_fold, self.r.split.test_fold
         test_scores = [predictions[(c, self.aspect, tf)] for c in spec.components]
-        valid_scores = test_scores if fixed else [predictions[(c, self.aspect, vf)] for c in spec.components]
         cls = resolve("combiner", spec.name)
         params = _sub(dict(spec.params), self.aspect)
         if _wants(cls, "ontology"):
             params.setdefault("ontology", self.ontology)
         if _wants(cls, "metric") and "metric" not in params:
             params["metric"] = _fmax_on(self.ontology)
-        # the components are already fitted and predicted; the weights are fitted on the validation
-        # scores alone (`from_scores`), so the test scores never take part in the tuning
-        comb = cls.from_scores(valid_scores, None if fixed else self._labels_of(self.valid_ids), **params)
+        # a combiner whose weights are given in the recipe (DeepGOPlus on CAFA3 uses the fixed alphas
+        # of evaluate_cafa3.py) needs no validation scores at all
+        comb = cls((), **params)
+        tuned = None
+        if comb.needs_validation:
+            missing = [c for c in spec.components if (c, self.aspect, vf) not in predictions]
+            if not len(self.valid_ids) or missing:
+                raise RecipeError(
+                    f"combiner {spec.id!r} tunes its weights on the {vf!r} fold, but {missing or 'it'} "
+                    f"has no prediction there; a component fitted on {vf!r} needs `valid_fit_folds`"
+                )
+            valid_scores = [predictions[(c, self.aspect, vf)] for c in spec.components]
+            # the components are already fitted and predicted; the weights are fitted on the validation
+            # scores alone (`from_scores`), so the test scores never take part in the tuning
+            comb = cls.from_scores(valid_scores, self._labels_of(self.valid_ids), **params)
+            tuned = {"fold": vf, "n_proteins": len(self.valid_ids)}
         out = {tf: self._restrict(self._postprocess(spec.id, comb.combine(test_scores)))}
         self.describe[spec.id] = {"name": spec.name, "components": list(spec.components),
-                                  "weights": getattr(comb, "alphas", None),
-                                  "tuned_on": None if fixed else {"fold": vf, "n_proteins": len(self.valid_ids)}}
+                                  "weights": getattr(comb, "alphas", None), "tuned_on": tuned}
         return out
 
     # ---- weights and metrics ----------------------------------------------------------------------
@@ -762,6 +868,11 @@ class _AspectRun:
                 kw["ia"] = weights
                 kw["ia_terms"] = self.truth.terms
             df = fn(pred, truth, self.ontology, **kw)
+            # with `propagate full` a prediction spans all three namespaces, so an evaluation block
+            # with per_aspect=True returns a row per namespace; only this aspect's row is ours
+            ns = ASPECT_NAMESPACE.get(self.aspect)
+            if ns is not None and df.height > 1 and ns in df["aspect"].to_list():
+                df = df.filter(pl.col("aspect") == ns)
             rows = [{"predictor": pid, "metric": mspec.id, "column": c, "aspect": self.aspect, "value": v,
                      "n_proteins": float(len(truth.proteins))} for c, v in extra_rows]
             for row in df.iter_rows(named=True):
