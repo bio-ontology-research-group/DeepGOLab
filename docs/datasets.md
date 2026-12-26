@@ -165,6 +165,14 @@ The official CAFA3 release of Zhou et al. 2019 (Genome Biology 20:244): `snapsho
 * **Training-data date**: the paper trains its baselines on Swiss-Prot at t0 = 2017-02-13; the published training
   data is from September 2016.  The 2017 training set is not available.
 
+* **BLAST self hits** (`blast_self_hits="remove"`, default): the authors' `pfp_importblastp.m` drops hits with
+  `sseqid == qseqid`.  Our benchmark ids differ from the training accessions, so we drop the hits whose sequence is
+  identical to the query instead (1,918 hits, 1,902 proteins).  `"keep"` gives the raw tool output.  The cached hit
+  table is the raw one; the prediction cache of the recipe runner is not keyed on the hit content, so rerun
+  with `--force` after changing this parameter.
+* **Official id swap**: the list files hold T2089630000462 (no ground truth) where the ground truth holds
+  T2089630003090 (in no list).  We keep the lists as published; the protein has no labels and is not scored.
+
 ## go_releases
 
 `snapshots/go_releases.yaml`: `go.obo` and `go-basic.obo` (35 files, 1.1 GB, all fetched and pinned) of the last
