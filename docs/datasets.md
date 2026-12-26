@@ -129,6 +129,50 @@ Paper (Table 6 of `kulmanov2024_deepgose.txt`): GO terms 6,851 / 21,356 / 2,829,
 testing 4,221 / 3,275 / 5,969 (MFO / BPO / CCO). The MFO and BPO rows do not add up (train+valid+test exceed
 the stated number of proteins); the CCO row equals DeepGOZero's. We cannot tell which is right without the data.
 
+## cafa3_official
+
+The official CAFA3 release of Zhou et al. 2019 (Genome Biology 20:244): `snapshots/cafa3_official.yaml`, builder
+`protfunc.datasets.cafa3_official`.  Nothing is a pickle; every input is plain text (FASTA, TSV, OBO).
+
+| resource | what | sha256 (first 12) |
+|---|---|---|
+| `cafa3_supplement` | figshare 10.6084/m9.figshare.8135393 (the paper's data statement): `benchmark20171115.tar` (ground truth, NK/LK lists), `CAFA3_targets.tgz` (130,787 target sequences), the 630 official result sheets (anonymised models; baselines BN7U = Naive, BB7U = BLAST) | `2d10fa7cc7d0` |
+| `cafa3_training_data` | `CAFA3_training_data.tgz` from biofunctionprediction.org: 66,841 Swiss-Prot proteins with experimental annotations (Sept 2016) | `0815e7fd2e8e` |
+| `go_cafa3` | `go_cafa3.obo`, the ontology of the CAFA3 assessment tool (data-version 2016-05-31), from github.com/ashleyzhou972/CAFA_assessment_tool at commit 910af41 | `aafba59201c3` |
+| `blast_plus` | NCBI BLAST+ 2.2.29 (a tool; only fetched when `blast=True`) | `f53e97aaff42` |
+
+`build_dataset("cafa3_official", blast=False, deepgoplus_hits=False)`:
+
+* **proteins**: the 66,841 training proteins (UniProt accessions) and the 3,329 benchmark proteins (CAFA3 target
+  ids `T<taxon>...`, taxon in the `taxon` view; training proteins have none).  Views `sequence`, `taxon`;
+  `hits:blast` with `blast=True` (BLAST+ 2.2.29 `blastp`, defaults, benchmark against training sequences, the
+  tool's raw result is cached in `$PROTFUNC_DATA/cache/blast/`); `hits:diamond` with `deepgoplus_hits=True` (the
+  `test_diamond.res` of DeepGOPlus, restricted to these ids: same targets, bitscores only).
+* **labels**: `labels[a]` direct (training: `uniprot_sprot_exp.txt`; benchmark: the *leaf-only* ground truth, which
+  is how CAFA ships it); `labels_propagated[a]` propagated by us along `is_a` + `part_of` inside the aspect (the
+  assessment's own propagation), same rows and columns.  The benchmark's protein-binding-only MFO proteins are
+  already removed in the release (its README).  Ground-truth terms that `go_cafa3.obo` does not know (120 pairs,
+  annotations created after May 2016) are dropped and counted in `meta["direct_label_resolution_benchmark"]`.
+* **term_space[a]**: terms with a training annotation (there is no published term list: the baselines have none).
+* **splits** `nk_<a>`, `lk_<a>`, `nklk_<a>`: fold `train` = all training proteins, `test` = the official list
+  `<a>o_all_type1` / `type2` / `typex`.  NK = no experimental annotation in any aspect at t0; LK = none in this
+  aspect, some in another (`cafa_bm_build_go.m` of github.com/yuxjiang/CAFA2).  All other lists (species,
+  `eukarya`, `prokarya`, and the `too_few` ones) are in `meta["benchmark_lists"]` / `meta["benchmark_lists_too_few"]`.
+* **Compared with the DeepGOPlus copy**: its `benchmark20171115/groundtruth/leafonly_{MFO,BPO,CCO}.txt` are
+  byte-identical to the official ones, its `uniprot_sprot_exp.txt` is identical to the official training file,
+  its test set (3,328 targets) is exactly the union of the official lists; it lacks the NK/LK lists and the
+  species lists.  Checked in `tests/cafa3official/test_official_dataset_slow.py`.
+* **Training-data date**: the paper trains its baselines on Swiss-Prot at t0 = 2017-02-13; the published training
+  data is from September 2016.  The 2017 training set is not available.
+
+* **BLAST self hits** (`blast_self_hits="remove"`, default): the authors' `pfp_importblastp.m` drops hits with
+  `sseqid == qseqid`.  Our benchmark ids differ from the training accessions, so we drop the hits whose sequence is
+  identical to the query instead (1,918 hits, 1,902 proteins).  `"keep"` gives the raw tool output.  The cached hit
+  table is the raw one; the prediction cache of the recipe runner is not keyed on the hit content, so rerun
+  with `--force` after changing this parameter.
+* **Official id swap**: the list files hold T2089630000462 (no ground truth) where the ground truth holds
+  T2089630003090 (in no list).  We keep the lists as published; the protein has no labels and is not scored.
+
 ## go_releases
 
 `snapshots/go_releases.yaml`: `go.obo` and `go-basic.obo` (35 files, 1.1 GB, all fetched and pinned) of the last

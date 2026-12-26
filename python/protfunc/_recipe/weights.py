@@ -96,3 +96,49 @@ def information_accretion(
         "max_ia": float(out.max()) if len(out) else 0.0,
     }
     return out, report
+
+
+def cafa2_eia(
+    ontology: Any, labels: ProteinTermMatrix, terms: TermSpace
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Empirical information accretion of the CAFA2/CAFA3 MATLAB assessment (``pfp_eia.m``).
+
+    Source: github.com/yuxjiang/CAFA2.  For a term ``t`` annotated by at least one protein,
+    ``eia(t) = -ln((n_t + 1) / (n_par(t) + 1))``: ``n_t`` is the number of proteins annotated with ``t`` and
+    ``n_par(t)`` the number annotated with *all* direct parents of ``t`` that some protein is annotated with;
+    the ``+ 1`` is the all-ones row ``pfp_eia`` appends.  A term that no protein has gets 0
+    (``eia = zeros(1, m)``).  The natural logarithm is the MATLAB code's; CAFA-evaluator's ``ia.py`` uses
+    log2 and gives a never-annotated term a positive value (see ``Ontology.information_accretion``).
+    ``labels`` must be propagated; parents are the direct parents along ``ontology.relations`` inside the
+    term's namespace.
+    """
+    terms.check_same_release(labels.terms)
+    m = labels.matrix.tocsc()
+    names = labels.terms.terms.tolist()
+    index = {t: i for i, t in enumerate(names)}
+    n_t = np.diff(m.indptr).astype(np.int64)
+    relations = set(getattr(ontology, "relations", ("is_a", "part_of")))
+    eia = np.zeros(len(names), dtype=np.float64)
+    n_multi = 0
+    for i, t in enumerate(names):
+        if n_t[i] == 0:
+            continue
+        ns = ontology.namespace(t)
+        par = [index[p] for rel, p in ontology.parents(t)
+               if rel in relations and p in index and n_t[index[p]] > 0 and ontology.namespace(p) == ns]
+        if not par:
+            support = labels.matrix.shape[0]  # every protein (propagated labels: a root has n_t = all)
+        elif len(par) == 1:
+            support = n_t[par[0]]
+        else:
+            n_multi += 1
+            both = m[:, par[0]]
+            for j in par[1:]:
+                both = both.multiply(m[:, j])
+            support = both.nnz
+        eia[i] = -np.log((n_t[i] + 1.0) / (support + 1.0))
+    pos = {t: i for i, t in enumerate(names)}
+    out = np.array([eia[pos[t]] if t in pos else 0.0 for t in terms.terms.tolist()], dtype=np.float64)
+    rep = {"kind": "cafa_eia", "n_terms": len(terms), "n_positive": int((out > 0).sum()),
+           "n_terms_with_several_parents": n_multi, "max_eia": float(out.max()) if len(out) else 0.0}
+    return out, rep
