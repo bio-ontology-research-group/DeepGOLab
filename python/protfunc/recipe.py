@@ -162,6 +162,30 @@ class PredictorSpec(_Base):
         return self
 
 
+class FeatureSpec(_Base):
+    """A featurizer whose output is attached to the dataset as a named view before anything runs.
+
+    ``view`` is the name the predictors use (``embedding:<something>``); it is written out explicitly
+    instead of being taken from the featurizer, so that validating a recipe needs no model download.
+    ``precomputed: true`` refuses to compute anything: every protein must already be in the
+    featurizer's cache (an :class:`~protfunc.features.store.EmbeddingStore` filled on a GPU cluster),
+    otherwise the run stops and says how many rows are missing.  See "Running on a cluster" in
+    ``docs/recipes.md``.
+    """
+
+    name: str
+    view: str
+    params: dict[str, Any] = Field(default_factory=dict)
+    precomputed: bool = False
+
+    @model_validator(mode="after")
+    def _check(self) -> FeatureSpec:
+        _require("featurizer", self.name)
+        if ":" not in self.view:
+            raise ValueError(f"view {self.view!r} must be a qualified view name, e.g. 'embedding:esm2_650m'")
+        return self
+
+
 class CombinerSpec(_Base):
     """A combiner over predictors that the recipe defines; its weights are fitted on validation data."""
 
@@ -308,6 +332,7 @@ class Recipe(_Base):
     labels: LabelSpec = Field(default_factory=LabelSpec)
     split: SplitSpec
     aspects: list[str] = Field(default_factory=lambda: list(ASPECTS))
+    features: list[FeatureSpec] = Field(default_factory=list)
     predictors: list[PredictorSpec]
     combiner: CombinerSpec | None = None
     postprocess: list[PostprocessSpec] = Field(default_factory=list)
@@ -333,6 +358,9 @@ class Recipe(_Base):
 
     @model_validator(mode="after")
     def _cross_check(self) -> Recipe:
+        views = [f.view for f in self.features]
+        if len(set(views)) != len(views):
+            raise ValueError(f"duplicate feature view in {views}")
         pids = [p.id for p in self.predictors]
         if len(set(pids)) != len(pids):
             raise ValueError(f"duplicate predictor id in {pids}")

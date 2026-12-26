@@ -78,6 +78,7 @@ class PLMEmbedding(Featurizer):
         from transformers import AutoConfig
 
         cfg = AutoConfig.from_pretrained(self.model_name, local_files_only=local_files_only)
+        self._cfg = cfg
         self.family = {"esm": "esm", "t5": "t5", "bert": "bert"}.get(cfg.model_type)
         if self.family is None:
             raise ValueError(f"unsupported model type {cfg.model_type!r}")
@@ -90,6 +91,18 @@ class PLMEmbedding(Featurizer):
         self.prefix = 0 if self.family == "t5" else 1  # special tokens before / after the residues
         self.id = encoder_id(self.model_name, self.layer, self.pooling, self.max_len, self.dtype, self.long)
         self.output_shape = (self.dim,)
+
+    def model_revision(self) -> str | None:
+        """The hub commit the checkpoint was resolved to (``None`` for a local path or an unpinned cache)."""
+        rev = getattr(self._cfg, "_commit_hash", None)
+        if rev:
+            return str(rev)
+        try:  # not cached yet and online: ask the hub
+            from huggingface_hub import HfApi
+
+            return str(HfApi().model_info(self.model_name).sha)
+        except Exception:  # pragma: no cover - offline or a local path
+            return None
 
     def config(self) -> dict:
         return {"model": self.model_name, "layer": self.layer, "pooling": self.pooling, "max_len": self.max_len,

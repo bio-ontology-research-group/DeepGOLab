@@ -1,0 +1,94 @@
+name: embedding_knn_cafa3
+description: >
+  Nearest-neighbour annotation transfer in protein language model embedding space (goPredSim,
+  Littmann et al. 2021) on the CAFA3 dataset of DeepGOPlus, next to DiamondScore and Naive from
+  `recipes/deepgoplus_cafa3_baselines.yaml` so that the three transfer baselines are measured
+  under exactly the same labels, split, propagation and metric.
+
+  goPredSim as published: the k closest database proteins by Euclidean distance between mean-pooled
+  per-protein embeddings (Eqn. 4), ALL of their GO terms transferred, ties at the k-th distance
+  included, and each term scored by the reliability index RI(p) = (1/k) sum_{i=1..l} 0.5/(0.5+d(q,n_i))
+  (Eqn. 5, Methods, lines 753-760 of txt/littmann2021_gopredsim.txt).  k = 1, as the paper reports.
+
+  NO TARGETS: goPredSim's published CAFA3 numbers (Table 1, line 186 ff.) are NOT comparable with
+  this run and must not be used as reproduction targets.  They were obtained with a different
+  transfer database (GOA2017/GOA2020, ~300,000 Swiss-Prot proteins with all evidence codes, minus
+  PIDE=100% matches to the targets), a different query set (all 3,328 official CAFA3 targets,
+  NK + full evaluation mode), different embeddings (SeqVec and ProtBert, not ESM-2/ProtT5) and the
+  CAFA3 assessment tool with bootstrapped confidence intervals.  Here the transfer database is
+  DeepGOPlus's 66,841 training proteins and the queries are its 3,328-target CAFA3 test split with
+  the DeepGOPlus label files.  The numbers below are therefore reported as NEW results.
+
+  The embeddings are read from an EmbeddingStore that was filled on a GPU cluster
+  (`features: ... precomputed: true`; see "Running on a cluster" in docs/recipes.md).
+
+snapshot: cafa3_deepgoplus.yaml
+dataset: cafa3_deepgoplus
+
+ontology:
+  # utils.Ontology(..., with_rels=True) of the DeepGO code, as in the baselines recipe
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated
+  terms: all
+  predict_terms: same
+  fit_proteins: fold     # same transfer database as DiamondScore (all rows of train_data.pkl)
+
+split:
+  name: time_cafa3
+  fit_folds: [train, valid]
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+features:
+  - view: embedding:esm2_650m
+    name: plm
+    precomputed: true
+    params: {model: esm2_t33_650M_UR50D, layer: -1, pooling: mean, max_len: 1022,
+             long: truncate, dtype: float16}
+  - view: embedding:prot_t5
+    name: plm
+    precomputed: true
+    params: {model: Rostlab/prot_t5_xl_half_uniref50-enc, layer: -1, pooling: mean, max_len: 1022,
+             long: truncate, dtype: float16}
+
+predictors:
+  - id: gopredsim_esm2
+    name: embedding_knn
+    params: {view: "embedding:esm2_650m", k: 1, metric: euclidean, weighting: gopredsim,
+             include_ties: true}
+  - id: gopredsim_prot_t5
+    name: embedding_knn
+    params: {view: "embedding:prot_t5", k: 1, metric: euclidean, weighting: gopredsim,
+             include_ties: true}
+  - id: diamond_score          # the sequence-transfer baseline, same folds and labels
+    name: diamond_score
+    views: ["hits:diamond"]
+
+postprocess:
+  - name: propagate
+    params: {mode: max}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}
+    weights:
+      kind: deepgo_ic
+      folds: [train, valid, test]
+      labels: propagated
+      scope: dataset
+  - id: cafa_eval
+    name: cafa_eval
+    params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}
+    weights:
+      kind: information_accretion
+      folds: [train, valid]
+      labels: propagated
+
+targets: []

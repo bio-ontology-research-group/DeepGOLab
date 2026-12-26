@@ -1,0 +1,114 @@
+name: embedding_mlp_cafa3
+description: >
+  An MLP on mean-pooled protein language model embeddings (the DeepGOZero / DeepGO-SE "MLP"
+  network, docs/neural.md: MLPBlock -> Residual(MLPBlock) -> Linear -> sigmoid, hidden 1024,
+  LayerNorm, dropout 0.1, Adam lr 1e-3, batch 37, early stopping on the validation loss) on the
+  CAFA3 dataset of DeepGOPlus, with ESM-2 650M and with ProtT5-XL-U50 embeddings.
+
+  NEW RESULTS, no targets.  Neither DeepGOPlus (which has no embedding model) nor DeepGOZero
+  (Swiss-Prot, 50 %-identity split, InterPro or ESM-2 3B features) publishes a number for this
+  combination, so there is nothing to reproduce; the row to compare with is the transfer
+  baselines of `recipes/deepgoplus_cafa3_baselines.yaml` and `recipes/embedding_knn_cafa3.yaml`
+  on the same split, labels and metric.
+
+  Training needs a GPU, which the workstation does not have: the two `neural` predictors are
+  fitted on a Slurm cluster with this same recipe and the run directory is copied back
+  (`protfunc run ... --predictions-from`, see "Running on a cluster" in docs/recipes.md).
+
+snapshot: cafa3_deepgoplus.yaml
+dataset: cafa3_deepgoplus
+
+ontology:
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
+              has_part, occurs_in, happens_during, ends_during]
+
+labels:
+  which: propagated
+  terms: paper           # terms.pkl of DeepGOPlus: the 5,220 / 4,000 / 2,000 terms they train on
+  predict_terms: same
+  fit_proteins: fold
+  min_count: null
+
+split:
+  name: time_cafa3
+  fit_folds: [train, valid]
+  valid_fold: valid
+  test_fold: test
+
+aspects: [mf, bp, cc]
+
+features:
+  - view: embedding:esm2_650m
+    name: plm
+    precomputed: true
+    params: {model: esm2_t33_650M_UR50D, layer: -1, pooling: mean, max_len: 1022,
+             long: truncate, dtype: float16}
+  - view: embedding:prot_t5
+    name: plm
+    precomputed: true
+    params: {model: Rostlab/prot_t5_xl_half_uniref50-enc, layer: -1, pooling: mean, max_len: 1022,
+             long: truncate, dtype: float16}
+
+predictors:
+  - id: mlp_esm2
+    name: neural
+    views: ["embedding:esm2_650m"]
+    fit_folds: [train]          # early stopping needs a validation fold that is not fitted on
+    params:
+      featurizer: {name: view, view: "embedding:esm2_650m", shape: [1280]}
+      encoder: {name: mlp, hidden: 1024, residual: true, norm: layer, dropout: 0.1}
+      scorer: flat
+      loss: bce
+      floor: 0.01
+      trainer:
+        epochs: 256
+        batch_size: 37
+        lr: 0.001
+        optimizer: adam
+        early_stopping: {metric: val_loss, patience: 6}
+        seed: 0
+        device: auto
+        num_workers: 4
+  - id: mlp_prot_t5
+    name: neural
+    views: ["embedding:prot_t5"]
+    fit_folds: [train]
+    params:
+      featurizer: {name: view, view: "embedding:prot_t5", shape: [1024]}
+      encoder: {name: mlp, hidden: 1024, residual: true, norm: layer, dropout: 0.1}
+      scorer: flat
+      loss: bce
+      floor: 0.01
+      trainer:
+        epochs: 256
+        batch_size: 37
+        lr: 0.001
+        optimizer: adam
+        early_stopping: {metric: val_loss, patience: 6}
+        seed: 0
+        device: auto
+        num_workers: 4
+
+postprocess:
+  - name: propagate
+    params: {mode: max}
+
+metrics:
+  - id: deepgo_eval
+    name: deepgo_eval
+    params: {propagate_pred: false, propagate_truth: false}
+    thresholds: {start: 0.0, stop: 1.005, step: 0.01}
+    weights:
+      kind: deepgo_ic
+      folds: [train, valid, test]
+      labels: propagated
+      scope: dataset
+  - id: cafa_eval
+    name: cafa_eval
+    params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}
+    weights:
+      kind: information_accretion
+      folds: [train, valid]
+      labels: propagated
+
+targets: []
