@@ -18,7 +18,7 @@ The method recipes cover DeepGO-SE, DeepGOZero Table 8, TALE with TALE+, PU-GO, 
 
 ## Verification
 
-The latest regular suite passed all 600 tests. The previous separate run passed 47 slow checks. The latter covered real datasets, upstream releases, cached recipe runs, embedding checks and five small training workflows on IBEX. After installing missing dependencies and updating the shuffled DeepGOPlus regression for the corrected zero threshold, the affected tests passed on rerun. All 46 Rust tests passed. These counts do not establish that every GPU training run reproduces its target.
+The latest regular suite passed all 611 tests, including the [model registry and inference checks](../tests/recipes/test_pretrained.py). The previous separate run passed 47 slow checks. The latter covered real datasets, upstream releases, cached recipe runs, embedding checks and five small training workflows on IBEX. After installing missing dependencies and updating the shuffled DeepGOPlus regression for the corrected zero threshold, the affected tests passed on rerun. All 46 Rust tests passed. These counts do not establish that every GPU training run reproduces its target.
 
 ## What the experiments establish
 

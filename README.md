@@ -2,6 +2,7 @@
 
 DeepGO Lab is a Python library for building and evaluating protein function prediction methods. Each recipe specifies the data, train and test split, model and evaluation procedure. You can reproduce a published experiment or change one component while keeping the rest fixed.
 
+- [Download pretrained models](docs/models.md) and predict from FASTA or InterPro domains.
 - [Build a predictor](docs/methods.md) with sequence, structure, domain or interaction data.
 - [Compare results](reports/library-status.md) from fresh training, released weights and saved predictions.
 - [Investigate score differences](reports/score-discrepancies.md) involving data releases, model settings and evaluation code.
@@ -19,6 +20,18 @@ deepgolab list encoders
 ```
 
 The Python package and command are both named `deepgolab`. If you used the working name `protfunc`, update Python imports to `deepgolab` and reinstall from this checkout. The old command remains an alias. Existing caches, `PROTFUNC_DATA` and downloaded datasets still work.
+
+## Predict with our retrained models
+
+Run these commands after installation. For prediction alone, the smaller install is `uv pip install -e '.[models]'`.
+
+```bash
+deepgolab models list
+deepgolab models info tale
+deepgolab predict tale proteins.fasta --out predictions.tsv
+```
+
+The first prediction downloads verified weights automatically. TALE takes FASTA and matched 1 of 6 published scores. DeepGOZero takes InterPro annotations and matched 8 of 25. See the [input examples and limitations](docs/models.md).
 
 ## Reproduce a method
 

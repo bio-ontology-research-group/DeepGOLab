@@ -25,6 +25,7 @@ Repository = "https://github.com/bio-ontology-research-group/DeepGOLab"
 Documentation = "https://github.com/bio-ontology-research-group/DeepGOLab/blob/main/docs/methods.md"
 
 [project.optional-dependencies]
+models = ["torch>=2.3", "safetensors"]
 nn = ["torch>=2.3", "transformers>=4.44", "safetensors", "sentencepiece", "protobuf"]
 replay = ["h5py", "obonet", "networkx", "biopython", "fair-esm==2.0.1", "requests"]
 ml = ["scikit-learn>=1.4", "lightgbm>=4"]

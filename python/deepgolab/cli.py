@@ -18,6 +18,7 @@ import click
 import numpy as np
 import polars as pl
 
+from deepgolab.model_cli import models, predict
 from deepgolab.recipe import DEEPGO_RELATIONS, Recipe
 from deepgolab.registry import KINDS, available
 
@@ -41,6 +42,10 @@ def main() -> None:
 
 
 # --------------------------------------------------------------------------------------------------
+main.add_command(models)
+main.add_command(predict)
+
+
 @main.command("run")
 @click.argument("recipe", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--out", "out_dir", type=click.Path(file_okay=False, path_type=Path), default=None,
