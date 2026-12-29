@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 from deepgolab.cli import main
-from deepgolab.methods import execute, load_method, plan
+from deepgolab.methods import ReferenceRecipe, execute, load_method, plan
 from pydantic import ValidationError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,6 +16,20 @@ RECIPES = ROOT / "recipes/methods"
 @pytest.mark.parametrize("path", sorted(RECIPES.glob("*.yaml")))
 def test_known_experiment(path, tmp_path):
     spec = load_method(path)
+    if isinstance(spec, ReferenceRecipe):
+        from importlib import import_module
+
+        aspect = "ec" if spec.method == "deepec" else "mf"
+        assert callable(import_module(f"deepgolab.{spec.method}").run)
+        assert plan(spec, "run", tmp_path, tmp_path, aspect, ROOT) == []
+        for kwargs in ({"member": 1}, {"released": True}, {"pilot": True}, {"check": True}):
+            with pytest.raises(ValueError):
+                plan(spec, "run", tmp_path, tmp_path, aspect, ROOT, **kwargs)
+        with pytest.raises(ValueError):
+            plan(spec, "run", tmp_path, tmp_path, "mf" if aspect == "ec" else "ec", ROOT)
+        with pytest.raises(ValueError):
+            plan(spec, "score", tmp_path, tmp_path, aspect, ROOT)
+        return
     if spec.method in ("deepgozero", "deepgose"):
         plan(spec, "score", tmp_path, tmp_path, "mf", ROOT, released=True)
         with pytest.raises(ValueError):
@@ -225,8 +239,8 @@ def test_deepfri_rejects_wrong_split_and_trial(tmp_path):
 
 def test_cafa3_historical_recipe_preserves_comparison(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
-    from deepgoplus_controls import controls
     from deepgolab.recipe import Recipe
+    from deepgoplus_controls import controls
 
     recipe = Recipe.load(ROOT / "recipes/deepgoplus_cafa3_keras_adam.yaml")
     expected = Recipe.model_validate(dict(controls())["keras_adam"])
@@ -466,3 +480,51 @@ def test_deepgose_journal_replay():
         assert report["published"] == targets[aspect]
         rows = comparisons("deepgose", aspect, report)
         assert len(rows) == 4 and all(row["within_tolerance"] for row in rows)
+
+
+@pytest.mark.parametrize("name", ["deepgo", "deepec"])
+def test_bad_fit_request_rejected(tmp_path, name):
+    import yaml
+
+    bad = tmp_path / "recipe.yaml"
+    aspect = "mf" if name == "deepgo" else "ec"
+    for params in ({"train": "false"}, {"lern_rate": 1e-3}):
+        bad.write_text(yaml.safe_dump({"method": name, "protocol": "reference", "params": params}))
+        with pytest.raises(ValueError, match="boolean|Unknown configuration"):
+            execute(bad, "run", tmp_path, tmp_path, aspect, ROOT)
+
+
+def test_graph_evaluation_rejects_leakage(tmp_path):
+    import numpy as np
+    from deepgolab.genemania import load_inputs
+
+    np.savez(
+        tmp_path / "mf.npz",
+        nodes=["a", "b"],
+        row=[0],
+        col=[1],
+        weight=[1.0],
+        train_ids=["a"],
+        test_ids=["a"],
+        train_labels=[[1]],
+        test_labels=[[1]],
+        terms=["GO:0003824"],
+    )
+    with pytest.raises(ValueError, match="overlap"):
+        load_inputs(tmp_path, "mf")
+
+
+def test_harmonic_bounds_and_disconnected_component():
+    import numpy as np
+    import scipy.sparse as sp
+    from deepgolab.fastsinksource import fastsinksource_single_term
+
+    chain = sp.diags([1.0, 1.0], [-1, 1], shape=(6, 6))
+    graph = sp.block_diag((chain, chain), format="csr")
+    options = dict(alpha=1, lambda_sink=0, pos_idx=[0], neg_idx=[5])
+    exact = fastsinksource_single_term(graph, solver="direct", **options)
+    np.testing.assert_allclose(exact.scores, [1, 0.8, 0.6, 0.4, 0.2, 0] + [0] * 6)
+    approx = fastsinksource_single_term(graph, max_iters=3, **options)
+    assert not approx.converged
+    assert np.all(approx.scores <= exact.scores + 1e-12)
+    assert np.all(exact.scores <= approx.upper_bounds + 1e-12)

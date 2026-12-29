@@ -9,6 +9,7 @@ Start with the [results and limitations](../reports/library-status.md). To repro
 | [Use DeepGO Lab weights on new proteins](models.md) | `deepgolab predict` | Verified download and CPU inference |
 | Change one component in a standard experiment | `deepgolab run` | Dataset, split, model, evaluation and target report |
 | Run an original protocol with special inputs | `deepgolab method` | One named stage at a time |
+| [Run one of ten additional methods](reference-methods.md) | `deepgolab method … run` | One recipe on prepared inputs |
 | Check predictions supplied by another program | `python benchmarks/score_matrix.py` | Evaluation only |
 
 Use the source checkout for the method command. Its Python adapters call scripts in this tree. Set `--source` to the checkout if working elsewhere. The first two commands share the library's neural and evaluation components. Method recipes keep the original data formats, training environments and member numbering. Their stages intentionally run in different jobs.

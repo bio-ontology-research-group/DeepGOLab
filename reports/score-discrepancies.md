@@ -4,6 +4,20 @@
 
 Three questions need separate answers. Can we score saved predictions the same way? Can we reproduce a trained model's score from scratch? Does it retain its advantage over another model when training conditions are matched? PU-GO shows why all three matter.
 
+## Original DeepGO and score rounding
+
+All 15 entries in [Table 3](https://academic.oup.com/bioinformatics/article/34/4/660/4265461) match to two decimal places on the [released predictions](deepgo-table3.json) with the [earlier evaluator's rounding rule](https://github.com/bio-ontology-research-group/deepgo/blob/da81f9528/evaluation.py#L79-L87). Using the [later evaluator](https://github.com/bio-ontology-research-group/deepgo/blob/7bf22d73fd2ee6210512a0e359b63d0911e26f22/evaluation.py#L141-L178) leaves four discrepancies on the same proteins.
+
+| Branch | Proteins | Matches with rounding | Mismatches without rounding |
+|---|---:|---:|---|
+| Biological process | 580 | 5 of 5 | Precision and recall |
+| Molecular function | 612 | 5 of 5 | Precision |
+| Cellular component | 471 | 5 of 5 | Precision |
+
+Rounding probabilities to hundredths before applying a strict threshold changes which calls are tied. For biological process the best threshold moves from 0.19 to 0.18. Precision changes from 0.31504 to 0.31111, so the printed result changes from 0.32 to 0.31. The area under the ROC curve uses unrounded probabilities in both cases. The original evaluator averages precision only for proteins with at least one correct call. Recall includes annotations outside the model vocabulary.
+
+This controlled comparison identifies a sufficient explanation for the four differences. It cannot establish which script generated the published table or what a fresh training run will achieve. [Repeat the comparison](../docs/reference-methods.md#reproduce-original-deepgo-table-3).
+
 ## PU-GO reproduces the score but loses the reported advantage
 
 [Journal Table 2](https://yiheng-zhu.github.io/Yiheng/papers/1/PU-GO.pdf#page=6) compares PU-GO with an ordinary binary cross-entropy network on the same similarity split. The six archived ensembles all match their published Fmax within 0.005. The new training comparison uses the same inputs, initialization, order, learning-rate schedule and validation rule for each pair. Ten seeds per branch are averaged before scoring. The published commands in the [repository](https://github.com/bio-ontology-research-group/PU-GO/tree/7e6bce9c27ccf48e5f6860af4a815525f7d82) describe PU-GO. We used those settings for both losses. I could not establish that the published baseline used those settings.

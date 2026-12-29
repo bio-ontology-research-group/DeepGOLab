@@ -1,0 +1,25 @@
+method: deepec
+protocol: reference
+params:
+  min_seq_len: 10
+  window_len: 1000
+  window_stride: 100
+  conv_filters: 128
+  kernel_sizes:
+    - 4
+    - 8
+    - 16
+  hidden_dim: 512
+  hidden_layers: 2
+  bn_eps: 0.001
+  bn_momentum: 0.01
+  enzyme_threshold: 0.5
+  ec_threshold: 0.5
+  parent_match: exact
+  homology_min_identity: 50.0
+  homology_min_coverage: 75.0
+  batch_size: 128
+  learning_rate: 0.001
+  epochs: 30
+  val_fraction: 0.1
+  seed: 0

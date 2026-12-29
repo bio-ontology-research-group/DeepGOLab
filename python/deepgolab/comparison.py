@@ -25,6 +25,9 @@ def comparisons(method, aspect, report):
             (name + " Fmax", report[key]["target_fmax"], report[key]["raw_mean"]["fmax"])
             for key, name in (("pu_ranking_multi", "PU-GO"), ("bce", "BCE"))
         ]
+    elif method == "deepgo":
+        row = report[aspect]
+        pairs = [(key, target, row["rounded"][key]) for key, target in row["published"].items()]
     elif method == "deepgose":
         pairs = [(k, report["published"][k], report["scores"][k]) for k in ("fmax", "smin", "aupr", "auc")]
     elif method == "deepgozero":
@@ -71,6 +74,8 @@ def comparisons(method, aspect, report):
 def write_comparison(dest, spec, aspect, report, released):
     rows = comparisons(spec.method, aspect, report)
     source = "released weights" if released or spec.method == "clean" else "retraining"
+    if spec.method == "deepgo":
+        source = "archived predictions, historical threshold rounding"
     if spec.method == "deepgozero":
         source = "released ROC curves and predictions"
     if spec.method == "protnote":
@@ -97,6 +102,13 @@ def write_comparison(dest, spec, aspect, report, released):
                 f"Grouping ties gives {row['grouped_ties']:.6f} as a diagnostic only.",
                 "",
             ]
+    elif spec.method == "deepgo":
+        raw_matches = report[aspect]["unrounded"]["matches"]
+        lines += [
+            "DeepGO Table 3 uses five measures. The comparison rounds predictions before thresholding. "
+            f"Without that step, {raw_matches} of 5 measures match to two decimal places.",
+            "",
+        ]
     elif spec.method == "tale":
         lines += [f"The no-hit rule is {spec.no_hit}. DIAMOND alone is the similarity control.", ""]
     elif spec.method == "pugo":

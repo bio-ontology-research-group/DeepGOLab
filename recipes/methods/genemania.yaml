@@ -1,0 +1,13 @@
+method: genemania
+protocol: reference
+params:
+  weighting: auto
+  normalize_networks: true
+  normalize_composite: false
+  top_k: 0
+  reg_scale: 1.0
+  negative_mode: all_other_train
+  score_scale: unit_interval
+  solver: cg
+  tol: 1.0e-10
+  max_iters: 500

@@ -1,0 +1,95 @@
+{
+  "ontology_sha256": "b08d45b268b8c24ccb2513dbbbc7d4df9f6521c099b413f79eb31e06e0fa3bcc",
+  "diamond": "2.1.11.165",
+  "split_sha256": {
+    "mf_train.fasta": "579657af8a1486dc106481d5216f3c611608669b36b4bd16a9835517c049a484",
+    "mf_train_go.txt": "282dd5f630acce802b20702044b49b50141c8938b769c63cc7ffc09e5b3cf73c",
+    "mf_train_pid_list.txt": "50a07346a6eafffd2b24c2873ec7cedccb9bdb0dcdc2dab494997ebf17c23093",
+    "mf_valid.fasta": "5798371e89a5f843dcc5b0f2e497dbd72733f6f9f614877168647926ecc5cfea",
+    "mf_valid_go.txt": "2bd40f6ec8e5b161ceae6c57356c885c43fe64aff0edd61dd9d17a5b557777eb",
+    "mf_valid_pid_list.txt": "499fe0762858d75fd954013be81822a9ef3a6516502369fb752c9396d09c83ac"
+  },
+  "alignment_sha256": "e973299ea699940ed8c5566ff1b3ce0809b7bce311ddf75497a8ad4bce13caae",
+  "blast2go": {
+    "ontology_release": "go:2026-07-26:b08d45b2",
+    "input_counts": {
+      "queries": 490,
+      "aspect_terms": 10041,
+      "reference_proteins": 51549,
+      "reference_annotations_total": 449000,
+      "reference_annotations_aspect": 449000,
+      "raw_hits": 7755,
+      "hits_after_evalue": 7066,
+      "hits_after_hsp_length": 7062,
+      "hits_after_coverage": 7062,
+      "hits_after_max_hits": 3613,
+      "queries_with_hits": 344,
+      "queries_mapped": 344,
+      "domain_rows": 0,
+      "queries_with_domains": 0,
+      "annex_source_terms": 0
+    },
+    "output_counts": {
+      "annotated_queries": 281,
+      "unannotated_queries": 209,
+      "blast_leaf_annotations": 704,
+      "domain_confirmed": 0,
+      "domain_added": 0,
+      "general_terms_pruned": 0,
+      "annex_added": 0,
+      "leaf_annotations": 704,
+      "propagated_annotations": 2061
+    },
+    "evaluation": {
+      "cafa_fmax": 0.34133440201046356,
+      "cafa_smin": 5.8444055487485125,
+      "cafa_coverage": 0.573469387755102,
+      "n_benchmark_proteins": 490,
+      "deepgo_fmax": 0.3413344020104636,
+      "deepgo_smin": 5.8444055487485125,
+      "deepgo_aupr": 0.12375227240777553
+    },
+    "limitations": [
+      "similarity_uses_pident_not_blast_positives",
+      "closed_source_java_reference_reimplemented_from_published_equations",
+      "no_domain_table_supplied"
+    ]
+  },
+  "wei2go": {
+    "ontology_release": "go:2026-07-26:b08d45b2",
+    "input_counts": {
+      "queries": 490,
+      "aspect_terms": 10041,
+      "reference_proteins": 51549,
+      "reference_annotations_total": 449000,
+      "reference_annotations_aspect": 449000,
+      "raw_diamond_hits": 7755,
+      "kept_diamond_hits": 7755,
+      "raw_hmmscan_hits": 0,
+      "kept_hmmscan_hits": 0,
+      "pfam_mappings_aspect": 0
+    },
+    "output_counts": {
+      "queries_with_predictions": 362,
+      "queries_without_predictions": 128,
+      "queries_above_min_total_score": 247,
+      "all_predictions": 13379,
+      "thresholded_predictions": 2539,
+      "nonzero_normalized_scores": 13379,
+      "max_total_score": 29312.418911857596
+    },
+    "evaluation": {
+      "cafa_fmax": 0.4454738917454784,
+      "cafa_smin": 5.7244006686648214,
+      "cafa_coverage": 0.5653061224489796,
+      "n_benchmark_proteins": 490,
+      "deepgo_fmax": 0.4454738917454784,
+      "deepgo_smin": 5.7244006686648214,
+      "deepgo_aupr": 0.3668184837290107
+    },
+    "limitations": [
+      "iea_noniea_ratio_not_gt_one_unit_multiplier_used",
+      "no_pfam_hits_supplied_diamond_only"
+    ]
+  }
+}

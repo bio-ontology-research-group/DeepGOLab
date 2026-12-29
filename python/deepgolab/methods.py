@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import json
 import os
 import subprocess
@@ -99,6 +100,25 @@ class InteractionRecipe(Method):
     seeds: list[int] = Field(min_length=3, max_length=3)
 
 
+class ReferenceRecipe(Method):
+    """These names are the entire allowlist of importable reference method adapters."""
+
+    method: Literal[
+        "blast2go",
+        "wei2go",
+        "genemania",
+        "fastsinksource",
+        "mashup",
+        "deepnf",
+        "deepgo",
+        "deepec",
+        "golabeler",
+        "netgo",
+    ]
+    protocol: Literal["reference"]
+    params: dict[str, object] = Field(default_factory=dict)
+
+
 SCHEMA = TypeAdapter(
     Annotated[
         ProtNoteRecipe
@@ -110,7 +130,8 @@ SCHEMA = TypeAdapter(
         | PURecipe
         | DeepGOSERecipe
         | ZeroTableRecipe
-        | GraphRecipe,
+        | GraphRecipe
+        | ReferenceRecipe,
         Field(discriminator="method"),
     ]
 )
@@ -122,6 +143,24 @@ def load_method(path: Path):
 
 def plan(spec, action, root, out, aspect, source, *, member=None, released=False, pilot=False, check=False):
     """Build argument vectors. No shell interpolation, submission or fitting."""
+    if isinstance(spec, ReferenceRecipe):
+        aspects = ("ec",) if spec.method == "deepec" else ("mf", "bp", "cc")
+        if spec.method == "deepgo" and action == "score" and released:
+            if aspect not in aspects or member is not None or pilot or check:
+                raise ValueError("DeepGO scoring requires --released --aspect mf|bp|cc")
+            return [
+                [
+                    sys.executable,
+                    "-u",
+                    str(source / "benchmarks/deepgo_table3.py"),
+                    str(root / "eval_data.tar.gz"),
+                    "--aspect",
+                    aspect,
+                ]
+            ]
+        if action != "run" or aspect not in aspects or member is not None or released or pilot or check:
+            raise ValueError(f"{spec.method} requires run --aspect {'|'.join(aspects)} with no stage flags")
+        return []
     if isinstance(spec, ProtNoteRecipe):
         from deepgolab.protnote import SEEDS
 
@@ -359,6 +398,15 @@ def execute(recipe, action, root, out, aspect, source, **options):
     log = dest / f"{action}-{time.time_ns()}.json"
     log.write_text(json.dumps(record, indent=2))
     try:
+        if isinstance(spec, ReferenceRecipe) and action == "run":
+            module = importlib.import_module(f"deepgolab.{spec.method}")
+            summary = module.run(root, dest, aspect, spec.params.copy())
+            if not isinstance(summary, dict):
+                raise TypeError(f"{spec.method} must return a summary mapping")
+            report = json.dumps(summary, indent=2, allow_nan=False)
+            record["result"] = summary
+            (dest / "summary.json").write_text(report + "\n")
+            print(report)
         if isinstance(spec, DeepGOSERecipe):
             from deepgolab import deepgose
 
@@ -472,7 +520,7 @@ def execute(recipe, action, root, out, aspect, source, **options):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="deepgolab method", description=__doc__)
     p.add_argument("recipe", type=Path)
-    p.add_argument("action", choices=["prepare", "train", "predict", "score"])
+    p.add_argument("action", choices=["prepare", "train", "predict", "score", "run"])
     p.add_argument("--root", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--aspect", choices=["mf", "bp", "cc", "ec", "go"], required=True)

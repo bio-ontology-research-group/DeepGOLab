@@ -1,0 +1,14 @@
+{
+  "proteins": 512,
+  "edges": 5214,
+  "term": "GO:0003824",
+  "positive": 129,
+  "negative": 127,
+  "maximum_absolute_error": {
+    "mashup_residual": 7.771561172376096e-16,
+    "deepnf_walk": 2.220446049250313e-16,
+    "deepnf_ppmi": 9.992007221626409e-16,
+    "genemania": 2.431904139871266e-10,
+    "fastsinksource": 2.3127025572389215e-09
+  }
+}

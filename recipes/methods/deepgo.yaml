@@ -1,0 +1,26 @@
+method: deepgo
+protocol: reference
+params:
+  max_seq_len: 1002
+  ngram_len: 3
+  max_ngrams: 1000
+  pad_mode: pre
+  strict_sequences: true
+  embedding_dim: 128
+  embedding_dropout: 0.2
+  conv_filters: 32
+  conv_kernel: 128
+  pool_length: 64
+  pool_stride: 32
+  use_ppi: true
+  ppi_dim: 256
+  hierarchical: true
+  architecture: journal
+  shared_dim: 1024
+  node_dim: 256
+  threshold: 0.3
+  batch_size: 128
+  learning_rate: 0.01
+  epochs: 20
+  val_fraction: 0.2
+  seed: 0

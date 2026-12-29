@@ -12,13 +12,15 @@ All seven core areas have implementations and tests. The [recipe guide](../docs/
 | Splits and tools | Split and leakage checks | BLAST+, HMMER and Foldseek checks passed |
 | Predictors and transfer | 26 names including presets and aliases | Names overcount distinct methods |
 | Neural models | Four standard encoders and dedicated graph and attention models | Some stages require the upstream backend |
-| Recipes and command line | 24 standard recipes and 15 method recipes | 12 standard recipes have targets |
+| Recipes and command line | 24 standard recipes and 25 method recipes | 12 standard recipes have targets |
 
-The method recipes cover DeepGO-SE, DeepGOZero Table 8, TALE with TALE+, PU-GO, CLEAN, PFresGO, DeepGraphGO, both DeepFRI generations and ProtNote. These files include split variants and separate model stages. ProtNote currently accepts saved predictions only. The ProteInfer-style encoder and residue Transformer can be exchanged in a standard experiment. The original ProteInfer benchmark, general text encoders and a general fine-tuning workflow remain open.
+[Ten additional recipes](../docs/reference-methods.md) cover transfer from sequence and domain hits, network methods, ranking, DeepGO and DeepEC. The earlier method recipes cover DeepGO-SE, DeepGOZero Table 8, TALE with TALE+, PU-GO, CLEAN, PFresGO, DeepGraphGO, both DeepFRI generations and ProtNote. These files include split variants and separate model stages. ProtNote currently accepts saved predictions only. The ProteInfer-style encoder and residue Transformer can be exchanged in a standard experiment. The original ProteInfer benchmark, general text encoders and a general fine-tuning workflow remain open.
 
 ## Verification
 
-The latest regular suite passed all 611 tests, including the [model registry and inference checks](../tests/recipes/test_pretrained.py). The previous separate run passed 47 slow checks. The latter covered real datasets, upstream releases, cached recipe runs, embedding checks and five small training workflows on IBEX. After installing missing dependencies and updating the shuffled DeepGOPlus regression for the corrected zero threshold, the affected tests passed on rerun. All 46 Rust tests passed. These counts do not establish that every GPU training run reproduces its target.
+The latest regular suite passed all 684 tests, including the [model registry and inference checks](../tests/recipes/test_pretrained.py). The latest regular run excluded 47 slow or GPU checks. The previous separate run passed 47 slow checks. The latter covered real datasets, upstream releases, cached recipe runs, embedding checks and five small training workflows on IBEX. After installing missing dependencies and updating the shuffled DeepGOPlus regression for the corrected zero threshold, the affected tests passed on rerun. All 46 Rust tests passed. These counts do not establish that every GPU training run reproduces its target.
+
+All ten new methods passed their small worked examples in Python and through the recipe runner. The [additional checks](../docs/reference-methods.md#checks-on-real-inputs-from-deepgraphgo) cover two sequence-transfer recipes on 490 validation proteins and four network computations on 512 proteins. GOLabeler, NetGO and DeepEC still need validation on historical data. None of the ten adds weights to the public model registry.
 
 ## What the experiments establish
 
@@ -26,6 +28,7 @@ Counts use each study’s own metrics and the tolerances in the [reproduction au
 
 | Method | Result | Outstanding issue |
 |---|---|---|
+| [Original DeepGO](deepgo-table3.json) | 15 of 15 Table 3 measures from archived predictions | [Score rounding](score-discrepancies.md#original-deepgo-and-score-rounding) explains four differences. Retraining remains unverified |
 | DeepGOPlus | 17, 16 and 15 of 18 across seeds | Shuffled baseline 5 of 18 |
 | PU-GO | 3 of 3 ensemble Fmax targets | Ordinary training scored slightly higher on all three |
 | TALE | 4 of 6 released, 1 of 6 retrained | Original training split |

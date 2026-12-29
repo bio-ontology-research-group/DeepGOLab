@@ -1,0 +1,11 @@
+method: fastsinksource
+protocol: reference
+params:
+  alpha: 0.95
+  lambda_sink: 1.0
+  use_negatives: false
+  negative_mode: all_other_train
+  normalize_networks: false
+  solver: power
+  tol: 1.0e-6
+  max_iters: 500

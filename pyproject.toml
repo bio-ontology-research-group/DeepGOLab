@@ -28,7 +28,11 @@ Documentation = "https://github.com/bio-ontology-research-group/DeepGOLab/blob/m
 models = ["torch>=2.3", "safetensors"]
 nn = ["torch>=2.3", "transformers>=4.44", "safetensors", "sentencepiece", "protobuf"]
 replay = ["h5py", "obonet", "networkx", "biopython", "fair-esm==2.0.1", "requests"]
-ml = ["scikit-learn>=1.4", "lightgbm>=4"]
+ml = [
+  "scikit-learn>=1.4", "lightgbm>=4",
+  "xgboost-cpu>=2.1,<4; sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "xgboost>=2.1,<4; sys_platform != 'linux' or platform_machine != 'x86_64'",
+]
 knn = ["faiss-cpu"]
 owl = ["mowl-borg"]
 data = ["pandas>=1.5"]

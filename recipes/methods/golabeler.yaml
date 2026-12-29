@@ -1,0 +1,26 @@
+method: golabeler
+protocol: reference
+params:
+  components:
+    - naive
+    - blast_knn
+    - lr_3mer
+    - lr_interpro
+    - lr_profet
+  use_ltr2: true
+  blast_max_evalue: 0.001
+  kmer_size: 3
+  logistic_c: 1.0
+  logistic_max_iter: 1000
+  logistic_min_positive: 2
+  biophysical_fallback: true
+  candidate_top_k: 30
+  ltr_max_depth: 4
+  ltr_n_estimators: 100
+  ltr_learning_rate: 0.1
+  score_transform: sigmoid
+  propagate_labels: true
+  propagate_predictions: true
+  top_k_predictions: 100
+  min_term_count: 1
+  seed: 42

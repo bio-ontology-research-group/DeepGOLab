@@ -1,0 +1,47 @@
+method: blast2go
+protocol: reference
+params:
+  evalue_cutoff: 1.0e-6
+  annotation_cutoff: 55.0
+  go_weight: 5.0
+  max_hits: 20
+  min_hsp_length: 33
+  hsp_hit_coverage: 0.0
+  exclude_self: false
+  exclude_root: true
+  use_domains: true
+  use_annex: true
+  abstraction_count: unified_minus_one
+  score_output: selected
+  relations:
+    - is_a
+    - part_of
+  default_evidence_weight: 0.5
+  evidence_weights:
+    EXP: 1.0
+    IDA: 1.0
+    IMP: 1.0
+    IGI: 1.0
+    IPI: 1.0
+    IEP: 1.0
+    HTP: 1.0
+    HDA: 1.0
+    HMP: 1.0
+    HGI: 1.0
+    HEP: 1.0
+    TAS: 0.9
+    NAS: 0.9
+    IC: 0.9
+    ISS: 0.9
+    RCA: 0.9
+    ISO: 0.9
+    ISA: 0.9
+    ISM: 0.9
+    IGC: 0.9
+    IBA: 0.9
+    IBD: 0.9
+    IKR: 0.9
+    IRD: 0.9
+    IEA: 0.7
+    ND: 0.5
+    NR: 0.5
