@@ -1,6 +1,6 @@
 # Download and run pretrained models
 
-The [first model release](https://github.com/bio-ontology-research-group/DeepGOLab/releases/tag/models-v1) contains **DeepGO Lab's independently trained weights**. Each method has separate downloads for molecular function (`mf`), biological process (`bp`) and cellular component (`cc`). All three branches run on CPU. The files contain SafeTensors and the ordered vocabularies needed for inference. They contain no training examples, optimizer state or third-party model weights.
+The [first model release on Bio2Vec](https://bio2vec.net/data/deepgolab/models-v1/) contains **DeepGO Lab's independently trained weights**. Each method has separate downloads for molecular function (`mf`), biological process (`bp`) and cellular component (`cc`). All three branches run on CPU. The files contain SafeTensors and the ordered vocabularies needed for inference. They contain no training examples, optimizer state or third-party model weights.
 
 | Model | Input | Download for all branches | Published scores matched |
 |---|---|---:|---:|
@@ -23,6 +23,8 @@ deepgolab models list
 deepgolab models info tale
 deepgolab models info deepgozero
 ```
+
+If your installation predates the move to Bio2Vec, update the checkout with `git pull --ff-only` and rerun the install command. Previously cached weights have identical hashes and can be reused.
 
 Listing models and comparing scores work offline. Prediction automatically downloads the requested weights on first use. To prefetch one branch on a connected machine, run `deepgolab models download tale --aspect mf`. Omit `--aspect` to get all three. Files are cached under `$PROTFUNC_DATA/resources`, defaulting to `~/.cache/protfunc/resources`. Set `PROTFUNC_DATA` to the same data directory when reusing the cache. Add `--offline` to prediction to prohibit downloads.
 

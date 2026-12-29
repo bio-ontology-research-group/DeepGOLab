@@ -31,7 +31,7 @@ deepgolab models info tale
 deepgolab predict tale proteins.fasta --out predictions.tsv
 ```
 
-The first prediction downloads verified weights automatically. TALE takes FASTA and matched 1 of 6 published scores. DeepGOZero takes InterPro annotations and matched 8 of 25. See the [input examples and limitations](docs/models.md).
+The first prediction downloads verified weights from [Bio2Vec](https://bio2vec.net/data/deepgolab/models-v1/) automatically. TALE takes FASTA and matched 1 of 6 published scores. DeepGOZero takes InterPro annotations and matched 8 of 25. See the [input examples and limitations](docs/models.md).
 
 ## Reproduce a method
 

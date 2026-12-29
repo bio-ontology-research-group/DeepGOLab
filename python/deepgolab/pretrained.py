@@ -13,7 +13,7 @@ from .snapshot import ChecksumError, Resource, Snapshot, SnapshotFile
 
 ASPECTS = ("mf", "bp", "cc")
 ALPHABET = "ARNDCEQGHILKMFPSTWYVBOUXZ"
-BASE = "https://github.com/bio-ontology-research-group/DeepGOLab/releases/download"
+BASE = "https://bio2vec.net/data/deepgolab"
 
 
 def catalog():
