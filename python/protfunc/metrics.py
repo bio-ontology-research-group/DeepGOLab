@@ -208,7 +208,9 @@ def _ia_vector(
 # ---------------------------------------------------------------------------------------------
 # the sweep and its normalisation
 # ---------------------------------------------------------------------------------------------
-def _sweep(a: _Aligned, col_aspect: np.ndarray, weights: np.ndarray | None, thresholds: np.ndarray, gate: int):
+def _sweep(
+    a: _Aligned, col_aspect: np.ndarray, weights: np.ndarray | None, thresholds: np.ndarray, gate: int
+):
     return _rs.sweep_py(
         a.pred,
         a.truth,
@@ -590,6 +592,50 @@ def _resample(pred: ProteinTermMatrix, truth: ProteinTermMatrix, idx: np.ndarray
 # ---------------------------------------------------------------------------------------------
 # DeepGOPlus / DeepGOZero / DeepGO-SE
 # ---------------------------------------------------------------------------------------------
+def _dense_zero_stats(a: _Aligned, pred: ProteinTermMatrix, thresholds, unweighted, weighted, zero_terms=None):
+    """At zero all output terms pass, including scores omitted from sparse storage.
+
+    Compute the six sweep totals algebraically. No protein-by-term dense array is needed.
+    Truth-only columns and proteins with no prediction row must stay unpredicted.
+    """
+    at_zero = np.flatnonzero(thresholds == 0)
+    if not len(at_zero):
+        return
+    ptr, cols, data = a.truth
+    labels = sp.csr_matrix((data != 0, cols, ptr), shape=(len(a.proteins), len(a.terms)))
+    output = set(pred.terms.terms if zero_terms is None else zero_terms)
+    present = set(pred.proteins)
+    has_row = np.array([p in present for p in a.proteins])
+    has_col = np.array([t in output for t in a.terms], dtype=bool)
+    # A mixed predictor can also contain search hits outside the dense output vocabulary.
+    # Count these once per row, without expanding the full protein by ontology matrix.
+    extra = sp.csr_matrix(labels.shape, dtype=bool)
+    if zero_terms is not None:
+        rowptr, indices, scores = a.pred
+        extra = sp.csr_matrix(((scores > 0) & ~has_col[indices], indices, rowptr), shape=labels.shape)
+        extra.eliminate_zeros()
+    extra_true = labels.multiply(extra)
+    for i in range(a.n_aspects):
+        valid = a.toi_u == i
+        predicted = valid & has_col
+        eligible = (labels @ valid.astype(float)) > 0
+        covered = eligible & has_row & (predicted.any() | ((extra @ valid.astype(float)) > 0))
+        for stats, weights in ((unweighted, None), (weighted, a.ia)):
+            if stats is None:
+                continue
+            w = np.ones(len(valid)) if weights is None else weights
+            total = (labels @ (w * valid))[eligible]
+            mass = w * predicted
+            tp = (((labels @ mass) + extra_true @ (w * valid)) * covered)[eligible]
+            n = int(covered.sum())
+            size = ((mass.sum() + extra @ (w * valid)) * covered)[eligible]
+            stats[i * len(thresholds) + at_zero] = (
+                n, tp.sum(), size.sum() - tp.sum(), (total - tp).sum(),
+                np.divide(tp, size, out=np.zeros_like(tp), where=size > 0).sum(),
+                np.divide(tp, total, out=np.zeros_like(tp), where=total > 0).sum(),
+            )
+
+
 def deepgo_eval(
     pred: ProteinTermMatrix,
     truth: ProteinTermMatrix,
@@ -601,12 +647,20 @@ def deepgo_eval(
     propagate_pred: str | bool = "max",
     propagate_truth: bool = True,
     per_aspect: bool = True,
+    dense_zero: bool = False,
+    zero_terms: Sequence[str] | None = None,
 ) -> pl.DataFrame:
     """The evaluation of ``evaluate.py`` / ``deepgo/metrics.py`` of the DeepGO papers.
 
     ``ia`` is DeepGO's *information content* ``ic(t) = log2(min_p count(p) / count(t))``, not the
     CAFA information accretion; pass whichever array the caller computed.  Differences to
     :func:`cafa_eval` are listed in ``docs/metrics.md``.
+
+    With ``dense_zero=True``, the zero threshold includes every output column of
+    each prediction row, matching the dense DeepGOZero and DeepGO-SE evaluators.
+    Use only with the original output vocabulary and nonnegative scores.
+    For expanded predictions, pass the propagated dense vocabulary as
+    ``zero_terms``. Stored positive search hits outside it remain row-specific.
 
     Columns: ``aspect, n_proteins, fmax, fmax_threshold, precision, recall, smin,
     smin_threshold, ru, mi, wfmax, wfmax_threshold, aupr``.
@@ -623,6 +677,9 @@ def deepgo_eval(
     st_w = None
     if ia is not None:
         st_w, _any_w, _toi_w = _sweep(a, a.toi_w, a.ia, thresholds, _GATE_TOI)
+
+    if dense_zero or zero_terms is not None:
+        _dense_zero_stats(a, pred, thresholds, st_u, st_w, zero_terms)
 
     rows = []
     for i, asp in enumerate(a.aspects):
@@ -704,7 +761,8 @@ def flat_fmax(
     Precision is averaged over the proteins with at least one prediction above the threshold and
     recall over *all* rows, which is TorchDrug's ``metrics.f1_max`` (used by GearNet and the
     DeepFRI-style benchmarks).  ``thresholds=None`` uses TorchDrug's threshold set -- every
-    distinct predicted score, plus 0 -- and then reproduces ``f1_max`` exactly.
+    distinct predicted score, plus 0 -- with tied scores grouped. TorchDrug can split ties and
+    return a different value.
     """
     p, t, _cols = _align_flat(pred, truth)
     if thresholds is None:
@@ -802,7 +860,9 @@ def _nan_to_none(x: float) -> float | None:
     return None if np.isnan(x) else float(x)
 
 
-def term_centric_macro(pred: ProteinTermMatrix, truth: ProteinTermMatrix, *, min_pos: int = 1) -> dict[str, float]:
+def term_centric_macro(
+    pred: ProteinTermMatrix, truth: ProteinTermMatrix, *, min_pos: int = 1
+) -> dict[str, float]:
     """Unweighted means of :func:`term_centric` over the terms where the metric is defined."""
     df = term_centric(pred, truth, min_pos=min_pos)
     return {
@@ -899,7 +959,139 @@ def pair_aupr_micro(pred, truth, ontology=None, **kw) -> dict[str, float]:
     return {"all": pair_aupr(pred, truth, **kw)}
 
 
+def _tale_rows(pred, truth):
+    """The TALE evaluator excludes rows with no true labels from both metrics."""
+    keep = truth.proteins[np.diff(truth.matrix.indptr) > 0]
+    if not len(keep):
+        raise ValueError("TALE needs at least one labelled protein")
+    if len(keep) != len(truth.proteins):
+        truth = truth.select_proteins(keep)
+        pred = pred.select_proteins(keep, missing="empty")
+    return pred, truth
+
+
+@register("metric", "tale.fmax")
+def tale_fmax(pred, truth, ontology=None) -> dict[str, float]:
+    """TALE src/Utils/metric.py compares float32 scores strictly above 0.01, ..., 1.00."""
+    grid = np.arange(1, 101, dtype=np.float32) / 100
+    thresholds = np.nextafter(grid, np.float32(np.inf)).astype(np.float64)
+    return {"all": flat_fmax(*_tale_rows(pred, truth), thresholds=thresholds)}
+
+
+@register("metric", "tale.auprc")
+def tale_auprc(pred, truth, ontology=None) -> dict[str, float]:
+    """Trapezoidal area on the flattened precision-recall curve, including the zero-score group."""
+    p, t, _ = _align_flat(*_tale_rows(pred, truth))
+    hits = p.multiply(t.astype(bool))
+    hits.eliminate_zeros()
+    n, tp = _groups(p.data, hits.data, p.shape[0] * p.shape[1], t.nnz)
+    area = _trapezoid(np.r_[1.0, tp / n], np.r_[0.0, tp / t.nnz])
+    return {"all": float(area)}
+
+
+@register("metric", "flat.weighted_f1")
+def weighted_f1(pred, truth, ontology=None) -> dict[str, float]:
+    """CLEAN-style F1 of binary calls, averaged over terms by their true support."""
+    p, t, _ = _align_flat(pred, truth)
+    if not t.nnz or np.any(p.data != 1):
+        raise ValueError("weighted F1 needs nonempty truth and binary predictions")
+    support = np.bincount(t.indices, minlength=t.shape[1])
+    calls = np.bincount(p.indices, minlength=p.shape[1])
+    tp = np.asarray(p.multiply(t.astype(bool)).sum(axis=0)).ravel()
+    f1 = 2 * tp / np.maximum(1, support + calls)
+    return {"all": float(support @ f1 / t.nnz)}
+
+
 def available_metrics() -> Iterable[str]:
     from protfunc.registry import available
 
     return available("metric")
+
+
+@register("metric", "pair.fmax_micro")
+def pair_fmax_micro(pred, truth, ontology=None) -> dict[str, float]:
+    """Best pooled F1 over distinct scores, including tied implicit zeros."""
+    p, t, _ = _align_flat(pred, truth)
+    if not t.nnz:
+        return {"all": 0.0}
+    items, positives = _groups(p.data, p.multiply(t).data, p.shape[0] * p.shape[1], t.nnz)
+    return {"all": float(np.max(2 * positives / (items + t.nnz)))}
+
+
+@register("metric", "deepgraphgo.fmax")
+def deepgraphgo_fmax(pred, truth, ontology=None) -> dict[str, float]:
+    """DeepGraphGO's saved-score format. Absent pairs in a scored row get -inf.
+
+    The released reader gives entirely absent rows zeros, so only these rows
+    predict all terms at zero. Exclude GO roots before calling this function.
+    """
+    p, t, _ = _align_flat(pred, truth)
+    counts = np.diff(t.indptr)
+    if not len(counts) or counts.min() == 0 or np.any(p.data <= 0):
+        raise ValueError("Need labelled rows and positive saved predictions")
+    nonempty = np.diff(p.indptr) > 0
+    overlap = np.asarray(p.astype(bool).multiply(t).sum(axis=1)).ravel()
+    denominators = np.where(nonempty, np.diff(p.indptr), p.shape[1])
+    correct = np.where(nonempty, overlap, counts)
+    precision, recall = np.mean(correct / denominators), np.mean(correct / counts)
+    zero = 2 * precision * recall / (precision + recall) if precision + recall else 0
+    positive = flat_fmax(pred, truth, thresholds=np.arange(1, 101) / 100)
+    return {"all": max(float(zero), positive)}
+
+
+@register("metric", "pfresgo.fmax")
+def pfresgo_fmax(pred, truth, ontology=None) -> dict[str, float]:
+    """PFresGO's 99 strict thresholds. Empty truth stays in the recall denominator."""
+    if ontology is None:
+        raise ValueError("PFresGO needs the evaluation graph")
+    full = ontology.term_space()
+    pred = pred.select_proteins(truth.proteins, missing="empty")
+    for matrix in (pred, truth):
+        if not set(matrix.terms.terms).issubset(full.terms):
+            raise ValueError("Unknown term in PFresGO evaluation graph")
+    pred = ontology.propagate(pred.select_terms(full, missing="empty"))
+    truth = ontology.propagate(truth.select_terms(full, missing="empty"))
+    roots = set(ontology.namespaces().values())
+    cols = [t for t in truth.terms.terms if t not in roots]
+    truth, pred = truth.select_terms(cols), pred.select_terms(cols)
+    valid = np.diff(truth.matrix.indptr) > 0
+    pred.matrix = pred.matrix.multiply(valid[:, None]).tocsr()
+    pred.matrix.eliminate_zeros()
+    grid = np.arange(1, 100, dtype=np.float32) / 100
+    thresholds = np.nextafter(grid, np.float32(np.inf)).astype(np.float64)
+    return {"all": flat_fmax(pred, truth, thresholds=thresholds)}
+
+
+@register("metric","gearnet.fmax")
+def gearnet_fmax(pred,truth,ontology=None):
+    """TorchDrug f1_max on CPU. Its two independent sorts can split score ties."""
+    import torch
+
+    p, t, _ = _align_flat(pred,truth)
+    scores = torch.from_numpy(p.toarray())
+    labels = torch.from_numpy(t.toarray())
+    # For each protein compute the change in precision and recall when the next
+    # ranked function is called. Reorder changes by the global flat sort.
+    local = torch.argsort(scores,dim=1,descending=True)
+    hits = labels.gather(1,local).cumsum(1)
+    counts = torch.arange(1, 1+scores.shape[1],dtype=hits.dtype)
+    precision = hits/counts
+    recall = hits/(labels.sum(1,keepdim=True)+1e-10)
+    global_order = scores.flatten().argsort(descending=True)
+    ranks = torch.empty_like(local).scatter_(1,local,torch.arange(scores.shape[1]).expand_as(local))
+    first = (ranks.flatten()[global_order] == 0).cumsum(0)
+
+    def sweep(values):
+        delta = torch.diff(values,dim=1,prepend=torch.zeros_like(values[:,:1]))
+        increments = delta.gather(1,ranks).flatten()[global_order]
+        return increments.cumsum(0)
+
+    pr, rc = sweep(precision)/first, sweep(recall)/len(scores)
+    return {"all": float((2*pr*rc/(pr+rc+1e-10)).max())}
+
+
+@register("metric", "term.aupr_macro_zero")
+def term_aupr_macro_zero(pred, truth, ontology=None) -> dict[str, float]:
+    """TorchEval MultilabelAUPRC counts unobserved label columns as zero AP."""
+    table = term_centric(pred, truth, min_pos=0)
+    return {"all": float(table["aupr"].fill_null(0).mean())}

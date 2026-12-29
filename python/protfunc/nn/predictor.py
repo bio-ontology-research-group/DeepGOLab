@@ -55,6 +55,7 @@ class NeuralPredictor(Predictor):
     featurizer/encoder/scorer/loss: a registered name, a ``{"name": ..., **params}`` dict, or (featurizer, loss)
     an instance. `metric(pred, truth) -> float` (higher is better) replaces the validation loss for early
     stopping when given (set ``early_stopping.metric="custom"`` is implied). `floor`: ``predict`` keeps scores >= floor.
+    `keep_terms` preserves smaller positive scores for named output columns used in ranking metrics.
     """
 
     required_views = ("sequence",)
@@ -63,7 +64,7 @@ class NeuralPredictor(Predictor):
     def __init__(self, featurizer: Any = "onehot", encoder: Any = "mlp", scorer: Any = "flat", loss: Any = "bce",
                  trainer: TrainerConfig | dict | None = None, ontology=None, floor: float = 0.01,
                  metric: Callable[[ProteinTermMatrix, ProteinTermMatrix], float] | None = None,
-                 checkpoint_dir: str | Path | None = None):
+                 checkpoint_dir: str | Path | None = None, keep_terms: list[str] | None = None):
         self.featurizer_spec = _spec("featurizer", featurizer)
         self.encoder_spec, self.scorer_spec, self.loss_spec = _spec("encoder", encoder), _spec("scorer", scorer), _spec("loss", loss)
         self.featurizer = featurizer if not isinstance(featurizer, (str, dict)) else build("featurizer", self.featurizer_spec)
@@ -72,6 +73,7 @@ class NeuralPredictor(Predictor):
             cfg = cfg.model_copy(update={"early_stopping": cfg.early_stopping.model_copy(update={"metric": "custom"})})
         self.trainer_cfg = cfg
         self.ontology, self.floor, self.metric = ontology, float(floor), metric
+        self.keep_terms = tuple(keep_terms or ())
         self.checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir else None
         self.term_space: TermSpace | None = None
         self.net: Net | None = None
@@ -118,7 +120,7 @@ class NeuralPredictor(Predictor):
         loss_fn = build("loss", self.loss_spec)
         loss_fn.prepare(y_tr)
         pin = resolve_device(cfg.device).type == "cuda"
-        tl, ts = make_loader(tr_view, tr_ids, y_tr, cfg.batch_size, True, cfg.seed, cfg.num_workers, pin)
+        tl, ts = make_loader(tr_view, tr_ids, y_tr, cfg.batch_size, cfg.shuffle, cfg.seed, cfg.num_workers, pin)
         vl = make_loader(va_view, va_ids, y_va, cfg.batch_size, False, cfg.seed, cfg.num_workers, pin)[0] if va_ids is not None else None
         metric_fn = None
         if self.metric is not None and va_ids is not None:
@@ -145,11 +147,18 @@ class NeuralPredictor(Predictor):
     def _predict_ids(self, view, ids, floor: float) -> ProteinTermMatrix:
         dev = resolve_device(self.trainer_cfg.device)
         self.net.to(dev).eval()
-        dl, _ = make_loader(view, ids, None, max(self.trainer_cfg.batch_size, 256), False, 0, self.trainer_cfg.num_workers)
+        batch = self.trainer_cfg.batch_size
+        if not getattr(self.net.encoder, "limit_prediction_batch", False):
+            batch = max(batch, 256)
+        dl, _ = make_loader(view, ids, None, batch, False, 0, self.trainer_cfg.num_workers)
+        keep = np.isin(self.term_space.terms, self.keep_terms)
         counts, indices, data = [], [], []
         for x in dl:
             p = torch.sigmoid(self.net(x.to(dev).float()).float()).cpu().numpy()
-            r, c = np.nonzero(p >= floor if floor > 0 else p > 0)
+            mask = p >= floor if floor > 0 else p > 0
+            if floor > 0 and self.keep_terms:
+                mask[:, keep] = p[:, keep] > 0
+            r, c = np.nonzero(mask)
             counts.append(np.bincount(r, minlength=len(p)))
             indices.append(c.astype(np.int32))
             data.append(p[r, c].astype(np.float32))
@@ -171,7 +180,7 @@ class NeuralPredictor(Predictor):
     def describe(self) -> dict[str, Any]:
         return {"name": "neural", "featurizer": self.featurizer_spec, "encoder": self.encoder_spec,
                 "scorer": self.scorer_spec, "loss": self.loss_spec, "trainer": self.trainer_cfg.model_dump(),
-                "floor": self.floor, "ontology": self.term_space.ontology if self.term_space else None,
+                "keep_terms": list(self.keep_terms), "floor": self.floor, "ontology": self.term_space.ontology if self.term_space else None,
                 "fit_info": self.fit_info}
 
     # ---- persistence --------------------------------------------------------------------------------
@@ -197,7 +206,8 @@ class NeuralPredictor(Predictor):
         if ontology is not None and getattr(ontology, "release_id", ts.ontology) != ts.ontology:
             raise OntologyMismatch(f"model trained on {ts.ontology}, given ontology {ontology.release_id}")
         tcfg = TrainerConfig(**cfg["trainer"])
-        obj = cls(cfg["featurizer"], cfg["encoder"], cfg["scorer"], cfg["loss"], tcfg, ontology, cfg["floor"], metric)
+        obj = cls(cfg["featurizer"], cfg["encoder"], cfg["scorer"], cfg["loss"], tcfg, ontology, cfg["floor"], metric,
+                  keep_terms=cfg.get("keep_terms"))
         obj.term_space = ts
         obj.input_shape = tuple(cfg["input_shape"])
         obj.net = obj._build_net(ts)

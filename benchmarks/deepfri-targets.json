@@ -1,0 +1,80 @@
+{
+  "MF": {
+    "labels": 858,
+    "train": 67668,
+    "validation": 7518,
+    "missing_sequences": 0,
+    "test_store_size": 1863,
+    "test_id_overlap": 0,
+    "test_fmax": {
+      "deepFRI": 0.467,
+      "deepFRI2 (sequence)": 0.772,
+      "deepFRI2 (structure)": 0.708,
+      "deepFRI2 (fusion)": 0.773
+    },
+    "test_coverage": {
+      "deepFRI": 0.842,
+      "deepFRI2 (sequence)": 1.0,
+      "deepFRI2 (structure)": 1.0,
+      "deepFRI2 (fusion)": 1.0
+    },
+    "test_weighted_fmax": {
+      "deepFRI": 0.371,
+      "deepFRI2 (sequence)": 0.709,
+      "deepFRI2 (structure)": 0.622,
+      "deepFRI2 (fusion)": 0.709
+    }
+  },
+  "BP": {
+    "labels": 3994,
+    "train": 75359,
+    "validation": 8383,
+    "missing_sequences": 0,
+    "test_store_size": 1863,
+    "test_id_overlap": 0,
+    "test_fmax": {
+      "deepFRI": 0.257,
+      "deepFRI2 (sequence)": 0.379,
+      "deepFRI2 (structure)": 0.315,
+      "deepFRI2 (fusion)": 0.382
+    },
+    "test_coverage": {
+      "deepFRI": 0.94,
+      "deepFRI2 (sequence)": 1.0,
+      "deepFRI2 (structure)": 1.0,
+      "deepFRI2 (fusion)": 1.0
+    },
+    "test_weighted_fmax": {
+      "deepFRI": 0.207,
+      "deepFRI2 (sequence)": 0.352,
+      "deepFRI2 (structure)": 0.288,
+      "deepFRI2 (fusion)": 0.359
+    }
+  },
+  "CC": {
+    "labels": 615,
+    "train": 81674,
+    "validation": 9075,
+    "missing_sequences": 0,
+    "test_store_size": 1863,
+    "test_id_overlap": 0,
+    "test_fmax": {
+      "deepFRI": 0.569,
+      "deepFRI2 (sequence)": 0.703,
+      "deepFRI2 (structure)": 0.642,
+      "deepFRI2 (fusion)": 0.704
+    },
+    "test_coverage": {
+      "deepFRI": 0.915,
+      "deepFRI2 (sequence)": 1.0,
+      "deepFRI2 (structure)": 1.0,
+      "deepFRI2 (fusion)": 1.0
+    },
+    "test_weighted_fmax": {
+      "deepFRI": 0.413,
+      "deepFRI2 (sequence)": 0.586,
+      "deepFRI2 (structure)": 0.472,
+      "deepFRI2 (fusion)": 0.586
+    }
+  }
+}

@@ -12,7 +12,7 @@ description: >
   annotations.
 
 snapshot: deepgozero_swissprot.yaml
-dataset: deepgozero_swissprot
+dataset: {name: deepgozero_swissprot, params: {published_counts: true}}
 
 ontology:
   relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
@@ -73,7 +73,8 @@ postprocess:
 metrics:
   - id: deepgo_eval
     name: deepgo_eval
-    params: {propagate_pred: false, propagate_truth: false}
+    # At zero the authors evaluate every column of the dense output vector.
+    params: {propagate_pred: false, propagate_truth: false, dense_zero: true}
     thresholds: {start: 0.0, stop: 1.005, step: 0.01}
     weights:
       kind: deepgo_ic
@@ -82,7 +83,7 @@ metrics:
       # the per-aspect pickles hold the protein's WHOLE propagated annotation set, which
       # calculate_ic counts; our per-aspect label tables split it, so count all aspects of the
       # same proteins (see docs/reproductions.md)
-      scope: dataset
+      scope: published
   - id: cafa_eval
     name: cafa_eval
     params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}

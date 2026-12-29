@@ -1,0 +1,44 @@
+{
+  "mf": {
+    "DIAMONDScore": {
+      "tale.fmax": {
+        "obtained": 0.5853324199606534,
+        "published": 0.582,
+        "within_0.005": true
+      },
+      "tale.auprc": {
+        "obtained": 0.5273846808652757,
+        "published": 0.505,
+        "within_0.005": false
+      }
+    }
+  },
+  "cc": {
+    "DIAMONDScore": {
+      "tale.fmax": {
+        "obtained": 0.5496857838042992,
+        "published": 0.548,
+        "within_0.005": true
+      },
+      "tale.auprc": {
+        "obtained": 0.45699572714711323,
+        "published": 0.448,
+        "within_0.005": false
+      }
+    }
+  },
+  "bp": {
+    "DIAMONDScore": {
+      "tale.fmax": {
+        "obtained": 0.3609439289860548,
+        "published": 0.359,
+        "within_0.005": true
+      },
+      "tale.auprc": {
+        "obtained": 0.22151133253830557,
+        "published": 0.207,
+        "within_0.005": false
+      }
+    }
+  }
+}

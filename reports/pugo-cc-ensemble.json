@@ -1,0 +1,143 @@
+{
+  "aspect": "cc",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "pu_ranking_multi": {
+    "raw_mean": {
+      "fmax": 0.7207612239240472,
+      "fmax_threshold": 0.38,
+      "aupr": 0.7754447642760602,
+      "n_proteins": 3565.0
+    },
+    "target_fmax": 0.721,
+    "within_tolerance": true,
+    "mean_then_propagate": {
+      "fmax": 0.7227659133788383,
+      "fmax_threshold": 0.4,
+      "aupr": 0.777660653191425,
+      "n_proteins": 3565.0
+    },
+    "propagate_then_mean": {
+      "fmax": 0.7228207473450126,
+      "fmax_threshold": 0.38,
+      "aupr": 0.7777631154053393,
+      "n_proteins": 3565.0
+    },
+    "selected": [
+      {
+        "epoch": 12,
+        "score": 0.653
+      },
+      {
+        "epoch": 12,
+        "score": 0.652
+      },
+      {
+        "epoch": 8,
+        "score": 0.652
+      },
+      {
+        "epoch": 8,
+        "score": 0.649
+      },
+      {
+        "epoch": 12,
+        "score": 0.651
+      },
+      {
+        "epoch": 12,
+        "score": 0.652
+      },
+      {
+        "epoch": 8,
+        "score": 0.651
+      },
+      {
+        "epoch": 12,
+        "score": 0.652
+      },
+      {
+        "epoch": 12,
+        "score": 0.652
+      },
+      {
+        "epoch": 12,
+        "score": 0.651
+      }
+    ]
+  },
+  "bce": {
+    "raw_mean": {
+      "fmax": 0.7213779304252567,
+      "fmax_threshold": 0.37,
+      "aupr": 0.7171618829556695,
+      "n_proteins": 3565.0
+    },
+    "target_fmax": 0.7091,
+    "within_tolerance": false,
+    "mean_then_propagate": {
+      "fmax": 0.7235157060966643,
+      "fmax_threshold": 0.37,
+      "aupr": 0.7174052373031277,
+      "n_proteins": 3565.0
+    },
+    "propagate_then_mean": {
+      "fmax": 0.7236109143577866,
+      "fmax_threshold": 0.37,
+      "aupr": 0.7172054991293406,
+      "n_proteins": 3565.0
+    },
+    "selected": [
+      {
+        "epoch": 12,
+        "score": 0.653
+      },
+      {
+        "epoch": 16,
+        "score": 0.653
+      },
+      {
+        "epoch": 12,
+        "score": 0.651
+      },
+      {
+        "epoch": 16,
+        "score": 0.653
+      },
+      {
+        "epoch": 16,
+        "score": 0.652
+      },
+      {
+        "epoch": 8,
+        "score": 0.651
+      },
+      {
+        "epoch": 8,
+        "score": 0.65
+      },
+      {
+        "epoch": 16,
+        "score": 0.652
+      },
+      {
+        "epoch": 12,
+        "score": 0.652
+      },
+      {
+        "epoch": 12,
+        "score": 0.651
+      }
+    ]
+  }
+}

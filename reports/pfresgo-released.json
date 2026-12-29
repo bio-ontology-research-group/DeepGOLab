@@ -1,0 +1,38 @@
+{
+  "mf": {
+    "source": "released",
+    "residue_source": "94a6abc029ae13029317b140b7424e012bf8dfbf",
+    "aspect": "mf",
+    "proteins": 3416,
+    "terms": 489,
+    "fmax": 0.7000119111341916,
+    "published": 0.6917,
+    "within_tolerance": false,
+    "original": 0.7000119111341918,
+    "threshold": 0.16
+  },
+  "bp": {
+    "source": "released",
+    "residue_source": "94a6abc029ae13029317b140b7424e012bf8dfbf",
+    "aspect": "bp",
+    "proteins": 3416,
+    "terms": 1943,
+    "fmax": 0.5682912168453583,
+    "published": 0.5678,
+    "within_tolerance": true,
+    "original": 0.5682912168453598,
+    "threshold": 0.09
+  },
+  "cc": {
+    "source": "released",
+    "residue_source": "94a6abc029ae13029317b140b7424e012bf8dfbf",
+    "aspect": "cc",
+    "proteins": 3416,
+    "terms": 320,
+    "fmax": 0.6516430968690385,
+    "published": 0.6737,
+    "within_tolerance": false,
+    "original": 0.6516430968690397,
+    "threshold": 0.04
+  }
+}

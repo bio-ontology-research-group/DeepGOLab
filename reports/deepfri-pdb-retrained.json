@@ -1,0 +1,38 @@
+{
+  "mf": {
+    "proteins": 3415,
+    "terms": 489,
+    "fmax": 0.20519927144050598,
+    "original_checked": true,
+    "n_at_maximum": 1,
+    "grouped_ties": 0.20519926839527414,
+    "fixed_grid_control": 0.20476624072157057,
+    "published": 0.465,
+    "within_tolerance": false,
+    "max_batch_error": 8.940696716308594e-08
+  },
+  "bp": {
+    "proteins": 3415,
+    "terms": 1943,
+    "fmax": 0.27411219477653503,
+    "original_checked": true,
+    "n_at_maximum": 1,
+    "grouped_ties": 0.27411220927288305,
+    "fixed_grid_control": 0.273569393850734,
+    "published": 0.399,
+    "within_tolerance": false,
+    "max_batch_error": 1.043081283569336e-07
+  },
+  "cc": {
+    "proteins": 3415,
+    "terms": 320,
+    "fmax": 0.29070642590522766,
+    "original_checked": true,
+    "n_at_maximum": 40,
+    "grouped_ties": 0.2907064096365084,
+    "fixed_grid_control": 0.28698486479947116,
+    "published": 0.46,
+    "within_tolerance": false,
+    "max_batch_error": 1.564621925354004e-07
+  }
+}

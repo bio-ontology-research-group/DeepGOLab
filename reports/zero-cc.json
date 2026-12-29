@@ -1,0 +1,82 @@
+{
+  "batch": {
+    "epoch": 16,
+    "scores": {
+      "fmax": {
+        "value": 0.6602889719805506,
+        "published": 0.661,
+        "passed": true
+      },
+      "smin": {
+        "value": 10.678209325995516,
+        "published": 10.681,
+        "passed": true
+      },
+      "aupr": {
+        "value": 0.6443451254965176,
+        "published": 0.665,
+        "passed": false
+      },
+      "GO:0005762": {
+        "value": 0.8775058714980708,
+        "published": 0.874,
+        "passed": true
+      },
+      "GO:0022625": {
+        "value": 0.9550020062387553,
+        "published": 0.893,
+        "passed": false
+      },
+      "GO:0042788": {
+        "value": 0.8688856902962696,
+        "published": 0.889,
+        "passed": false
+      },
+      "GO:1904813": {
+        "value": 0.7737325835151923,
+        "published": 0.792,
+        "passed": false
+      }
+    }
+  },
+  "protein": {
+    "epoch": 16,
+    "scores": {
+      "fmax": {
+        "value": 0.6602889719805505,
+        "published": 0.661,
+        "passed": true
+      },
+      "smin": {
+        "value": 10.678209325995516,
+        "published": 10.681,
+        "passed": true
+      },
+      "aupr": {
+        "value": 0.6443451254965173,
+        "published": 0.665,
+        "passed": false
+      },
+      "GO:0005762": {
+        "value": 0.8775058714980708,
+        "published": 0.874,
+        "passed": true
+      },
+      "GO:0022625": {
+        "value": 0.9550020062387553,
+        "published": 0.893,
+        "passed": false
+      },
+      "GO:0042788": {
+        "value": 0.8688856902962696,
+        "published": 0.889,
+        "passed": false
+      },
+      "GO:1904813": {
+        "value": 0.7737325835151923,
+        "published": 0.792,
+        "passed": false
+      }
+    }
+  }
+}

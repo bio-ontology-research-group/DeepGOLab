@@ -1,0 +1,58 @@
+# Protein function library status, 29 December 2026
+
+All seven core areas have implementations and tests. The [recipe guide](../docs/methods.md) distinguishes training, released-weight inference and saved predictions. The [full design](../docs/LIBRARY_OUTLINE.md) still has gaps. A method counts as reproduced from training only when a fresh run meets its published targets under a comparable protocol.
+
+## What works
+
+| Area | Implemented | Remaining limits |
+|---|---|---|
+| Ontology | Graph operations and propagation | Taxon rules need a supplied mask |
+| Annotations and datasets | 6 dataset builders | Some methods prepare data separately |
+| Evaluation | 19 named metrics | Protocols differ across papers |
+| Splits and tools | Split and leakage checks | BLAST+, HMMER and Foldseek checks passed |
+| Predictors and transfer | 26 names including presets and aliases | Names overcount distinct methods |
+| Neural models | Four standard encoders and dedicated graph and attention models | Some stages require the upstream backend |
+| Recipes and command line | 24 standard recipes and 15 method recipes | 12 standard recipes have targets |
+
+The method recipes cover DeepGO-SE, DeepGOZero Table 8, TALE with TALE+, PU-GO, CLEAN, PFresGO, DeepGraphGO, both DeepFRI generations and ProtNote. These files include split variants and separate model stages. ProtNote currently accepts saved predictions only. The ProteInfer-style encoder and residue Transformer can be exchanged in a standard experiment. The original ProteInfer benchmark, general text encoders and a general fine-tuning workflow remain open.
+
+## Verification
+
+The latest regular suite passed all 600 tests. The previous separate run passed 47 slow checks. The latter covered real datasets, upstream releases, cached recipe runs, embedding checks and five small training workflows on IBEX. After installing missing dependencies and updating the shuffled DeepGOPlus regression for the corrected zero threshold, the affected tests passed on rerun. All 46 Rust tests passed. These counts do not establish that every GPU training run reproduces its target.
+
+## What the experiments establish
+
+Counts use each study’s own metrics and the tolerances in the [reproduction audit](reproduction-status.md). See the [retraining results](retraining-results.md) and [score analysis](score-discrepancies.md).
+
+| Method | Result | Outstanding issue |
+|---|---|---|
+| DeepGOPlus | 17, 16 and 15 of 18 across seeds | Shuffled baseline 5 of 18 |
+| PU-GO | 3 of 3 ensemble Fmax targets | Ordinary training scored slightly higher on all three |
+| TALE | 4 of 6 released, 1 of 6 retrained | Original training split |
+| TALE+ | 4 of 6 released, 2 of 6 retrained | [No mixing weight fits both biological process targets on this replay](score-discrepancies.md#limits-on-changing-the-score-threshold-and-mixture) |
+| DeepGOZero | [64 of 64 journal values from released files](deepgozero-journal.json) | Retraining matched 8 of 25 standard and 3 of 16 held-out checks |
+| DeepGO-SE | [12 of 12 Swiss-Prot scores with corrected weights](deepgose-ensemble.json) | Fresh ensemble training unverified. [Historical InterPro inputs empty](score-discrepancies.md#deepgo-se-changed-between-versions) |
+| [CLEAN](clean-split100.json) | Released weighted F1 of 0.49668 against 0.497 | Training remains unverified |
+| [PFresGO](pfresgo-released.json) | 1 of 3 released Fmax targets | Original evaluator agrees on all 3 |
+| [DeepGraphGO](deepgraphgo-mf.json) | 2 of 3 targets after retraining | [Averaging raises biological process Fmax](deepgraphgo-members.json) |
+| [ProtNote](protnote-released.json) | 2 of 2 from released outputs | Training and text aggregation unverified |
+| DeepFRI 1 | Three PDB-only fits and two merged fits | [ReLU scores 0.542 against GearNet’s 0.465](deepfri-merged-relu-mf.json) |
+| DeepFRI 2 | 6 of 6 released sequence scores | Two structure fits complete, test inputs missing |
+
+ProteInfer, GearNet-Edge and ProtBoost have partial checks. These cover individual steps such as preparing inputs, splitting data or evaluating predictions.
+
+### DeepFRI
+
+The [new PDB-only results](deepfri-pdb-retrained.json) cover 3,415 structures. Fmax is the best balance of precision and recall across score thresholds. Higher is better.
+
+| Prediction | Retrained Fmax | GearNet reference |
+|---|---:|---:|
+| Molecular function | 0.205 | 0.465 |
+| Biological process | 0.274 | 0.399 |
+| Cellular component | 0.291 | 0.460 |
+
+Our first replay loaded ELU-trained weights into the ReLU architecture from a different release. Those [invalid results](deepfri-invalid-relu.json) are retained only for diagnosis. Restoring ELU in all three graph layers fixes the undefined biological process score and improves every branch. Each corrected score agrees with the original TorchDrug evaluation code. The remaining gap is open. An [exact sequence audit](deepfri-overlap.json) found no test duplicates and 285 training sequences in validation after combining the releases. The PDB-only fit differs from the merged training data associated with the released model. The exact weights used in the GearNet paper are unknown. See [the controlled comparison](score-discrepancies.md#deepfri-1-graph-activation).
+
+The [merged molecular function run](deepfri-merged-mf.json) stopped at epoch 12 with epoch 7 selected. Both scorers returned an undefined Fmax on the 98 tied maxima. Grouping ties gives 0.211 against 0.205 for the PDB-only fit under the same rule. The [second merged run](deepfri-merged-relu-mf.json) used the released model's ReLU activation throughout. Validation selected epoch 10 of 15. The original evaluator and library agreed on Fmax of 0.542, exceeding the GearNet reference of 0.465. The exact reference weights remain unknown.
+
+[DeepFRI 2 input preparation](../benchmarks/DeepFRI-runs.md) covers all 132,667 distinct training and validation proteins. The sequence and structure loaders passed forward checks. The molecular function and cellular component structure models each finished 20 epochs. The sequence retraining runs are separate from the published replay. The original AlphaFold 3 test structures are still missing. See the [training log and scoring instructions](../benchmarks/DeepFRI-runs.md#handoff-at-0024-riyadh-on-29-december) for the merged and structure fits.

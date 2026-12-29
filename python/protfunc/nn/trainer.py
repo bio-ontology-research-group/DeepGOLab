@@ -27,9 +27,10 @@ class TrainerConfig(BaseModel):
 
     epochs: int = 30
     batch_size: int = 64
+    shuffle: bool = True
     lr: float = 1e-3
     weight_decay: float = 0.0
-    optimizer: str = "adam"  # adam | adamw | sgd
+    optimizer: str = "adam"  # adam | keras_adam | adamw | sgd
     eps: float = 1e-8  # Adam/AdamW denominator; torch uses 1e-8, Keras 1e-7 (deepgoplus.py trains in Keras)
     scheduler: str | None = None  # None | cosine | step | multistep | plateau
     scheduler_params: dict = Field(default_factory=dict)
@@ -48,7 +49,34 @@ def resolve_device(device: str) -> torch.device:
     return torch.device(device)
 
 
+class KerasAdam(torch.optim.Adam):
+    """TF 1.12 Keras Adam places epsilon before the second-moment bias correction.
+
+    torch divides by sqrt(v / (1 - beta2**t)) + eps. Rescale eps each step to
+    implement Keras's sqrt(v) + eps denominator with the same moments.
+    All parameters in a group must advance together, as in the dense Keras model.
+    """
+
+    def step(self, closure=None):
+        if closure is not None:
+            raise ValueError("keras_adam requires explicit gradients")
+        eps = [g["eps"] for g in self.param_groups]
+        try:
+            for group in self.param_groups:
+                if any(p.grad is None for p in group["params"]):
+                    raise ValueError("keras_adam expects a gradient for every parameter")
+                state = self.state.get(group["params"][0], {})
+                step = int(state.get("step", 0)) + 1
+                group["eps"] /= math.sqrt(1 - group["betas"][1] ** step)
+            return super().step()
+        finally:
+            for group, original in zip(self.param_groups, eps):
+                group["eps"] = original
+
+
 def make_optimizer(params, cfg: TrainerConfig):
+    if cfg.optimizer == "keras_adam":
+        return KerasAdam(params, lr=cfg.lr, weight_decay=cfg.weight_decay, eps=cfg.eps)
     if cfg.optimizer == "adam":
         return torch.optim.Adam(params, lr=cfg.lr, weight_decay=cfg.weight_decay, eps=cfg.eps)
     if cfg.optimizer == "adamw":

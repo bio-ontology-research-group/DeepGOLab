@@ -1,14 +1,14 @@
 # reproductions
 
+[Upcoming methods and first checks](../benchmarks/README.md) tracks work in progress separately from completed runs.
+
 Two published baselines are reproduced here from the authors' own data and their own evaluation
 code's conventions, and the same predictions are additionally scored under the official CAFA
 conventions.  The second number is a new result: it has no published counterpart, and it shows how
 much of a reported value is the method and how much is the protocol.
 
-Both papers are read from the **bioRxiv preprint text**, not from the journal version:
-`/mnt/data2/leechuck/gspa/literature/pfp_library_2026_12/txt/`.  Every target in the recipes
-quotes the table and the line it comes from; the peer-reviewed versions may carry different
-numbers.
+The historical comparisons below started from the bioRxiv preprints. The [DeepGOZero journal replay](../reports/deepgozero-journal.json) and [DeepGO-SE ensemble](reproductions/deepgose.md) use the final tables. The original texts are in
+`/mnt/data2/leechuck/gspa/literature/pfp_library_2026_12/txt/`.  See the [version comparison](../reports/score-discrepancies.md) before comparing a preprint target with a journal score.
 
 * "paper metric" = `protfunc.metrics.deepgo_eval`, which follows `evaluate*.py` of DeepGOPlus /
   DeepGOZero: threshold grid `t/100` for `t` in `0..100`, the aspect root always removed, only
@@ -81,96 +81,43 @@ but a different AUPR.  The published AUPR matches the code, not the equation.
 
 ## UniProtKB/Swiss-Prot (DeepGOZero, Kulmanov et al. 2022)
 
-`deepgozero_swissprot`, splits `identity50_{aspect}`, DIAMOND database = train+valid as
-`run_diamond.sh` builds it.  **Fmax is exact for all three aspects and Smin passes for MF and CC;
-BP Smin misses by 0.001 over its tolerance and the three AUPR values are too low.**  Both
-differences were traced to their cause (below).  The paper has no Naive row, so Naive is reported
-without a target.
+**15 of 18 baseline scores matched on 27 December 2026.** The same predictions had matched
+9 of 18 scores with the old evaluator. The data use the published 50% sequence identity split.
+We checked the targets against the preprint, including the MLP trained on InterPro domains.
+The full DeepGOZero model is a separate experiment.
 
+| Method and category | Fmax, ours / paper | Smin, ours / paper | AUPR, ours / paper |
+|---|---|---|---|
+| DiamondScore MF | 0.623 / 0.623 | 10.134 / 10.145 | 0.381 / 0.380 |
+| DiamondScore BP | 0.444 / 0.444 | 45.008 / 45.040 | 0.313 / 0.313 |
+| DiamondScore CC | 0.581 / 0.581 | 11.090 / 11.092 | 0.352 / 0.352 |
+| MLP MF | 0.658 / 0.657 | **9.745 / 9.857** | **0.663 / 0.655** |
+| MLP BP | 0.456 / 0.460 | **44.127 / 43.987** | 0.430 / 0.435 |
+| MLP CC | 0.667 / 0.667 | 10.573 / 10.523 | 0.665 / 0.670 |
 
-| predictor | aspect | metric | published | ours (paper metric) | ours (CAFA metric) |
-|---|---|---|---|---|---|
-| naive | mf | fmax | – | 0.326 | 0.326 |
-| naive | mf | smin | – | 14.791 | 15.227 |
-| naive | mf | aupr | – | 0.191 | 0.270 (wFmax) |
-| naive | bp | fmax | – | 0.312 | 0.312 |
-| naive | bp | smin | – | 49.814 | 38.184 |
-| naive | bp | aupr | – | 0.216 | 0.255 (wFmax) |
-| naive | cc | fmax | – | 0.598 | 0.598 |
-| naive | cc | smin | – | 12.203 | 10.946 |
-| naive | cc | aupr | – | 0.476 | 0.411 (wFmax) |
-| diamond_score | mf | fmax | 0.623 | 0.623 | 0.623 |
-| diamond_score | mf | smin | 10.145 | 10.133 | 10.362 |
-| diamond_score | mf | aupr | 0.380 **✗** | 0.325 | 0.581 (wFmax) |
-| diamond_score | bp | fmax | 0.444 | 0.444 | 0.444 |
-| diamond_score | bp | smin | 45.040 **✗** | 44.989 | 34.224 |
-| diamond_score | bp | aupr | 0.313 **✗** | 0.268 | 0.399 (wFmax) |
-| diamond_score | cc | fmax | 0.581 | 0.581 | 0.581 |
-| diamond_score | cc | smin | 11.092 | 11.090 | 9.916 |
-| diamond_score | cc | aupr | 0.352 **✗** | 0.288 | 0.471 (wFmax) |
-| mlp | mf | fmax | 0.657 | 0.658 | 0.658 |
-| mlp | mf | smin | 9.857 **✗** | 9.743 | 9.987 |
-| mlp | mf | aupr | 0.655 **✗** | 0.649 | 0.604 (wFmax) |
-| mlp | bp | fmax | 0.460 | 0.456 | 0.456 |
-| mlp | bp | smin | 43.987 **✗** | 44.106 | 33.552 |
-| mlp | bp | aupr | 0.435 **✗** | 0.421 | 0.401 (wFmax) |
-| mlp | cc | fmax | 0.667 | 0.667 | 0.667 |
-| mlp | cc | smin | 10.523 | 10.572 | 9.434 |
-| mlp | cc | aupr | 0.670 **✗** | 0.659 | 0.529 (wFmax) |
+Bold pairs miss the original tolerance. Comparisons use full precision. MF, BP and CC mean molecular
+function, biological process and cellular component. Naive has no target in this paper.
 
-`mlp` is the InterPro baseline of Tables 3–5 (`deepgopro.py`), trained on an IBEX GPU (55 / 105 /
-69 min for MF / BP / CC).  **Fmax reproduces in all three aspects** -- 0.658 / 0.456 / 0.667
-against a published 0.657 / 0.460 / 0.667 -- and CC Smin passes.  The two remaining Smin values
-and the three AUPR values miss for the two reasons already measured on DiamondScore above: the
-information-content term space (Smin) and the dense threshold-0 point (AUPR).  Adding that one
-point to the MLP curve as `evaluate.py` has it gives AUPR **0.663 / 0.430 / 0.665** against a
-published 0.655 / 0.435 / 0.670, i.e. BP and CC inside the tolerance and MF above it
-(`probe_aupr_deepgozero.py <aspect> runs/dgz/predictions/mlp__<aspect>__test.npz`).
+### Why the scores changed
 
-### Why the BP Smin is 44.989 and not 45.040
-
-Smin is entirely determined by the information content, and the information content is a count
-over annotation lists.  Two things had to be matched before MF and CC agreed:
-
-1. `calculate_ic` takes the minimum over **all** parents of a term, including `part_of` parents in
-   another aspect, and counts them in whole-protein annotation lists.  Our per-aspect label matrix
-   has only this aspect's terms.  `weights.scope: dataset` fixes that; it moved MF Smin from
-   10.913 to 10.133 against a published 10.145.
-2. The counts come from train + valid + test, as `evaluate.py` does.
-
-What is left is the term space itself.  `tests/integration/probe_ic_deepgozero.py` recomputes the
-information content directly from the authors' per-aspect pickles and scores the same prediction
-with it: BP Smin 45.008, i.e. inside the 0.05 tolerance.  The residual 0.02 between 44.989 and
-45.008 is our dataset builder resolving alternative ids to their primary term and dropping terms
-that are obsolete in the pinned GO release, which changes a few counts.  This is a difference in
-the data preparation, not in the metric, and it is not worth changing the dataset for: the dataset
-module documents the published term counts, and changing them would break its own tests.
-
-### Why the AUPR values are too low
-
-`evaluate.py` builds a **dense** score vector over all of `terms.pkl` for every protein and scores
-it at thresholds `0.0, 0.01, ... 1.0`.  At threshold 0.0 the comparison `score >= 0.0` is true for
-every term, so the first point of the curve predicts the entire term space for every protein:
-for MF that is precision 0.001630 at recall 1.000000.  `np.trapz` then adds a trapezoid that
-stretches to recall 1 and contributes about 0.055 of their AUPR.
-
-Our predictions are sparse matrices, and a sparse matrix cannot hold an explicit zero: a term that
-received no score is simply absent, so the threshold-0 point covers only the terms a predictor
-actually scored.  `tests/integration/probe_aupr_deepgozero.py` reconstructs their curve and
-replaces that one point: **AUPR 0.3805 against a published 0.380**.  The remaining 100 points of
-the curve agree.
-
-This is a representational difference, and the published value is an artefact of evaluating a
-dense vector of mostly-zero scores.  We did not add the artificial point to our own numbers.  The
-Fmax is unaffected because that first point has an F of 0.003.
+1. The authors' dense output vector predicts every output term at threshold zero. Sparse storage
+   had omitted these zero scores, shortening the precision–recall curve. Enabling `dense_zero`
+   raised the pass count from 9 to 14. It changes the zero point only. DiamondScore MF AUPR
+   moved from 0.325 to 0.381 against 0.380.
+2. Their evaluator counts each protein's original annotation set in its own split before resolving
+   alternative identifiers and separating the three categories. With `published_counts: true` the
+   dataset stores these counts by fold. The recipe's `scope: published` uses them for information
+   content only, including train, validation and test as specified by the paper. DiamondScore BP
+   Smin moved from 44.989 to 45.008 against 45.040, bringing the total to 15. The CAFA metric
+   continues to use training information only. The three remaining misses are open.
 
 ### Observation: the two protocols agree on Fmax and disagree on Smin
 
-In every row above the CAFA Fmax equals the DeepGO Fmax to three decimals.  The two
+In these baseline runs the CAFA Fmax equals the DeepGO Fmax to three decimals.  The two
 protocols differ in the threshold grid and in how a protein without a prediction is handled, and
 on these benchmarks neither matters: every test protein has a non-empty truth and every predictor
 scores something for nearly every protein.  Smin, by contrast, differs by up to 11 units in BP
-(44.99 vs 34.22), purely because of the weights: DeepGO's information content is computed from the
+(45.01 vs 34.22), purely because of the weights: DeepGO's information content is computed from the
 test annotations as well and is not the information accretion of CAFA.  A Smin is only comparable
 between papers that use the same weighting.
 
@@ -182,6 +129,8 @@ between papers that use the same weighting.
 of Table 8).  The model is the `neural` predictor with the `el_embedding` scorer (`python/protfunc/nn/el.py`);
 it trains on a GPU of a cluster and the recipe is then run on the workstation against the cache
 (docs/recipes.md, "Running on a cluster").
+
+[Journal Table 8](https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/) revised the trained biological process targets. The [release replay](methods.md#deepgozero) recovers all 64 rounded journal entries. Its two held-out columns come from saved curves. The [fresh training results](../reports/library-status.md) remain separate.
 
 ### What the published model is, from the authors' code
 
@@ -226,7 +175,11 @@ aspects the arrays are **identical to those of the authors' `load_normal_forms`*
 45,264 classes for MF (6,868 term-space classes plus 38,396 classes that exist only through the axioms).  Nine
 lines that fit none of the four shapes (`SubPropertyOf` property-chain lines) are skipped and counted.
 
-### DeepGOZero: results so far (2026-12-26)
+### DeepGOZero results
+
+See the [27 December scoring audit](../reports/retraining.md) for the completed molecular function run, the 18 archived protein scores and the Table 8 ranking correction.
+
+#### Earlier results from 26 December
 
 The 256-epoch trainings are queued on IBEX, so Tables 3-5 and 8 have no from-scratch result yet.  Evidence so far
 (details and logs in `reports/deepgozero.md`, `reports/deepgozero_evidence/`):
@@ -263,14 +216,8 @@ block itself: their `MLPBlock` is `Linear -> ReLU -> LayerNorm -> Dropout` in th
 ours.  `tests/recipes/test_published_hyperparameters.py` pins all of these against the authors'
 code, so a later edit of the recipe cannot silently drift away from them again.
 
-**Result.**  With the four corrections the MLP goes from nine failed targets to four passed: Fmax
-is reproduced in all three aspects (0.658 / 0.456 / 0.667 against 0.657 / 0.460 / 0.667, MF Fmax
-0.631 -> 0.658) and CC Smin passes.  What is left are the two differences that were already
-measured on DiamondScore and are not specific to the MLP: MF Smin 9.743 and BP Smin 44.106 against
-9.857 and 43.987, inside the same +-0.12 band as the information-content term space difference
-above (and MF is *better* than published, not worse); and the three AUPR values, which the dense
-threshold-0 point accounts for -- restoring it gives 0.663 / 0.430 / 0.665 against
-0.655 / 0.435 / 0.670.
+**Result.** The training changes brought the MLP from zero to four matches out of nine.
+The evaluation changes above then brought it to six. All three Fmax targets match.
 
 ## CAFA3: DeepGOCNN and DeepGOPlus (Kulmanov & Hoehndorf 2020, Table 2)
 
@@ -358,105 +305,48 @@ alpha was picked by looking at the test numbers.
 
 ### DeepGOCNN and DeepGOPlus trained here
 
-Trained on IBEX (one GTX 1080 Ti, 89 min for the 12 epochs over 60,156 training sequences; this
-workstation has no usable GPU and is not allowed to train).  The combiner, the DIAMOND transfer
-and all metrics then ran here in 36 s on the returned prediction cache.  **4 of the 18 targets are
-within tolerance; all of them are BP.**
+The [published-order recipe](../recipes/deepgoplus_cafa3_keras_adam.yaml) follows the archived training order and the historical Adam update. Its three [independent runs](../reports/deepgoplus-zero-corrected.json) match 17, 16 and 15 of 18 targets for seeds 0, 1 and 2. The mean matches 17. For seed 0 the CNN molecular function Fmax is 0.426 against 0.420. For the three-run mean the outstanding measure is the combined molecular function Fmax of 0.5405 against 0.547.
+
+The [shuffled baseline](../recipes/deepgoplus_cafa3.yaml) below uses PyTorch Adam. The IBEX run took 89 minutes for 12 epochs over 60,156 training sequences. With the corrected zero threshold it matches **5 of 18 targets**, all in biological process.
 
 | | MF | BP | CC |
 |---|---|---|---|
 | DeepGOCNN Fmax (published 0.420 / 0.378 / 0.607) | 0.395 | **0.377** | 0.594 |
 | DeepGOCNN Smin (published 9.711 / 24.234 / 8.153) | 9.936 | 24.011 | 8.254 |
-| DeepGOCNN AUPR (published 0.355 / 0.323 / 0.616) | 0.318 | 0.317 | 0.588 |
+| DeepGOCNN AUPR (published 0.355 / 0.323 / 0.616) | 0.326 | **0.324** | 0.593 |
 | DeepGOPlus Fmax (published 0.547 / 0.470 / 0.625) | 0.528 | **0.469** | 0.614 |
 | DeepGOPlus Smin (published 8.660 / 22.514 / 7.804) | 8.718 | **22.473** | 7.888 |
-| DeepGOPlus AUPR (published 0.489 / 0.405 / 0.631) | 0.473 | **0.404** | 0.609 |
+| DeepGOPlus AUPR (published 0.489 / 0.405 / 0.631) | 0.478 | **0.407** | 0.613 |
 
-The whole DeepGOPlus BP row reproduces and so does the DeepGOCNN BP Fmax; the DeepGOCNN BP Smin
-and AUPR are 0.22 and 0.006 short, which the score floor below accounts for in the AUPR.  The
-DeepGOCNN MF and CC Fmax are 0.025 and 0.013 of
-Fmax short.  The alphas tuned on the validation fold are MF 0.50, BP 0.58, CC 0.40 (the grid of
-`alphas.py` is 0.40 .. 0.69, so CC sits on its lower edge).  Four separate measurements narrow
-down what the difference is and what it is not.
+For biological process, the CNN matches Fmax and precision–recall area but misses semantic distance by 0.223. The validation-selected mixing weights are 0.50 for molecular function, 0.58 for biological process and 0.40 for cellular component.
 
-**It is not the evaluation.**  Their published predictions score Table 2 line 349 exactly (above).
+**Scoring control.** The released predictions recover the published scores. The imported model weights reproduce the authors’ predictions within 0.0000017. Earlier scoring dropped every CNN output below 0.01 at threshold zero. The current evaluator restores the 5,220 output terms and their ancestors at zero, and includes additional similarity hits for the combined predictor. This changes the shuffled CNN biological process precision–recall area from 0.317 to 0.324 against 0.323. The [controls](../reports/retraining.md) explain why declaring every ontology term predicted at zero would give a different result.
 
-**It is not the model.**  Their own trained weights, loaded into our encoder and our scorer,
-reproduce their predictions to 1.7e-6 (above).
+**Initialization and optimizer.** Changing the output layer to Glorot uniform and then
+the Adam epsilon to 1e-7 gave molecular function Fmax of 0.386, 0.398 and 0.395 across
+the starting and two modified runs. This does not estimate seed variability. Matching the
+numeric epsilon still leaves a difference in the Adam formula.
 
-**It is not the score floor, except in AUPR.**  A sparse score matrix cannot hold an explicit
-zero, so the recipe drops scores below `floor: 0.01`.  Applying the same floor to the authors'
-own predictions (`work/ref/floor_effect.py`, a throw-away script) changes nothing at all in Fmax
-or Smin and lowers AUPR from 0.355 / 0.323 / 0.616 to **0.348 / 0.315 / 0.612**.  Against that
-floored reference the BP AUPR of 0.317 is 0.002 short, not 0.006.
+**Which checkpoint was released?** The bundled log cannot support the earlier explanation
+that the published network was selected on pass five. The [training audit](../reports/retraining.md)
+found that the saved model has 5,640 optimizer steps, consistent with three complete passes at
+batch size 32. The validation predictions give a mean loss of 0.038799, compared with 0.038707
+in our run. The bundled log's minimum was 0.039561.
 
-**It is not the output-layer initialisation or the Adam epsilon, though both were wrong.**
-`create_model` gives `dense_out` no `kernel_initializer`, so Keras uses `glorot_uniform` with a
-zero bias, while `nn.Linear` uses Kaiming-uniform weights and a uniform bias; for the
-8,192 -> 5,220 output layer the two differ by about a factor of two in scale.  `FlatScorer` gained
-an `init` option and the recipe asks for the Keras one.  Their `model.h5` also records the
-optimiser they trained with (`training_config`: `lr 3e-4, beta_1 0.9, beta_2 0.999, epsilon 1e-07`)
--- the Keras Adam epsilon, not torch's 1e-8; `TrainerConfig` gained `eps` and the recipe sets it.
-Three runs that differ only in these two settings give MF Fmax 0.386 (torch defaults), 0.398
-(Keras init) and 0.395 (Keras init + Keras epsilon), and CC Fmax 0.588 / 0.597 / 0.594.  The
-initialisation is worth 0.012 of MF Fmax and the epsilon nothing; the spread between the last two
-also bounds the run-to-run noise of this training at about 0.003 of Fmax, which is well below the
-0.025 that MF is short.
-
-**What is left: which checkpoint the run lands on.**
-`training.csv`, their own Keras log, ships in the tarball, and `NeuralPredictor.describe()` now
-carries ours, so the two curves can be put side by side:
-
-| epoch | their train loss | their val loss | our train loss | our val loss |
-|---|---|---|---|---|
-| 0 | 0.04976 | 0.04365 | 0.04452 | 0.04192 |
-| 1 | 0.04250 | 0.04170 | 0.03922 | 0.03957 |
-| 2 | 0.04006 | 0.04040 | 0.03468 | **0.03871** |
-| 3 | 0.03737 | 0.03959 | 0.02918 | 0.03899 |
-| 4 | 0.03426 | **0.03956** | 0.02381 | 0.04001 |
-| 5 | 0.03101 | 0.04011 | 0.01932 | 0.04131 |
-| 6-9 | 0.02816 .. 0.01976 | 0.04056 .. 0.04464 | 0.01567 .. 0.01086 | 0.04282 .. 0.04627 |
-
-Both runs keep the epoch in bold -- `ModelCheckpoint(save_best_only=True)` for them, early
-stopping with the best state restored for us -- and ours keeps a model with a **lower** validation
-cross-entropy than theirs, 0.0387 against 0.0396.  So the model we evaluate is not undertrained:
-by the objective that both scripts select on, it is the better of the two.  The operating points
-agree too: the threshold that maximises Fmax is 0.11 / 0.18 / 0.31 for their predictions and
-0.10 / 0.21 / 0.35 for ours, so the scores are not mis-scaled.
-
-The obvious next guess, that our run goes too far for the small aspects -- one network carries all
-5,220 terms, 3,992 of them (76 %) BP against 677 MF and 551 CC, so the loss is BP-dominated --
-was tested and is **wrong**.  Two more runs took the same recipe and the same seed and only
-stopped elsewhere on the identical trajectory:
+Two earlier runs stopped elsewhere on the same training trajectory.
 
 | checkpoint | validation loss | MF Fmax | BP Fmax | CC Fmax |
 |---|---|---|---|---|
 | after epoch 1 (recipe with `epochs: 2`) | 0.03956 | 0.367 | 0.365 | 0.584 |
 | after epoch 2, what the recipe keeps | **0.03871** | 0.395 | 0.377 | 0.594 |
 | after epoch 4 (`epochs: 5`, `early_stopping: null`) | 0.04004 | **0.424** | **0.391** | 0.578 |
-| their checkpoint, published | 0.03956 | 0.420 | 0.378 | 0.607 |
+| released validation predictions | 0.03880 | 0.420 | 0.378 | 0.607 |
 
-The epoch-1 model sits on their validation loss to five decimals (0.039556 against 0.039561) and
-is *worse* in every aspect, so matching their loss does not buy their Fmax.  Training two epochs
-further, which the validation loss says is overfitting, pushes MF to 0.424 and BP to 0.391 --
-both above the published values -- while CC falls to 0.578.
+The shorter run matches the log minimum, which belongs to an unverified training history.
+The longer run improves MF and BP while reducing CC.
 
-So Fmax is not monotone in the validation cross-entropy and the three aspects do not peak at the
-same epoch: MF and BP keep improving well past the loss optimum, CC peaks at it.  One shared
-network and one shared selection criterion cannot be at all three optima at once, and the
-published row is not a point of our trajectory at all -- its CC 0.607 is above everything we
-measured (best 0.594), while its MF 0.420 needs the epoch where our CC has dropped to 0.578.
-Which checkpoint a run lands on is therefore worth 0.06 of MF Fmax here, far more than any
-constant in the recipe, and it is decided by a criterion that is only loosely coupled to the
-reported metric.
+The three categories peak at different points in these runs. The recipe selects the
+lowest validation loss. Selecting a different epoch using test scores would bias the comparison.
 
-The recipe keeps their rule (lowest validation loss) and reports what that gives, 0.395 / 0.377 /
-0.594.  Choosing epoch 4 instead would put MF and BP above the paper and CC further below it; it
-would also be picking an epoch because of its test numbers, which is exactly what a reproduction
-must not do.
-
-This is the one difference that is not resolved, and it is a property of the published training
-procedure -- one network over three aspects, selection on a single cross-entropy, 12 epochs --
-rather than of a constant we could read out of their code.  Every constant that their code or
-their checkpoint does record is now in the recipe and pinned by
-`tests/recipes/test_published_hyperparameters.py`.
+The effect of training order, the Adam update and the initialization distribution is under
+investigation. The original recipe remains the control. See the [comparison plan](../reports/retraining.md).

@@ -1,0 +1,32 @@
+{
+  "torchdrug": "6066fbd82360abb5f270cba1eca560af01b8cc90",
+  "torch": "2.16.0+cpu",
+  "cpu_scores": {
+    "distinct": {
+      "defined": 32,
+      "undefined": 0,
+      "max_error": 0.0,
+      "max_grouped_gap": 4.074700388212449e-08
+    },
+    "ties": {
+      "defined": 27,
+      "undefined": 5,
+      "max_error": 0.0,
+      "max_grouped_gap": 0.032245630595669844
+    }
+  },
+  "coverage": {
+    "test_files": 3415,
+    "unique_chains": 3415,
+    "missing_flags": 0,
+    "missing_structures": 1,
+    "kept_before_parsing": 3415,
+    "empty_labels": {
+      "mf": 0,
+      "bp": 0,
+      "cc": 0
+    },
+    "annotation_sha256": "6748e4e5f2d5024e31763f524b6df5132eebc8ccc1d8d6470faee6049c9065e9",
+    "test_sha256": "434aa56e5f2d64d4ed5d0a893b160c4adb7fe387feff0f69a45ebff2c91e9226"
+  }
+}

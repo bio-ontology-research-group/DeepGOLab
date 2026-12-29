@@ -1,0 +1,92 @@
+{
+  "mf": {
+    "deepgozero": {
+      "fmax": {
+        "reference": 0.657,
+        "obtained": 0.6567921611141023
+      },
+      "smin": {
+        "reference": 9.808,
+        "obtained": 9.80425448470813
+      },
+      "aupr": {
+        "reference": 0.657,
+        "obtained": 0.6568645045520538
+      }
+    },
+    "mlp": {
+      "fmax": {
+        "reference": 0.657,
+        "obtained": 0.6565942073451564
+      },
+      "smin": {
+        "reference": 9.857,
+        "obtained": 9.854301609339768
+      },
+      "aupr": {
+        "reference": 0.655,
+        "obtained": 0.6551868326895165
+      }
+    }
+  },
+  "bp": {
+    "deepgozero": {
+      "fmax": {
+        "reference": 0.451,
+        "obtained": 0.45144787386240026
+      },
+      "smin": {
+        "reference": 44.621,
+        "obtained": 44.590288251375185
+      },
+      "aupr": {
+        "reference": 0.422,
+        "obtained": 0.4219303459093776
+      }
+    },
+    "mlp": {
+      "fmax": {
+        "reference": 0.46,
+        "obtained": 0.45960315495157833
+      },
+      "smin": {
+        "reference": 43.987,
+        "obtained": 43.9553295518401
+      },
+      "aupr": {
+        "reference": 0.435,
+        "obtained": 0.4355087585368035
+      }
+    }
+  },
+  "cc": {
+    "deepgozero": {
+      "fmax": {
+        "reference": 0.661,
+        "obtained": 0.6608499807350193
+      },
+      "smin": {
+        "reference": 10.681,
+        "obtained": 10.677082860387848
+      },
+      "aupr": {
+        "reference": 0.665,
+        "obtained": 0.6652587111421956
+      }
+    },
+    "mlp": {
+      "fmax": {
+        "reference": 0.667,
+        "obtained": 0.6667710706375862
+      },
+      "smin": {
+        "reference": 10.523,
+        "obtained": 10.521615530026848
+      },
+      "aupr": {
+        "reference": 0.67,
+        "obtained": 0.6697942367092937
+      }
+    }
+  }
+}

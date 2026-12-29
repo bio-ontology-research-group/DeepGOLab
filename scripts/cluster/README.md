@@ -1,9 +1,13 @@
 # Running a recipe step on a Slurm cluster
 
-Written for KAUST IBEX (`ssh ibex`, account `pi-hohndor`, partitions `gpu` and `batch`), but nothing
-here is IBEX-specific except the paths and the account.  The idea is in `docs/recipes.md`, "Running
-on a cluster": only the training step runs remotely, and the result travels back as a prediction
-cache entry, not as a model.
+Prefer ORIX for GPU training. Stage data in the user's ORIX data directory and run CPU preparation separately.
+Start with a short trial of the actual training command. Monitor each GPU every 30 seconds with
+`srun --jobid=<id> --overlap nvidia-smi --query-gpu=index,utilization.gpu,memory.used --format=csv -l 30`.
+Check sustained utilisation of at least 75% on each GPU before scheduling long jobs. Repeat the check
+a few minutes after launch and on later visits. Preserve the published training settings when measuring throughput.
+
+Use IBEX when the workload cannot use ORIX efficiently. The scripts and paths below are IBEX examples.
+See [Running on a cluster](../../docs/recipes.md#running-on-a-cluster) for prediction caching.
 
 ## Once per cluster
 

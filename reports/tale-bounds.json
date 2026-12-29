@@ -1,0 +1,51 @@
+{
+  "mf": {
+    "training": 38323,
+    "test": 1916,
+    "labelled": 1916,
+    "terms": 6381,
+    "method": "TALE",
+    "published": 0.578,
+    "released_grid": 0.554959888695031,
+    "all_thresholds": 0.5551954491993241
+  },
+  "bp": {
+    "training": 54206,
+    "test": 2836,
+    "labelled": 2836,
+    "terms": 19939,
+    "method": "TALE+",
+    "published": 0.459,
+    "released_grid": 0.42146388684961994,
+    "hits_sha256": "9f75313a4cd30f6ecf11b268dfabb42a524b5dfc21c83fbf4ae2a4be83808f00",
+    "weight_half": {
+      "tale.fmax": 0.42146388684961994,
+      "tale.auprc": 0.2857673688636698
+    },
+    "post_hoc_weight_tenth": {
+      "tale.fmax": 0.45863042272550847,
+      "tale.auprc": 0.24239798977219063
+    },
+    "area_target": 0.326,
+    "weight_splits": [
+      0.005,
+      0.25
+    ],
+    "area_upper_bound_middle": 0.31349629967656967,
+    "fmax_upper_bound_low": 0.3612222298524731,
+    "fmax_upper_bound_high": 0.45068782563297466,
+    "all_thresholds_weight_half": 0.42156081450768784,
+    "initial_bins": 1,
+    "max_bisections": 26,
+    "refine_above": 0.445,
+    "equation_max_bound_location": {
+      "threshold": 0.10999999940395355,
+      "interval": [
+        0.12160177528858185,
+        0.12160179018974304
+      ]
+    },
+    "equation_upper_bound": 0.4590036360010167,
+    "script_upper_bound": 0.44468999508207085
+  }
+}

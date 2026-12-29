@@ -1,3 +1,5 @@
+> **27 December update.** The [training audit](retraining.md) supersedes the checkpoint diagnosis and baseline match counts in this historical report.
+
 # Report: DeepGOCNN / DeepGOPlus on CAFA3, and the InterPro MLP of DeepGOZero
 
 Branch `wp/deepgoplus`, worktree `/mnt/data2/leechuck/protfunc-wt/deepgoplus`.

@@ -1,0 +1,42 @@
+{
+  "aspect": "cc",
+  "seed": 0,
+  "pu_ranking_multi": {
+    "best": {
+      "epoch": 12,
+      "score": 0.653
+    },
+    "epochs": 17,
+    "raw": {
+      "fmax": 0.7155017677859923,
+      "fmax_threshold": 0.37,
+      "aupr": 0.7652621234743215,
+      "n_proteins": 3565.0
+    },
+    "propagated": {
+      "fmax": 0.7181506030771911,
+      "fmax_threshold": 0.38,
+      "aupr": 0.7680768743553944,
+      "n_proteins": 3565.0
+    }
+  },
+  "bce": {
+    "best": {
+      "epoch": 12,
+      "score": 0.653
+    },
+    "epochs": 17,
+    "raw": {
+      "fmax": 0.7184235668339873,
+      "fmax_threshold": 0.36,
+      "aupr": 0.7095662389568334,
+      "n_proteins": 3565.0
+    },
+    "propagated": {
+      "fmax": 0.7205777920942543,
+      "fmax_threshold": 0.37,
+      "aupr": 0.7100121087327236,
+      "n_proteins": 3565.0
+    }
+  }
+}

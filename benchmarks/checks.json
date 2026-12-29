@@ -1,0 +1,54 @@
+{
+  "clean": {
+    "n_price": 149,
+    "weighted_f1": 0.4947394527986633
+  },
+  "tale": {
+    "mf": {
+      "tale.fmax": {
+        "value": 0.40657093713436704,
+        "target": 0.407,
+        "matches_rounding": true
+      },
+      "tale.auprc": {
+        "value": 0.3286444769499507,
+        "target": 0.329,
+        "matches_rounding": true
+      }
+    },
+    "bp": {
+      "tale.fmax": {
+        "value": 0.28180630781663724,
+        "target": 0.281,
+        "matches_rounding": false
+      },
+      "tale.auprc": {
+        "value": 0.19748436910422365,
+        "target": 0.198,
+        "matches_rounding": false
+      }
+    },
+    "cc": {
+      "tale.fmax": {
+        "value": 0.599215705896962,
+        "target": 0.599,
+        "matches_rounding": true
+      },
+      "tale.auprc": {
+        "value": 0.5459237879840677,
+        "target": 0.545,
+        "matches_rounding": false
+      }
+    }
+  },
+  "pfresgo": {
+    "matched_files": [
+      "nrPDB-GO_2019.06.18_annot.tsv",
+      "nrPDB-GO_2019.06.18_sequences.fasta",
+      "nrPDB-GO_2019.06.18_test.csv",
+      "nrPDB-GO_2019.06.18_test.txt",
+      "nrPDB-GO_2019.06.18_train.txt",
+      "nrPDB-GO_2019.06.18_valid.txt"
+    ]
+  }
+}

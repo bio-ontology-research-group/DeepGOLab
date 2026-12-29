@@ -1,0 +1,74 @@
+{
+  "mf-1": {
+    "released": {
+      "member": 1,
+      "tale.fmax": 0.5169434493416855,
+      "tale.auprc": 0.4536629329106178
+    },
+    "unfiltered": {
+      "member": 1,
+      "tale.fmax": 0.49389112849979216,
+      "tale.auprc": 0.43139933549479015
+    }
+  },
+  "mf-2": {
+    "released": {
+      "member": 2,
+      "tale.fmax": 0.5040622109692808,
+      "tale.auprc": 0.44613154557652634
+    },
+    "unfiltered": {
+      "member": 2,
+      "tale.fmax": 0.5035017330739305,
+      "tale.auprc": 0.4428314394610429
+    }
+  },
+  "mf-3": {
+    "released": {
+      "member": 3,
+      "tale.fmax": 0.5231805596130568,
+      "tale.auprc": 0.4727048222632413
+    },
+    "unfiltered": {
+      "member": 3,
+      "tale.fmax": 0.5080559589180969,
+      "tale.auprc": 0.44986884598033305
+    }
+  },
+  "cc-1": {
+    "released": {
+      "member": 1,
+      "tale.fmax": 0.6445278942403695,
+      "tale.auprc": 0.6159005533265621
+    },
+    "unfiltered": {
+      "member": 1,
+      "tale.fmax": 0.6316676920600508,
+      "tale.auprc": 0.5907978827424016
+    }
+  },
+  "cc-2": {
+    "released": {
+      "member": 2,
+      "tale.fmax": 0.6458683593139786,
+      "tale.auprc": 0.6158589607683014
+    },
+    "unfiltered": {
+      "member": 2,
+      "tale.fmax": 0.6292114308257342,
+      "tale.auprc": 0.5842994594450591
+    }
+  },
+  "cc-3": {
+    "released": {
+      "member": 3,
+      "tale.fmax": 0.6359769140647806,
+      "tale.auprc": 0.599472930682923
+    },
+    "unfiltered": {
+      "member": 3,
+      "tale.fmax": 0.6321277601753372,
+      "tale.auprc": 0.5977188209788319
+    }
+  }
+}

@@ -215,6 +215,9 @@ also moves a label or score matrix into the new release and reports the fate of 
 
 ## Running on a cluster
 
+Prefer ORIX for GPU training. Follow the [short utilisation test](../scripts/cluster/README.md) before
+long jobs. The examples below use IBEX, the fallback for workloads that cannot sustain 75% on each GPU.
+
 Training does not run on the workstation.  A recipe is run in two steps that need no new machinery,
 because every predictor's scores are cached under the sha256 of everything that went into them
 (dataset, aspect, terms, fit proteins, predictor parameters, seed, library version; **not** the device or the
@@ -252,8 +255,6 @@ What makes this work, and what to watch:
   machine's `$PROTFUNC_DATA/resources/<sha>/...`.
 * The compiled extension `_core.abi3.so` is built on the workstation and is rsynced with `python/`; it needs
   glibc 2.34 at most (IBEX runs RHEL 9).  Rebuild it with `maturin develop --release` after Rust changes.
-* ORIX instead of IBEX: the same two steps, but a GPU job must hold 75 % utilisation (see the `orix` skill);
-  measure with a short job first.
 
 Nothing in a recipe knows about a cluster, and nothing has to: the runner caches every per-fold
 score matrix under the sha256 of a canonical description of everything that went into it
@@ -336,3 +337,7 @@ predictors are then cache hits and only the post-processing and the metrics are 
    stops with an error that names the predictor (and aspect) instead of training it when a cache entry is missing.
    `manifest.json` lists every cache entry as `hit` or `computed`; a trainable predictor that shows `computed` was
    trained locally and must not be.
+
+## Original method protocols
+
+Use the [method guide](methods.md) for recipes that need different training and scoring environments, paired runs, or ensembles. Their command is `protfunc method`. The [shared residue comparison](../recipes/comparisons/residue_models_deepfri.yaml) uses the standard `protfunc run` command described here.

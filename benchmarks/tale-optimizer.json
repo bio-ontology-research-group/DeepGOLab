@@ -1,0 +1,182 @@
+{
+  "mf": {
+    "all": 38323,
+    "nonstandard": 121,
+    "long": 3871,
+    "eligible": 34344,
+    "steps_per_epoch": 1073,
+    "checkpoints": {
+      "1": {
+        "beta2_power": 1.6932047499653938e-31,
+        "updates": 70818,
+        "epochs_if_filtered": 66.0,
+        "unused_embedding_rows": [
+          0,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "bce_constants": {
+          "epsilon": 1.0000000116860974e-07,
+          "upper": 0.9999998807907104
+        }
+      },
+      "2": {
+        "beta2_power": 0.0,
+        "updates": null,
+        "epochs_if_filtered": null,
+        "unused_embedding_rows": [
+          0,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "bce_constants": {
+          "epsilon": 1.0000000116860974e-07,
+          "upper": 0.9999998807907104
+        }
+      },
+      "3": {
+        "beta2_power": 3.685181964476009e-36,
+        "updates": 81548,
+        "epochs_if_filtered": 76.0,
+        "unused_embedding_rows": [
+          0,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "bce_constants": {
+          "epsilon": 1.0000000116860974e-07,
+          "upper": 0.9999998807907104
+        }
+      }
+    }
+  },
+  "cc": {
+    "all": 52257,
+    "nonstandard": 107,
+    "long": 5618,
+    "eligible": 46552,
+    "steps_per_epoch": 1454,
+    "checkpoints": {
+      "1": {
+        "beta2_power": 6.014462029046344e-33,
+        "updates": 74154,
+        "epochs_if_filtered": 51.0,
+        "unused_embedding_rows": [
+          0,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "bce_constants": {
+          "epsilon": 1.0000000116860974e-07,
+          "upper": 0.9999998807907104
+        }
+      },
+      "2": {
+        "beta2_power": 1.2500176659451423e-26,
+        "updates": 59614,
+        "epochs_if_filtered": 41.0,
+        "unused_embedding_rows": [
+          0,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "bce_constants": {
+          "epsilon": 1.0000000116860974e-07,
+          "upper": 0.9999998807907104
+        }
+      },
+      "3": {
+        "beta2_power": 0.0,
+        "updates": null,
+        "epochs_if_filtered": null,
+        "unused_embedding_rows": [
+          0,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "bce_constants": {
+          "epsilon": 1.0000000116860974e-07,
+          "upper": 0.9999998807907104
+        }
+      }
+    }
+  },
+  "bp": {
+    "all": 54206,
+    "nonstandard": 151,
+    "long": 5871,
+    "eligible": 48206,
+    "steps_per_epoch": 3012,
+    "checkpoints": {
+      "1": {
+        "beta2_power": 0.0,
+        "updates": null,
+        "epochs_if_filtered": null,
+        "unused_embedding_rows": [
+          0,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "bce_constants": {
+          "epsilon": 1.0000000116860974e-07,
+          "upper": 0.9999998807907104
+        }
+      },
+      "2": {
+        "beta2_power": 0.0,
+        "updates": null,
+        "epochs_if_filtered": null,
+        "unused_embedding_rows": [
+          0,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "bce_constants": {
+          "epsilon": 1.0000000116860974e-07,
+          "upper": 0.9999998807907104
+        }
+      },
+      "3": {
+        "beta2_power": 0.0,
+        "updates": null,
+        "epochs_if_filtered": null,
+        "unused_embedding_rows": [
+          0,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "bce_constants": {
+          "epsilon": 1.0000000116860974e-07,
+          "upper": 0.9999998807907104
+        }
+      }
+    }
+  }
+}

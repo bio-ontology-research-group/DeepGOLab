@@ -1,0 +1,221 @@
+{
+  "mf": {
+    "no_domain_rows": 56,
+    "no_input_control": {
+      "fmax": {
+        "observed": 0.3189572112043736,
+        "target": 0.321,
+        "passed": true
+      },
+      "smin": {
+        "observed": 14.546970778571767,
+        "target": 14.606,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.18922828965079955,
+        "target": 0.195,
+        "passed": false
+      }
+    },
+    "journal": "https://www.nature.com/articles/s42256-024-00795-w/tables/1",
+    "proteins": 2845,
+    "preprint_interpro": {
+      "fmax": {
+        "observed": 0.482098495961037,
+        "target": 0.484,
+        "passed": true
+      },
+      "smin": {
+        "observed": 12.654680520592988,
+        "target": 12.65,
+        "passed": true
+      },
+      "aupr": {
+        "observed": 0.4356632454575005,
+        "target": 0.441,
+        "passed": false
+      }
+    },
+    "journal_interpro": {
+      "fmax": {
+        "observed": 0.482098495961037,
+        "target": 0.321,
+        "passed": false
+      },
+      "smin": {
+        "observed": 12.654680520592988,
+        "target": 14.606,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.4356632454575005,
+        "target": 0.195,
+        "passed": false
+      }
+    },
+    "journal_esm2": {
+      "fmax": {
+        "observed": 0.542087839867061,
+        "target": 0.517,
+        "passed": false
+      },
+      "smin": {
+        "observed": 11.963065744123934,
+        "target": 12.197,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.5283571011464218,
+        "target": 0.508,
+        "passed": false
+      }
+    }
+  },
+  "bp": {
+    "no_domain_rows": 143,
+    "no_input_control": {
+      "fmax": {
+        "observed": 0.28835282682659796,
+        "target": 0.295,
+        "passed": false
+      },
+      "smin": {
+        "observed": 44.26136862895061,
+        "target": 43.914,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.19766013888105158,
+        "target": 0.21,
+        "passed": false
+      }
+    },
+    "journal": "https://www.nature.com/articles/s42256-024-00795-w/tables/2",
+    "proteins": 3275,
+    "preprint_interpro": {
+      "fmax": {
+        "observed": 0.3360821213843332,
+        "target": 0.35,
+        "passed": false
+      },
+      "smin": {
+        "observed": 42.610892519213074,
+        "target": 42.059,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.28914738029867,
+        "target": 0.303,
+        "passed": false
+      }
+    },
+    "journal_interpro": {
+      "fmax": {
+        "observed": 0.3360821213843332,
+        "target": 0.295,
+        "passed": false
+      },
+      "smin": {
+        "observed": 42.610892519213074,
+        "target": 43.914,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.28914738029867,
+        "target": 0.21,
+        "passed": false
+      }
+    },
+    "journal_esm2": {
+      "fmax": {
+        "observed": 0.4208096267906961,
+        "target": 0.423,
+        "passed": true
+      },
+      "smin": {
+        "observed": 39.86363996813396,
+        "target": 39.721,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.3876008508961903,
+        "target": 0.388,
+        "passed": true
+      }
+    }
+  },
+  "cc": {
+    "no_domain_rows": 177,
+    "no_input_control": {
+      "fmax": {
+        "observed": 0.6019111268444547,
+        "target": 0.62,
+        "passed": false
+      },
+      "smin": {
+        "observed": 12.46694540976384,
+        "target": 11.879,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.5238065989092698,
+        "target": 0.552,
+        "passed": false
+      }
+    },
+    "journal": "https://www.nature.com/articles/s42256-024-00795-w/tables/3",
+    "proteins": 4221,
+    "preprint_interpro": {
+      "fmax": {
+        "observed": 0.6217180317008578,
+        "target": 0.623,
+        "passed": true
+      },
+      "smin": {
+        "observed": 11.722555092464422,
+        "target": 11.584,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.626730279812411,
+        "target": 0.622,
+        "passed": true
+      }
+    },
+    "journal_interpro": {
+      "fmax": {
+        "observed": 0.6217180317008578,
+        "target": 0.62,
+        "passed": true
+      },
+      "smin": {
+        "observed": 11.722555092464422,
+        "target": 11.879,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.626730279812411,
+        "target": 0.552,
+        "passed": false
+      }
+    },
+    "journal_esm2": {
+      "fmax": {
+        "observed": 0.7142268395144412,
+        "target": 0.717,
+        "passed": true
+      },
+      "smin": {
+        "observed": 9.675400876253555,
+        "target": 9.489,
+        "passed": false
+      },
+      "aupr": {
+        "observed": 0.7120472168873013,
+        "target": 0.708,
+        "passed": true
+      }
+    }
+  }
+}

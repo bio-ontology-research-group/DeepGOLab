@@ -1,0 +1,42 @@
+{
+  "batch": {
+    "epoch": 1,
+    "scores": {
+      "fmax": {
+        "value": 0.3360821213843332,
+        "published": 0.35,
+        "passed": false
+      },
+      "smin": {
+        "value": 42.610892519213074,
+        "published": 42.059,
+        "passed": false
+      },
+      "aupr": {
+        "value": 0.28914738029867,
+        "published": 0.303,
+        "passed": false
+      }
+    }
+  },
+  "protein": {
+    "epoch": 1,
+    "scores": {
+      "fmax": {
+        "value": 0.3360821213843332,
+        "published": 0.35,
+        "passed": false
+      },
+      "smin": {
+        "value": 42.610892519213074,
+        "published": 42.059,
+        "passed": false
+      },
+      "aupr": {
+        "value": 0.28914738029867,
+        "published": 0.303,
+        "passed": false
+      }
+    }
+  }
+}

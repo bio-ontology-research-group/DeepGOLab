@@ -1,0 +1,4 @@
+method: deepfri
+protocol: merged
+evaluation: gearnet95
+graph_activation: relu

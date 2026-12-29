@@ -20,7 +20,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-nn = ["torch>=2.3", "transformers>=4.44", "safetensors", "sentencepiece"]
+nn = ["torch>=2.3", "transformers>=4.44", "safetensors", "sentencepiece", "protobuf"]
+replay = ["h5py", "obonet", "networkx", "biopython", "fair-esm==2.0.1", "requests"]
 ml = ["scikit-learn>=1.4", "lightgbm>=4"]
 knn = ["faiss-cpu"]
 owl = ["mowl-borg"]

@@ -1,5 +1,7 @@
 # DeepFRI benchmark: baselines, comparison with the papers, leak report
 
+See [DeepFRI 1 and deepFRI2](../../benchmarks/DeepFRI.md) for the model checks and shared test targets. The baselines below use the older split.
+
 Branch `wp/deepfri`. Datasets `deepfri_go` and `deepfri_ec` (`docs/datasets.md`), recipes
 `recipes/deepfri/deepfri_go_identity{30,40,50,70,95}.yaml` (GO, through `protfunc run`), the flat driver
 `python -m protfunc._recipe.flat deepfri_ec` (EC: no ontology, so no runner), leak report

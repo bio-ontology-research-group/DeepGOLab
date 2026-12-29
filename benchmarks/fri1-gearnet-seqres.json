@@ -1,0 +1,14 @@
+{
+  "mf": {
+    "proteins": 3415,
+    "terms": 489,
+    "fmax": 0.5545183420181274,
+    "original_checked": true,
+    "n_at_maximum": 6,
+    "grouped_ties": 0.5545183238017537,
+    "fixed_grid_control": 0.5541709185689703,
+    "published": 0.465,
+    "within_tolerance": false,
+    "max_batch_error": 1.601874828338623e-07
+  }
+}

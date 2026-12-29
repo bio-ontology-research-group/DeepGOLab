@@ -1,0 +1,119 @@
+{
+  "protocol": {
+    "recipe": "proteinfer",
+    "metrics": [
+      "pair.fmax_micro"
+    ]
+  },
+  "committed_sha256": {
+    "testdata/enzyme.dat": "a00d774dab20a3f2448834ca8c878db5d5f7ee8ab4c239e6d22dbf65b398e0b3",
+    "testdata/enzclass.txt": "a2dfce4a4dd207dac65b32b5dd7f809030707ce3e7a99dc0ad224c1c1a637929",
+    "misc/price_et_al_table_s12.csv": "4ba469ac8c8947f9026c557fab510a73b6b0385c0097e7d516e2fd325adeb944",
+    "testdata/test-00000-of-00001.tfrecord": "50874622924c4c76ea747e84a6a65ec178e36b3b1632819485a35acb4e7bfaf9"
+  },
+  "ec_hierarchy": {
+    "release": "31-Jul-2019",
+    "total_terms": 8163,
+    "terms_by_level": {
+      "1": 7,
+      "2": 76,
+      "3": 313,
+      "4": 7767
+    },
+    "enzyme_dat_leaves": {
+      "total": 7767,
+      "active": 6392,
+      "transferred": 1215,
+      "deleted": 160,
+      "provisional_n": 222
+    },
+    "enzclass_non_leaves": 396,
+    "childless_non_leaves": [
+      "EC:1.10.98.-",
+      "EC:1.7.9.-",
+      "EC:7.2.3.-"
+    ],
+    "swissprot_dr": {
+      "leaves_with_dr": 4940,
+      "proteins": 228904,
+      "leaf_pairs": 244406,
+      "expanded_pairs": 954073
+    }
+  },
+  "testdata_tfrecords": {
+    "folds_identical": true,
+    "proteins": [
+      "P0CB34",
+      "Q6ARV5",
+      "B8FNT6",
+      "A9MDV2"
+    ],
+    "ec_labels": 0
+  },
+  "controls": {
+    "fixture": "misc/price_et_al_table_s12.csv",
+    "comparable_to_paper_targets": false,
+    "term_space": "enzyme-31-Jul-2019",
+    "n_terms": 8163,
+    "n_proteins": 456,
+    "n_ec_proteins": 196,
+    "n_multi_ec_proteins": 14,
+    "n_partial_ec_annotations": 10,
+    "duplicate_sequences": 1,
+    "excluded_swissprot_overlap": [
+      "P04982",
+      "P58350"
+    ],
+    "n_swissprot_train_disjoint": 228902,
+    "all_rows": {
+      "seed_calls": {
+        "leaf_only": 0.3888888888888889,
+        "unpropagated_pred_vs_expanded_truth": 0.15918367346938775,
+        "propagated": 0.6379880873593646
+      },
+      "original_calls": {
+        "propagated": 0.15725359911406422
+      },
+      "swissprot_dr_naive": {
+        "max_propagation_diff": 0.0,
+        "propagated": 0.12681436210847977
+      }
+    },
+    "ec_rows_only": {
+      "seed_calls_propagated": 0.6910394265232975,
+      "original_calls_propagated": 0.15990990990990991,
+      "swissprot_dr_naive_propagated": 0.21039290240811154
+    }
+  },
+  "paper_reference": {
+    "comparable_to_controls": false,
+    "method": "ProteInfer",
+    "repo": "google-research/proteinfer",
+    "commit": "0acc7b16eb93f21d88c15dcfe3c7828aef2881c8",
+    "source": "sanderson2023_proteinfer lines 274-278",
+    "split": "EC random held-out test, single model",
+    "reported_split_counts": {
+      "train": 438522,
+      "dev": 55453,
+      "test": 54289
+    },
+    "targets": {
+      "fmax": {
+        "ec": 0.977
+      }
+    },
+    "colab_random_ec_fmax": {
+      "single_cnn": 0.976851,
+      "ensemble_35_cnn": 0.980681,
+      "blast": 0.984229,
+      "blast_plus_ensemble": 0.986397
+    },
+    "missing_from_git_checkout": [
+      "SWISSPROT_RANDOM_EC/train.fasta",
+      "SWISSPROT_RANDOM_EC/eval_test.fasta",
+      "colab_support/parenthood.json.gz",
+      "models/zipped_models/noxpnd_cnn_swissprot_ec_random_swiss-cnn_for_swissprot_ec_random-13685140.tar.gz",
+      "swissprot_inference_results/ec_random_test/-00000-of-00064.predictions.gz..00063"
+    ]
+  }
+}

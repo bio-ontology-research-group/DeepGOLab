@@ -1,0 +1,25 @@
+{
+  "proteins": 925,
+  "fmax": 0.3381113897936894,
+  "published": 0.327,
+  "within_tolerance": false,
+  "aspect": "bp",
+  "mapped": 902,
+  "members": [
+    {
+      "seed": 0,
+      "validation": 0.3318396113220468
+    },
+    {
+      "seed": 1,
+      "validation": 0.33528336058294866
+    },
+    {
+      "seed": 2,
+      "validation": 0.32849347422048686
+    }
+  ],
+  "original": 0.3381113897936894,
+  "threshold": 0.25,
+  "source": "retrained"
+}

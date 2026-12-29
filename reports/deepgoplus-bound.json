@@ -1,0 +1,98 @@
+{
+  "runs/controls-20261227/keras_adam": {
+    "mf": {
+      "saved": {
+        "fmax": 0.5431291090229932,
+        "threshold": 0.1
+      },
+      "optimistic": {
+        "fmax": 0.5443886746721187,
+        "threshold": 0.1
+      }
+    },
+    "cc": {
+      "saved": {
+        "fmax": 0.624742613209278,
+        "threshold": 0.28
+      },
+      "optimistic": {
+        "fmax": 0.624742613209278,
+        "threshold": 0.28
+      }
+    },
+    "bp": {
+      "saved": {
+        "fmax": 0.46862144120513294,
+        "threshold": 0.17
+      },
+      "optimistic": {
+        "fmax": 0.46887532464401654,
+        "threshold": 0.17
+      }
+    }
+  },
+  "runs/cnn-20261227/score-1": {
+    "mf": {
+      "saved": {
+        "fmax": 0.5390817278425576,
+        "threshold": 0.1
+      },
+      "optimistic": {
+        "fmax": 0.5404231914136621,
+        "threshold": 0.1
+      }
+    },
+    "cc": {
+      "saved": {
+        "fmax": 0.6233967878368043,
+        "threshold": 0.29
+      },
+      "optimistic": {
+        "fmax": 0.6233967878368043,
+        "threshold": 0.29
+      }
+    },
+    "bp": {
+      "saved": {
+        "fmax": 0.46817727706378576,
+        "threshold": 0.17
+      },
+      "optimistic": {
+        "fmax": 0.46840084206647636,
+        "threshold": 0.17
+      }
+    }
+  },
+  "runs/cnn-20261227/score-2": {
+    "mf": {
+      "saved": {
+        "fmax": 0.5392252668365258,
+        "threshold": 0.1
+      },
+      "optimistic": {
+        "fmax": 0.5406297803913779,
+        "threshold": 0.1
+      }
+    },
+    "cc": {
+      "saved": {
+        "fmax": 0.6222681157022828,
+        "threshold": 0.26
+      },
+      "optimistic": {
+        "fmax": 0.622298444581604,
+        "threshold": 0.26
+      }
+    },
+    "bp": {
+      "saved": {
+        "fmax": 0.4678959579158457,
+        "threshold": 0.19
+      },
+      "optimistic": {
+        "fmax": 0.4683732420873952,
+        "threshold": 0.19
+      }
+    }
+  }
+}

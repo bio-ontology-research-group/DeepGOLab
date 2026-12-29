@@ -127,6 +127,11 @@ Further details:
   changes its AUPR; its other `evaluate_*.py` scripts use `range(101)`.  Pass the grid you want.
 * `0/0` in the weighted recall is 0 here; `deepgozero/evaluate.py` raises `ZeroDivisionError` and
   `deepgo2` leaves the guarded term out of the weighted precision only.
+* `deepgo_eval(..., dense_zero=True)` reproduces the DeepGOZero and DeepGO-SE convention
+  for dense nonnegative output vectors. At zero, each submitted protein predicts every
+  non-root term in its output vocabulary. Missing proteins and truth-only columns stay
+  unpredicted. The library calculates the totals without creating a dense matrix. Use
+  this only with the original output columns. Other recipes retain sparse scoring by default.
 * DeepGOPlus propagates the thresholded term set to its ancestors inside the loop; we propagate
   the score matrix once (equivalent, see above).
 
@@ -135,8 +140,14 @@ Further details:
 * `flat_fmax(pred, truth, thresholds=np.arange(0, 1.01, 0.01))` — protein-centric Fmax on the
   label matrix as it is: no ontology, no propagation, no aspects, **every row counted in the
   recall denominator** (also rows without any truth term).  With `thresholds=None` the threshold
-  set is every distinct predicted score plus 0, which reproduces TorchDrug's `metrics.f1_max`
-  exactly (tested).  TorchDrug's `+1e-10` guards are omitted; they move the result by ~1e-10.
+  set is every distinct predicted score plus 0. TorchDrug's `metrics.f1_max` can split ties
+  while the library groups them. Agreement on distinct scores is tested.
+* `tale.fmax` and `tale.auprc` follow [TALE's evaluator](https://github.com/Shen-Lab/TALE/blob/13c0638989b340d1bffce3d1dcd751bcd5d16215/src/Utils/metric.py).
+  Both exclude unlabelled rows. Fmax uses strict greater-than at 0.01 through 1.00 in float32.
+  AuPRC integrates the flattened precision-recall curve by trapezoids, including implicit zeros.
+* `flat.weighted_f1` takes **binary calls** as in [CLEAN](https://github.com/tttianhao/CLEAN/blob/f2bf2a4f497fa2cc87dac2a1bb314fee587c0a15/app/src/CLEAN/evaluate.py).
+  Each label contributes its F1 in proportion to the number of true annotations for that label.
+  Pass the selected enzyme classes as ones and all other entries as zeros.
 * `pair_aupr(pred, truth)` — micro AUPR over all `n_proteins * n_terms` pairs, the implicit zeros
   included.  Equals `sklearn.metrics.average_precision_score(truth.ravel(), pred.ravel())` and
   DeepFRI's `micro_aupr`.  Tied scores are grouped (the scikit-learn rule); TorchDrug's
@@ -176,3 +187,10 @@ proteins and the GIL is released.  Measured on 56 cores (see `reports/metrics.md
 0.07 s unweighted, 0.12 s with IA, 0.40 GB peak RSS.
 
 `tests/metrics/bench_cafa_eval.py` reproduces that number.
+
+
+### Reproducing the DeepGOPlus zero threshold
+
+A joint neural model can predict a subset of ontology terms and then propagate scores into the full ontology. Set `joint_zero_from: deepgocnn` in the `deepgo_eval` parameters to count the original neural outputs and their ancestors at zero. The runner uses the named joint predictor and its postprocessing steps to identify the term set. Search-only hits remain specific to individual rows of the combined prediction. The option assumes nonnegative scores, max propagation and a positive neural contribution. Keep positive thresholds at or above the score storage cutoff. This cannot restore missing contributions to blended scores at positive thresholds.
+
+For per-term ranking metrics, small probabilities can affect the entire ranking. The neural predictor's `keep_terms` option retains the positive scores of listed classes below the normal storage cutoff. The [DeepGOZero recipe](../recipes/deepgozero_swissprot.yaml) shares the list with its Table 8 metric. Older saved scores cannot recover omitted values.

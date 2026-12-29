@@ -1,0 +1,14 @@
+{
+  "cc": {
+    "proteins": 3415,
+    "terms": 320,
+    "fmax": null,
+    "original_checked": true,
+    "n_at_maximum": 164,
+    "grouped_ties": 0.48573793779130825,
+    "fixed_grid_control": 0.48377147762813155,
+    "published": 0.46,
+    "within_tolerance": null,
+    "max_batch_error": 2.980232238769531e-07
+  }
+}

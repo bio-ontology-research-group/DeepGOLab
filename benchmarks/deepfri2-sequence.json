@@ -1,0 +1,53 @@
+{
+  "cafaeval": "1.2.1",
+  "branches": {
+    "MF": {
+      "proteins": 704,
+      "published": 0.772,
+      "library": 0.7715250412407825,
+      "weighted": {
+        "published": 0.709,
+        "library": 0.7088101993437327
+      },
+      "without_train_duplicates": {
+        "proteins": 675,
+        "library": 0.7727194905801371
+      },
+      "reference": 0.7715250412407827,
+      "threshold": 0.43,
+      "coverage": 1.0
+    },
+    "CC": {
+      "proteins": 634,
+      "published": 0.703,
+      "library": 0.7034237756141386,
+      "weighted": {
+        "published": 0.586,
+        "library": 0.5859226817708232
+      },
+      "without_train_duplicates": {
+        "proteins": 606,
+        "library": 0.7046273182194889
+      },
+      "reference": 0.7034237756141386,
+      "threshold": 0.39,
+      "coverage": 1.0
+    },
+    "BP": {
+      "proteins": 1466,
+      "published": 0.379,
+      "library": 0.37907223878472507,
+      "weighted": {
+        "published": 0.352,
+        "library": 0.35220273128285
+      },
+      "without_train_duplicates": {
+        "proteins": 1382,
+        "library": 0.37895195078110255
+      },
+      "reference": 0.37907223878472507,
+      "threshold": 0.28,
+      "coverage": 1.0
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "proteins": 189065,
+  "edges": 95619630,
+  "domains": 41311,
+  "similarity": true,
+  "mf": {
+    "train": {
+      "total": 51549,
+      "direct": 35092,
+      "by_similarity": 0,
+      "outside": 16457
+    },
+    "valid": {
+      "total": 490,
+      "direct": 379,
+      "by_similarity": 108,
+      "outside": 3
+    },
+    "test": {
+      "total": 426,
+      "direct": 286,
+      "by_similarity": 132,
+      "outside": 8
+    },
+    "neighbour_control": 0.41093422166013777,
+    "scored_rows": 388
+  },
+  "cc": {
+    "train": {
+      "total": 76098,
+      "direct": 48093,
+      "by_similarity": 0,
+      "outside": 28005
+    },
+    "valid": {
+      "total": 923,
+      "direct": 721,
+      "by_similarity": 191,
+      "outside": 11
+    },
+    "test": {
+      "total": 1224,
+      "direct": 446,
+      "by_similarity": 756,
+      "outside": 22
+    },
+    "neighbour_control": 0.6772495307796522,
+    "scored_rows": 1178
+  },
+  "bp": {
+    "train": {
+      "total": 85104,
+      "direct": 54276,
+      "by_similarity": 0,
+      "outside": 30828
+    },
+    "valid": {
+      "total": 1570,
+      "direct": 1033,
+      "by_similarity": 514,
+      "outside": 23
+    },
+    "test": {
+      "total": 925,
+      "direct": 638,
+      "by_similarity": 264,
+      "outside": 23
+    },
+    "neighbour_control": 0.30152806519516673,
+    "scored_rows": 862
+  }
+}

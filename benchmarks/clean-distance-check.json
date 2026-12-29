@@ -1,0 +1,19 @@
+{
+  "commit": "f2bf2a4f497fa2cc87dac2a1bb314fee587c0a15",
+  "price_release_check": {
+    "n_price": 149,
+    "weighted_f1": 0.4947394527986633
+  },
+  "distance_replay": {
+    "n_proteins": 149,
+    "n_terms": 105,
+    "total_calls": 399,
+    "calls_per_protein_min": 1,
+    "calls_per_protein_max": 5,
+    "verified_against_pinned_original": true,
+    "weighted_f1": 0.02495300751879699,
+    "source": "synthetic",
+    "real_release_distances_available": false,
+    "note": "Pinned CLEAN checkout contains post-maxsep calls (price_maxsep.csv) only, not full distance matrices."
+  }
+}

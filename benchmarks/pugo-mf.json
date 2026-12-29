@@ -1,0 +1,70 @@
+{
+  "aspect": "mf",
+  "test": 2595,
+  "terms": 7114,
+  "width": 5120,
+  "pu": {
+    "mean_then_propagate": {
+      "fmax": 0.5387844248090757,
+      "fmax_threshold": 0.3,
+      "aupr": 0.5219505810346237,
+      "n_proteins": 2595.0
+    },
+    "propagate_then_mean": {
+      "fmax": 0.5397348244700981,
+      "fmax_threshold": 0.31,
+      "aupr": 0.5226222359790494,
+      "n_proteins": 2595.0
+    },
+    "raw_mean": {
+      "fmax": 0.5329063402723442,
+      "fmax_threshold": 0.27,
+      "aupr": 0.514671279101981,
+      "n_proteins": 2595.0
+    },
+    "target_fmax": 0.5317
+  },
+  "mlp": {
+    "mean_then_propagate": {
+      "fmax": 0.5144665544100223,
+      "fmax_threshold": 0.19,
+      "aupr": 0.49718498412663426,
+      "n_proteins": 2595.0
+    },
+    "propagate_then_mean": {
+      "fmax": 0.5142619773166378,
+      "fmax_threshold": 0.19,
+      "aupr": 0.4973792318709662,
+      "n_proteins": 2595.0
+    },
+    "raw_mean": {
+      "fmax": 0.5126791145722438,
+      "fmax_threshold": 0.19,
+      "aupr": 0.495639724346828,
+      "n_proteins": 2595.0
+    },
+    "target_fmax": 0.5079
+  },
+  "checkpoints": {
+    "pu_10.th": "33219b93668e447bc814a513cbcfc9562dbe59481a7c260e3ea1723fbc202100",
+    "pu_1.th": "19602f79f93a26eaec19b02152a20a703653a90376c178ff00527c8ffd3dcc1f",
+    "pu_2.th": "9f74019b1a2cce2475b136c57e6310171748c7afabe8903947a3a8ae352913ae",
+    "pu_3.th": "ea663c6a04cb1347ac180df9243803a24a9d4d92ae2d7cd5666668e68a92fca2",
+    "pu_4.th": "af7ea608387be1d226dd9f34716039be9d59c71bb8132c7e836c33e2fa3c635c",
+    "pu_5.th": "4f50bdd18e6f1c46b356e88d55a403d6fef2ae0b737f022d6b285b7e112de1cd",
+    "pu_6.th": "97e7785013908ccb7eb8c664f87e093575b737c1263c20a046195d8c94321bf9",
+    "pu_7.th": "4d5167b97739ab800c32cf1be50f5b462cccdaaeb61c75ea3fab02dc7fb914de",
+    "pu_8.th": "bdb9d1af8710e13cb1aa6e556d08878129fb2f0bdb55ab84af5c67b227ab10a9",
+    "pu_9.th": "06843d7009e379c85bd36155823696a2d0b689199ac224320b9efff4fd810c87",
+    "mlp_10.th": "a7b54fdce229bace177759c1795cb977a41b4fd4c87986176ec3dd15948e8553",
+    "mlp_1.th": "81d0c229abf960a3f564e05624251feecf35f7f052a0bddd65a97a9feba7d317",
+    "mlp_2.th": "48f4398797bf49def4bf1ddb3cdf1d368216f9c95010df446f12e1f4a9b1eda0",
+    "mlp_3.th": "05d0e10c1b5a4c640caf80f624ff7c37e38919208ed5dde7ed0d39bc743435cc",
+    "mlp_4.th": "f86fb5b7e4fc11b173655cbac60b95805a97f76c2e84a8abfda3c3e6229aa54a",
+    "mlp_5.th": "56e6f07f6dd2790aac6c9698027d41c0f59d5c5de2480702470e69ef32c649cc",
+    "mlp_6.th": "3cf82c7e3f2d73876757f9d507605f93c0f9cdd8ca82ba2086fd9b252c5c08ce",
+    "mlp_7.th": "d7b8a0408bd241241e89a3a15b4615d3b28bee40b7075ba1ffe24c5369b90d55",
+    "mlp_8.th": "ef584bee664acbae14e83dd94c87a32bd1c8b4ae129fc63c62b528c172cf5f31",
+    "mlp_9.th": "01cc23a1cd7d46c8a4ae59b81b9b345f775015dacb93355cf47f8be9c58fc509"
+  }
+}

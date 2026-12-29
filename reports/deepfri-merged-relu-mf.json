@@ -1,0 +1,21 @@
+{
+  "mf": {
+    "proteins": 3415,
+    "terms": 489,
+    "fmax": 0.5420767664909363,
+    "original_checked": true,
+    "initial_zero_denominators": 0,
+    "n_at_maximum": 2,
+    "grouped_ties": 0.5420767787280615,
+    "fixed_grid_control": 0.5420428352895116,
+    "published": 0.465,
+    "within_tolerance": false,
+    "max_batch_error": 2.2351741790771484e-07,
+    "training_source": "PDB-GO+SWISS-MODEL-GO",
+    "graph_activation": "relu",
+    "seed": 42,
+    "epochs": 15,
+    "best_epoch": 10,
+    "best_validation_loss": 0.014666378498077393
+  }
+}

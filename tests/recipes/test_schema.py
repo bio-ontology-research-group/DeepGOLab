@@ -133,5 +133,36 @@ def test_the_committed_recipes_validate(path):
             "a recipe without targets must state in its description that it reports new results"
         )
     for t in r.targets:
-        assert "txt/" in t.source, "every target must name the paper text file it was copied from"
+        if r.name == "deepgozero_swissprot" and t.metric == "table8_auc":
+            assert "Journal Table 8, AUC (trained)" in t.source
+            assert "https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/" in t.source
+        else:
+            assert "txt/" in t.source, "every target must name the paper text file it was copied from"
     assert np.isfinite([t.value for t in r.targets]).all()
+
+
+def test_published_counts_require_propagated_deepgo_labels():
+    from protfunc.recipe import WeightSpec
+
+    WeightSpec(kind="deepgo_ic", scope="published")
+    with pytest.raises(ValueError, match="published counts"):
+        WeightSpec(kind="deepgo_ic", scope="published", labels="direct")
+    with pytest.raises(ValueError, match="published counts"):
+        WeightSpec(kind="information_accretion", scope="published")
+
+
+def test_published_counts_retain_parents_outside_the_eval_vocabulary():
+    from protfunc._recipe.weights import deepgo_ic_from_counts
+    from protfunc.types import TermSpace
+
+    class Ontology:
+        relations = ["is_a", "part_of"]
+
+        def parents(self, term):
+            return [("part_of", "other_namespace"), ("is_a", "root")]
+
+    counts = {"root": 40, "other_namespace": 12, "child": 3}
+    terms = TermSpace("go:test", ["child", "absent"])
+    result, report = deepgo_ic_from_counts(Ontology(), terms, counts)
+    np.testing.assert_allclose(result, [2, 0])
+    assert report["n_annotated"] == 1

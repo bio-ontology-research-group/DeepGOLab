@@ -1,0 +1,34 @@
+{
+  "test_chains": 3416,
+  "test_sequences": 3416,
+  "packed_train": {
+    "records": 29895,
+    "distinct_sequences": 29895,
+    "matching_test_chains": 0
+  },
+  "swiss-packed_train": {
+    "records": 220297,
+    "distinct_sequences": 220297,
+    "matching_test_chains": 0
+  },
+  "packed_valid": {
+    "records": 3321,
+    "distinct_sequences": 3321,
+    "matching_test_chains": 0
+  },
+  "swiss-packed_valid": {
+    "records": 24478,
+    "distinct_sequences": 24478,
+    "matching_test_chains": 0
+  },
+  "intersection_sizes": {
+    "packed_train__swiss-packed_train": 1263,
+    "packed_train__packed_valid": 0,
+    "packed_train__swiss-packed_valid": 145,
+    "swiss-packed_train__swiss-packed_valid": 0,
+    "packed_valid__swiss-packed_train": 140,
+    "packed_valid__swiss-packed_valid": 15
+  },
+  "combined_train_test_matches": 0,
+  "combined_train_valid_shared_sequences": 285
+}

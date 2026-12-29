@@ -1,0 +1,17 @@
+{
+  "released": {
+    "member": 1,
+    "tale.fmax": 0.5169434493416855,
+    "tale.auprc": 0.4536629329106178
+  },
+  "unfiltered": {
+    "member": 1,
+    "tale.fmax": 0.49389112849979216,
+    "tale.auprc": 0.43139933549479015
+  },
+  "filtered": {
+    "member": 1,
+    "tale.fmax": 0.5098448778859249,
+    "tale.auprc": 0.4488456302570938
+  }
+}

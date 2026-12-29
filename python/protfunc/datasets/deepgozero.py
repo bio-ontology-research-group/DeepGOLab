@@ -6,6 +6,7 @@ import glob
 import hashlib
 import re
 import tarfile
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -59,7 +60,7 @@ def _union_find_groups(sim_file: Path, proteins: set[str], min_pident: float = 5
 
 
 def build_deepgo_style(snapshot, *, resource: str, name: str, root: str | None, paper: str, split_name: str,
-                       split_method: str, sim_file: str | None = None,
+                       split_method: str, sim_file: str | None = None, published_counts: bool = False,
                        frame_loader: Callable[[str, str], dict[str, list]] | None = None,
                        extra_views: Callable[[list[str]], tuple[dict[str, Any], dict[str, Any]]] | None = None,
                        extra_meta: dict[str, Any] | None = None, **params) -> Dataset:
@@ -95,6 +96,7 @@ def build_deepgo_style(snapshot, *, resource: str, name: str, root: str | None, 
     for a in ASPECTS:
         direct: dict[str, set[str]] = {}
         prop: dict[str, set[str]] = {}
+        counts = {}
         fold: dict[str, str] = {}
         order: list[str] = []
         for f in ("train", "valid", "test"):
@@ -104,6 +106,10 @@ def build_deepgo_style(snapshot, *, resource: str, name: str, root: str | None, 
                 c = frame_columns(path)
             else:
                 c = frame_loader(a, f)
+            if published_counts:
+                # Their evaluator counts whole-protein annotations before resolving IDs
+                # or slicing by namespace. Keep folds separate for evaluation only.
+                counts[f] = dict(Counter(t for row in c["prop_annotations"] for t in set(row)))
             for k, p in enumerate(c["proteins"]):
                 fold[p] = f
                 order.append(p)
@@ -126,6 +132,8 @@ def build_deepgo_style(snapshot, *, resource: str, name: str, root: str | None, 
         tspace[a] = TermSpace(release, np.asarray(terms_a, dtype=object))
         splits[f"{split_name}_{a}"] = Split(np.asarray(order, dtype=object), np.asarray([fold[p] for p in order], dtype=object),
                                             meta={"method": split_method, "aspect": a, "source": name})
+        if published_counts:
+            splits[f"{split_name}_{a}"].meta["propagated_counts"] = counts
         for p in order:
             if p not in seen:
                 seen.add(p)

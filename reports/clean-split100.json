@@ -1,0 +1,14 @@
+{
+  "source": "released",
+  "proteins": 392,
+  "classes": 177,
+  "centres": 5242,
+  "weighted_f1": 0.49668132265781667,
+  "published": 0.497,
+  "within_tolerance": true,
+  "sklearn_weighted_f1": 0.49668132265781667,
+  "original_calls_agree": true,
+  "calls": 465,
+  "protocol": "split100 to new",
+  "commit": "f2bf2a4f497fa2cc87dac2a1bb314fee587c0a15"
+}

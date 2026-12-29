@@ -87,7 +87,7 @@ postprocess:
 metrics:
   - id: deepgo_eval
     name: deepgo_eval
-    params: {propagate_pred: false, propagate_truth: false}
+    params: {propagate_pred: false, propagate_truth: false, joint_zero_from: deepgocnn}
     thresholds: {start: 0.0, stop: 1.005, step: 0.01}   # evaluate_cafa3.py: `for t in range(0, 101)`
     weights:
       kind: deepgo_ic

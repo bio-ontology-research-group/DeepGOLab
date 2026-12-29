@@ -1,0 +1,54 @@
+{
+  "differences": {
+    "train": {
+      "changed_sequences": 0,
+      "changed_annotations": 1,
+      "changed_output_rows": 1,
+      "changed_output_labels": 5
+    },
+    "valid": {
+      "changed_sequences": 0,
+      "changed_annotations": 0,
+      "changed_output_rows": 0,
+      "changed_output_labels": 0
+    }
+  },
+  "train": 60156,
+  "validation": 6685,
+  "terms": 5220,
+  "steps": 5640,
+  "candidates": {
+    "16": {
+      "steps_per_epoch": 3760,
+      "full_epochs": 1.5,
+      "negative_means": 32
+    },
+    "32": {
+      "steps_per_epoch": 1880,
+      "full_epochs": 3.0,
+      "negative_means": 0
+    },
+    "64": {
+      "steps_per_epoch": 940,
+      "full_epochs": 6.0,
+      "negative_means": 179
+    },
+    "128": {
+      "steps_per_epoch": 470,
+      "full_epochs": 12.0,
+      "negative_means": 353
+    },
+    "256": {
+      "steps_per_epoch": 235,
+      "full_epochs": 24.0,
+      "negative_means": 428
+    }
+  },
+  "validation_sample_max_abs_diff": 1.6093254089355469e-06,
+  "validation_bce": 0.0387986084295286,
+  "best_log_entry": {
+    "epoch": "4",
+    "loss": "0.0342607220767466",
+    "val_loss": "0.03956093537789854"
+  }
+}

@@ -21,6 +21,7 @@ import resource
 import subprocess
 import sys
 import time
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from inspect import signature
@@ -34,7 +35,9 @@ import scipy.sparse as sparse
 from protfunc import metrics as M
 from protfunc._recipe import predictors as _extra_predictors  # noqa: F401  (registers naive_deepgo)
 from protfunc._recipe.cache import Cache
-from protfunc._recipe.weights import cafa2_eia, deepgo_information_content, information_accretion
+from protfunc._recipe.weights import (
+    cafa2_eia, deepgo_ic_from_counts, deepgo_information_content, information_accretion,
+)
 from protfunc._release import file_sha256
 from protfunc.datasets import LOCKFILES, SNAPSHOT_DIR, Dataset
 from protfunc.recipe import Recipe
@@ -810,7 +813,16 @@ class _AspectRun:
         if len(ids) == 0:
             raise RecipeError(f"weights for {mspec.id!r}: folds {w.folds} hold no labelled protein")
         terms = self.truth.terms
-        if w.kind == "deepgo_ic":
+        if w.kind == "deepgo_ic" and w.scope == "published":
+            raw = self.split.meta.get("propagated_counts", {})
+            if not set(w.folds).issubset(raw) or self.split.meta.get("aspect") != self.aspect:
+                raise RecipeError("published counts require a matching split built with published_counts: true")
+            counts = Counter()
+            for fold in w.folds:
+                counts.update(raw[fold])
+            vec, rep = deepgo_ic_from_counts(self.ontology, terms, counts)
+            rep["scope"] = w.scope
+        elif w.kind == "deepgo_ic":
             # one annotation set per (aspect, fold); with scope='dataset' the counts and the parent
             # lookup run over the terms of all aspects, as `calculate_ic` does on a CAFA3 pickle
             aspects = [self.aspect] if w.scope == "aspect" else sorted(source)
@@ -852,6 +864,21 @@ class _AspectRun:
         if mspec.is_block:
             fn = M.cafa_eval if mspec.name == "cafa_eval" else M.deepgo_eval
             kw: dict[str, Any] = dict(params)
+            # DeepGOPlus thresholds every CNN output before adding its ancestors.
+            # Use a single synthetic row to recover the vocabulary after propagation.
+            source = kw.pop("joint_zero_from", None)
+            if source is not None:
+                spec = next((p for p in self.r.predictors if p.id == source), None)
+                if mspec.name != "deepgo_eval" or spec is None or spec.fit_scope != "dataset":
+                    raise RecipeError("joint_zero_from requires a joint predictor and deepgo_eval")
+                comb = self.r.combiner
+                if pid == source or (comb and pid == comb.id and source in comb.components):
+                    space = self._joint(spec.terms)["space"]
+                    support = ProteinTermMatrix(["support"], space, np.ones((1, len(space)), np.float32))
+                    support = self._postprocess(source, support)
+                    if pid != source:
+                        support = self._postprocess(pid, support)
+                    kw["zero_terms"] = support.terms.terms[support.matrix.indices]
             truth = self.truth
             extra_rows: list[tuple[str, float]] = []
             mode = kw.pop("mode", "full")

@@ -1,0 +1,53 @@
+{
+  "MF": {
+    "labels": 858,
+    "stages": {
+      "sequence": {
+        "sha256": "35aca348ea29dbcd2f4fef0fdd88475e76881c732d094ac5997a4a27336770a9",
+        "max_abs_error": 0.0
+      },
+      "structure": {
+        "sha256": "b91beebb1a12f056ffe88b5f4b272cc703d14c92a51f18fd0d46e5f7ffe2ad8b",
+        "max_abs_error": 0.0
+      },
+      "fusion": {
+        "sha256": "b637e12b58434200777aac9595f9084abbfa318657f6918a75a6ce2a739b613b",
+        "max_abs_error": 0.0
+      }
+    }
+  },
+  "CC": {
+    "labels": 615,
+    "stages": {
+      "sequence": {
+        "sha256": "1f0bce5250294fc4e9c4e4c8643df5d2e7ac44d765705e61e7a8e5d782257dab",
+        "max_abs_error": 0.0
+      },
+      "structure": {
+        "sha256": "dcb0b7a35b28fb35ac16130909760ac4c634a7acf7c69d43121c5b173b6370da",
+        "max_abs_error": 0.0
+      },
+      "fusion": {
+        "sha256": "a0e816c3e1f9efc434b7b29e6f761d25609960ee387a162f0beedff56f4bc4ee",
+        "max_abs_error": 0.0
+      }
+    }
+  },
+  "BP": {
+    "labels": 3994,
+    "stages": {
+      "sequence": {
+        "sha256": "ede868a37c88ad96289d32011624879d81d595579f1381c4f397995342c44f6c",
+        "max_abs_error": 0.0
+      },
+      "structure": {
+        "sha256": "7ded740ded229735be702bd2a44f13d2ffd2fbe1fea6a95586046dfee3b45416",
+        "max_abs_error": 0.0
+      },
+      "fusion": {
+        "sha256": "a9927378bf25e304a7435c71fcf859ce41b0d1350b836833e4272980baf8767a",
+        "max_abs_error": 0.0
+      }
+    }
+  }
+}

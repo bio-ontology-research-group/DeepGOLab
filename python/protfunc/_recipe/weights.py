@@ -47,18 +47,22 @@ def deepgo_information_content(
     error``.  We set such a term's IC to 0 and count the cases in the report instead.
     """
     counts = term_counts(matrices, terms)
+    return deepgo_ic_from_counts(ontology, terms, dict(zip(terms.terms, counts)))
+
+
+def deepgo_ic_from_counts(ontology: Any, terms: TermSpace, counts: dict[str, int]):
+    """Project counts onto evaluation terms while retaining parents from other namespaces."""
     names = terms.terms.tolist()
-    index = {t: i for i, t in enumerate(names)}
     relations = set(getattr(ontology, "relations", ("is_a",)))
     ic = np.zeros(len(names), dtype=np.float64)
     n_zero_parent = 0
     n_no_parent = 0
     for i, t in enumerate(names):
-        n = counts[i]
+        n = counts.get(t, 0)
         if n == 0:
             continue
         parents = [p for rel, p in ontology.parents(t) if rel in relations]
-        pc = [counts[index[p]] for p in parents if p in index]
+        pc = [counts[p] for p in parents if p in counts]
         if not pc:
             n_no_parent += 1
             continue  # ic = log2(n / n) = 0
@@ -70,7 +74,7 @@ def deepgo_information_content(
     report = {
         "kind": "deepgo_ic",
         "n_terms": len(names),
-        "n_annotated": int((counts > 0).sum()),
+        "n_annotated": sum(1 for t in names if counts.get(t, 0) > 0),
         "n_terms_without_parents": n_no_parent,
         "n_terms_with_unannotated_parent": n_zero_parent,
         "max_ic": float(ic.max()) if len(ic) else 0.0,

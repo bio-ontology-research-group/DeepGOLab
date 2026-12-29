@@ -1,0 +1,13 @@
+{
+  "original": 138579,
+  "required": 132667,
+  "longer_than_1020": 10844,
+  "splits": {
+    "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__CC__50/mmseqs_output/train.tsv": 81674,
+    "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__CC__50/mmseqs_output/eval.tsv": 9075,
+    "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__MF__50/mmseqs_output/train.tsv": 67668,
+    "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__MF__50/mmseqs_output/eval.tsv": 7518,
+    "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__BP__50/mmseqs_output/train.tsv": 75359,
+    "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__BP__50/mmseqs_output/eval.tsv": 8383
+  }
+}

@@ -16,6 +16,7 @@
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 
 import torch
@@ -105,8 +106,16 @@ class DeepGOCNN(nn.Module):
             for conv in self.convs:
                 nn.init.xavier_normal_(conv.weight)
                 nn.init.zeros_(conv.bias)
+        elif init == "keras_glorot_normal":
+            # TF 1.12 GlorotNormal scales its two-sigma truncated normal to
+            # the requested variance after truncation (tensorflow init_ops.py).
+            for conv in self.convs:
+                fan_sum = (conv.in_channels + conv.out_channels) * conv.kernel_size[0]
+                std = math.sqrt(2.0 / fan_sum) / 0.8796256610342398
+                nn.init.trunc_normal_(conv.weight, std=std, a=-2 * std, b=2 * std)
+                nn.init.zeros_(conv.bias)
         elif init != "torch":
-            raise ValueError("init must be glorot_normal or torch")
+            raise ValueError("init must be glorot_normal, keras_glorot_normal or torch")
 
     def forward(self, x):
         h = torch.cat([conv(x).amax(dim=-1) for conv in self.convs], dim=1)

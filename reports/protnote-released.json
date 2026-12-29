@@ -1,0 +1,67 @@
+{
+  "source": "released logits",
+  "members": [
+    {
+      "seed": 12,
+      "proteins": 43575,
+      "terms": 21898,
+      "macro_map": 0.6037640658492386,
+      "micro_map": 0.9042246568056377,
+      "annotations": 2127897
+    },
+    {
+      "seed": 22,
+      "proteins": 43575,
+      "terms": 21898,
+      "macro_map": 0.6015182237466683,
+      "micro_map": 0.9042772226962975,
+      "annotations": 2127897
+    },
+    {
+      "seed": 32,
+      "proteins": 43575,
+      "terms": 21898,
+      "macro_map": 0.6008012276375081,
+      "micro_map": 0.9021586935069243,
+      "annotations": 2127897
+    },
+    {
+      "seed": 42,
+      "proteins": 43575,
+      "terms": 21898,
+      "macro_map": 0.6018915274080634,
+      "micro_map": 0.9043043044361483,
+      "annotations": 2127897
+    },
+    {
+      "seed": 52,
+      "proteins": 43575,
+      "terms": 21898,
+      "macro_map": 0.601323258108004,
+      "micro_map": 0.906160283609455,
+      "annotations": 2127897
+    }
+  ],
+  "targets": {
+    "macro_map": 0.6018,
+    "micro_map": 0.9042
+  },
+  "macro_map": 0.6018596605498965,
+  "macro_map_reference": [
+    0.6037640571594238,
+    0.6015182733535767,
+    0.6008012294769287,
+    0.6018915176391602,
+    0.6013233065605164
+  ],
+  "macro_map_max_difference": 4.960690835886794e-08,
+  "micro_map": 0.9042250322108926,
+  "micro_map_reference": [
+    0.9042246341705322,
+    0.9042772054672241,
+    0.9021586179733276,
+    0.9043043255805969,
+    0.906160295009613
+  ],
+  "micro_map_max_difference": 7.553359671064186e-08
+}

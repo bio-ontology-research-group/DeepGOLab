@@ -1,0 +1,168 @@
+{
+  "mf": {
+    "GO:0001227": {
+      "published": 0.932,
+      "positives": 72,
+      "proteins": 4712,
+      "descendant_columns": 1,
+      "raw": 0.9323949353448275,
+      "raw_floored": 0.8767555675287356,
+      "propagated": 0.9323949353448275,
+      "propagated_floored": 0.8767555675287356
+    },
+    "GO:0001228": {
+      "published": 0.948,
+      "positives": 147,
+      "proteins": 4712,
+      "descendant_columns": 1,
+      "raw": 0.947756890269799,
+      "raw_floored": 0.9275879026309318,
+      "propagated": 0.947756890269799,
+      "propagated_floored": 0.9275879026309318
+    },
+    "GO:0003735": {
+      "published": 0.94,
+      "positives": 59,
+      "proteins": 4712,
+      "descendant_columns": 1,
+      "raw": 0.9395432871812245,
+      "raw_floored": 0.8174314366164348,
+      "propagated": 0.9395432871812245,
+      "propagated_floored": 0.8174314366164348
+    },
+    "GO:0004867": {
+      "published": 0.985,
+      "positives": 7,
+      "proteins": 4712,
+      "descendant_columns": 1,
+      "raw": 0.9852132989221193,
+      "raw_floored": 0.9201153787763777,
+      "propagated": 0.9852132989221193,
+      "propagated_floored": 0.9201153787763777
+    },
+    "GO:0005096": {
+      "published": 0.938,
+      "positives": 36,
+      "proteins": 4712,
+      "descendant_columns": 1,
+      "raw": 0.937987120996103,
+      "raw_floored": 0.9147686769318507,
+      "propagated": 0.937987120996103,
+      "propagated_floored": 0.9147686769318507
+    }
+  },
+  "bp": {
+    "GO:0000381": {
+      "published": 0.907,
+      "positives": 11,
+      "proteins": 5444,
+      "descendant_columns": 1,
+      "raw": 0.9059618827702759,
+      "raw_floored": 0.8096146445124909,
+      "propagated": 0.9059618827702759,
+      "propagated_floored": 0.8096146445124909
+    },
+    "GO:0032729": {
+      "published": 0.928,
+      "positives": 9,
+      "proteins": 5444,
+      "descendant_columns": 1,
+      "raw": 0.932260042931616,
+      "raw_floored": 0.6578963508126341,
+      "propagated": 0.932260042931616,
+      "propagated_floored": 0.6578963508126341
+    },
+    "GO:0032755": {
+      "published": 0.885,
+      "positives": 9,
+      "proteins": 5444,
+      "descendant_columns": 1,
+      "raw": 0.8838290912807931,
+      "raw_floored": 0.8231524072370439,
+      "propagated": 0.8838290912807931,
+      "propagated_floored": 0.8231524072370439
+    },
+    "GO:0032760": {
+      "published": 0.918,
+      "positives": 12,
+      "proteins": 5444,
+      "descendant_columns": 1,
+      "raw": 0.9248511904761906,
+      "raw_floored": 0.6948254172803142,
+      "propagated": 0.9248511904761906,
+      "propagated_floored": 0.6948254172803142
+    },
+    "GO:0046330": {
+      "published": 0.894,
+      "positives": 9,
+      "proteins": 5444,
+      "descendant_columns": 1,
+      "raw": 0.9041602780333231,
+      "raw_floored": 0.6015332720024533,
+      "propagated": 0.9041602780333231,
+      "propagated_floored": 0.6015332720024533
+    },
+    "GO:0051897": {
+      "published": 0.89,
+      "positives": 6,
+      "proteins": 5444,
+      "descendant_columns": 1,
+      "raw": 0.8878110825058232,
+      "raw_floored": 0.8111744513914428,
+      "propagated": 0.8878110825058232,
+      "propagated_floored": 0.8111744513914428
+    },
+    "GO:0120162": {
+      "published": 0.73,
+      "positives": 8,
+      "proteins": 5444,
+      "descendant_columns": 1,
+      "raw": 0.7379966887417219,
+      "raw_floored": 0.49080206033848417,
+      "propagated": 0.7379966887417219,
+      "propagated_floored": 0.49080206033848417
+    }
+  },
+  "cc": {
+    "GO:0005762": {
+      "published": 0.874,
+      "positives": 8,
+      "proteins": 5969,
+      "descendant_columns": 1,
+      "raw": 0.8741087904713973,
+      "raw_floored": 0.7433840798523738,
+      "propagated": 0.8741087904713973,
+      "propagated_floored": 0.7433840798523738
+    },
+    "GO:0022625": {
+      "published": 0.893,
+      "positives": 26,
+      "proteins": 5969,
+      "descendant_columns": 1,
+      "raw": 0.8925950374713625,
+      "raw_floored": 0.8207684541606802,
+      "propagated": 0.8925950374713625,
+      "propagated_floored": 0.8207684541606802
+    },
+    "GO:0042788": {
+      "published": 0.889,
+      "positives": 14,
+      "proteins": 5969,
+      "descendant_columns": 1,
+      "raw": 0.8885810243492863,
+      "raw_floored": 0.6378973251769221,
+      "propagated": 0.8885810243492863,
+      "propagated_floored": 0.6378973251769221
+    },
+    "GO:1904813": {
+      "published": 0.792,
+      "positives": 12,
+      "proteins": 5969,
+      "descendant_columns": 1,
+      "raw": 0.7919464495551451,
+      "raw_floored": 0.7733478820435342,
+      "propagated": 0.7919464495551451,
+      "propagated_floored": 0.7733478820435342
+    }
+  }
+}

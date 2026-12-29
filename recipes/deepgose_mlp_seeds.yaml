@@ -71,7 +71,8 @@ postprocess:
 metrics:
   - id: deepgo_eval
     name: deepgo_eval
-    params: {propagate_pred: false, propagate_truth: false}
+    # At zero the authors evaluate every column of the dense output vector.
+    params: {propagate_pred: false, propagate_truth: false, dense_zero: true}
     thresholds: {start: 0.0, stop: 1.005, step: 0.01}
     weights:
       kind: deepgo_ic

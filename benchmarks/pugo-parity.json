@@ -1,0 +1,23 @@
+{
+  "mf": {
+    "proteins": 35,
+    "terms": 7114,
+    "max_logit_error": 0.0,
+    "loss": 0.013231446966528893,
+    "reference_loss": 0.013231446966528893
+  },
+  "cc": {
+    "proteins": 30,
+    "terms": 2888,
+    "max_logit_error": 0.0,
+    "loss": 0.035515058785676956,
+    "reference_loss": 0.035515058785676956
+  },
+  "bp": {
+    "proteins": 39,
+    "terms": 21105,
+    "max_logit_error": 0.0,
+    "loss": 0.40921568870544434,
+    "reference_loss": 0.40921568870544434
+  }
+}

@@ -1,0 +1,29 @@
+name: residue_models_deepfri
+description: >
+  Controlled comparison on the DeepFRI GO split. Both networks use the same residue
+  and length encoding. This is a transfer experiment with no publication target.
+snapshot: deepfri.yaml
+dataset: deepfri_go
+ontology: {relations: [is_a, part_of]}
+labels: {which: propagated, terms: all, predict_terms: same, fit_proteins: labelled}
+split: {name: identity_95, fit_folds: [train, valid], valid_fold: valid, test_fold: test}
+aspects: [mf, bp, cc]
+predictors:
+  - id: dilated
+    name: neural
+    params: &baseline
+      featurizer: {name: proteinfer, max_len: 2048}
+      encoder: {name: proteinfer}
+      scorer: {name: flat, init: glorot_uniform}
+      loss: bce
+      floor: 0
+      trainer: {batch_size: 34, epochs: 20, lr: 0.00028748, optimizer: adam, seed: 42, device: auto}
+  - id: transformer
+    name: neural
+    params:
+      <<: *baseline
+      encoder: {name: residue_transformer, width: 128, heads: 4, layers: 2}
+metrics:
+  - {id: fmax, name: flat.fmax}
+  - {id: aupr_micro, name: pair.aupr_micro}
+targets: []

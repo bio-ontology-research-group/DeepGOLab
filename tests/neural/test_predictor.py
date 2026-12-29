@@ -214,3 +214,20 @@ def test_describe_carries_the_training_history():
     hist = p.describe()["fit_info"]["history"]
     assert [r["epoch"] for r in hist] == [0, 1]
     assert all("train_loss" in r and "val_loss" in r for r in hist)
+
+
+def test_keep_terms_retains_small_scores_across_save_load(tmp_path):
+    tr, labels, _, feat = embeddings(8, 1, np.ones((D, T)))
+    term = labels.terms.terms[0]
+    predictor = NeuralPredictor(feat, {"name": "mlp", "hidden": 8}, floor=1.0, keep_terms=[term, "absent"],
+                                trainer=TrainerConfig(device="cpu"))
+    predictor.term_space = labels.terms
+    predictor.net = predictor._build_net(labels.terms)
+    predictor.save(tmp_path)
+    saved = NeuralPredictor.load(tmp_path)
+    saved.floor = 0.0
+    all_scores = saved.predict(tr).matrix.toarray()
+    saved.floor = 1.0
+    sparse = saved.predict(tr).matrix.toarray()
+    np.testing.assert_array_equal(sparse[:, 0], all_scores[:, 0])
+    assert (sparse[:, 0] > 0).all() and not sparse[:, 1:].any()

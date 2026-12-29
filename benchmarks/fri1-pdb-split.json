@@ -1,0 +1,39 @@
+{
+  "train": {
+    "listed": 29902,
+    "records": 29895,
+    "duplicates": 0,
+    "missing": [
+      "5O61-BH",
+      "5O61-I",
+      "5O61-K",
+      "5O61-R",
+      "6GMH-U",
+      "6GMH-V",
+      "6GML-X"
+    ],
+    "unexpected": [],
+    "test_overlap": 0,
+    "label_mismatches": {
+      "mf": 0,
+      "bp": 0,
+      "cc": 0
+    }
+  },
+  "valid": {
+    "listed": 3323,
+    "records": 3321,
+    "duplicates": 0,
+    "missing": [
+      "4UDF-1B",
+      "6BBM-V"
+    ],
+    "unexpected": [],
+    "test_overlap": 0,
+    "label_mismatches": {
+      "mf": 0,
+      "bp": 0,
+      "cc": 0
+    }
+  }
+}

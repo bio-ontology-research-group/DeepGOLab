@@ -1,0 +1,15 @@
+# PU-GO release 11079885, similarity split. The archive numbers the members 1 to 10.
+members: [1,2,3,4,5,6,7,8,9,10]
+network:
+  featurizer: {name: view, view: "embedding:esm2_t48_15B", shape: [5120]}
+  encoder: {name: mlp, hidden: 2048, residual: true, norm: layer, dropout: 0.5}
+  scorer: flat
+aspects:
+  mf: {terms: 7114, batch_size: 35, prior: 0.000143, margin_factor: 0.01152, max_lr: 0.004573, min_lr_factor: 0.0008792}
+  cc: {terms: 2888, batch_size: 30, prior: 0.0001106, margin_factor: 0.09812, max_lr: 0.0008681, min_lr_factor: 0.08364}
+  bp: {terms: 21105, batch_size: 39, prior: 0.0007845, margin_factor: 0.02457, max_lr: 0.0004305, min_lr_factor: 0.09056}
+loss: pu_ranking_multi
+baseline: bce
+epochs: 256
+patience: 5
+cycle_up_epochs: 2

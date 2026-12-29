@@ -1,0 +1,4 @@
+method: protnote
+protocol: go_rand_test
+seeds: [12, 22, 32, 42, 52]
+workers: 5

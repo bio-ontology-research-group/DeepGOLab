@@ -1,5 +1,5 @@
 """Neural predictors (requires torch: extra ``nn``)."""
-from . import el, el_zero, encoders, losses, scorers  # noqa: F401  (registration)
+from . import el, el_zero, encoders, losses, residues, scorers  # noqa: F401  (registration)
 from .predictor import NeuralPredictor
 from .trainer import EarlyStopping, TrainerConfig
 

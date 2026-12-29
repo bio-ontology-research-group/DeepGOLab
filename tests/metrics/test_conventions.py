@@ -122,6 +122,8 @@ def test_registered_metrics_have_the_expected_shape(tiny_ont):
     assert set(names) >= {
         "cafa.fmax", "cafa.wfmax", "cafa.smin", "deepgo.fmax", "deepgo.smin", "deepgo.aupr",
         "term.auroc_macro", "term.aupr_macro", "flat.fmax", "pair.aupr_micro",
+        "flat.weighted_f1", "tale.fmax", "tale.auprc", "deepgraphgo.fmax",
+        "pfresgo.fmax", "gearnet.fmax", "pair.fmax_micro",
     }
     assert "Fmax" not in names and "fmax" not in names
     truth = {"P1": [T[4]], "P2": [T[3], T[6]], "P3": [T[6]]}
@@ -129,14 +131,15 @@ def test_registered_metrics_have_the_expected_shape(tiny_ont):
     p, t = hand_matrices(tiny_ont, truth, pred)
     for name in names:
         fn = resolve("metric", name)
-        kw = {"thresholds": np.array([0.1, 0.5])} if name.startswith(("cafa.", "deepgo.", "flat.")) else {}
-        out = fn(p, t, tiny_ont, **kw)
+        sweep = name.startswith(("cafa.", "deepgo.")) or name == "flat.fmax"
+        kw = {"thresholds": np.array([0.1, 0.5])} if sweep else {}
+        out = fn(t, t, tiny_ont) if name == "flat.weighted_f1" else fn(p, t, tiny_ont, **kw)
         assert isinstance(out, dict) and out
         assert all(isinstance(k, str) for k in out)
         assert all(v is None or isinstance(v, float) for v in out.values())
-        if name == "term.auroc":  # per-term values: one column per term id (added with the DeepGOZero Table 8 recipe)
+        if name == "term.auroc":  # one column per term id
             assert all(k.startswith("GO:") for k in out)
-        elif name.startswith(("term.", "flat.", "pair.")):
+        elif name.startswith(("term.", "flat.", "pair.", "tale.", "deepgraphgo.", "pfresgo.", "gearnet.")):
             assert set(out) == {"all"}
         else:
             assert set(out) <= {"molecular_function", "biological_process", "cellular_component"}

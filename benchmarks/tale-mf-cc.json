@@ -1,0 +1,78 @@
+{
+  "mf": {
+    "DIAMONDScore": {
+      "tale.fmax": {
+        "obtained": 0.5861864588099553,
+        "published": 0.582,
+        "within_0.005": true
+      },
+      "tale.auprc": {
+        "obtained": 0.5287475837844016,
+        "published": 0.505,
+        "within_0.005": false
+      }
+    },
+    "TALE": {
+      "tale.fmax": {
+        "obtained": 0.5398906544525746,
+        "published": 0.578,
+        "within_0.005": false
+      },
+      "tale.auprc": {
+        "obtained": 0.4965303522513377,
+        "published": 0.514,
+        "within_0.005": false
+      }
+    },
+    "TALE+": {
+      "tale.fmax": {
+        "obtained": 0.6450660970142966,
+        "published": 0.667,
+        "within_0.005": false
+      },
+      "tale.auprc": {
+        "obtained": 0.6195485682612168,
+        "published": 0.604,
+        "within_0.005": false
+      }
+    }
+  },
+  "cc": {
+    "DIAMONDScore": {
+      "tale.fmax": {
+        "obtained": 0.5509961447419354,
+        "published": 0.548,
+        "within_0.005": true
+      },
+      "tale.auprc": {
+        "obtained": 0.4588428713352219,
+        "published": 0.448,
+        "within_0.005": false
+      }
+    },
+    "TALE": {
+      "tale.fmax": {
+        "obtained": 0.6512852724819476,
+        "published": 0.658,
+        "within_0.005": false
+      },
+      "tale.auprc": {
+        "obtained": 0.6226288532400764,
+        "published": 0.635,
+        "within_0.005": false
+      }
+    },
+    "TALE+": {
+      "tale.fmax": {
+        "obtained": 0.6705849568221208,
+        "published": 0.677,
+        "within_0.005": false
+      },
+      "tale.auprc": {
+        "obtained": 0.6533920765739123,
+        "published": 0.643,
+        "within_0.005": false
+      }
+    }
+  }
+}

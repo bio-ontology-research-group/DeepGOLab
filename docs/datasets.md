@@ -118,8 +118,7 @@ propagated lists contain alt ids). After that every direct label is also in the 
 
 Source: `training-data.tar.gz` of deepgo2 (README of github.com/bio-ontology-research-group/deepgo2;
 `https://bio2vec.net/data/deepgo/deepgo2/training-data.tar.gz`), 7.06 GB (7,062,285,322 bytes), sha256
-`80cc5446...7a44` (pinned, checked twice), members dated 2023-10-25. `data.tar.gz` (15 GB, the model files for
-prediction) is not needed. UniProtKB/Swiss-Prot 2021_04, GO 2021-11-16 (`go.obo` of the archive: release id
+`80cc5446...7a44` (pinned, checked twice), members dated 2023-10-25. The [released ensemble](methods.md#deepgo-se) additionally needs the model archive and the cellular component correction. UniProtKB/Swiss-Prot 2021_04, GO 2021-11-16 (`go.obo` of the archive: release id
 `go:2021-11-16:0a6b4876`, the same file as DeepGOZero's), as_of 2021-11-16. Experimental = EXP, IDA, IPI, IMP, IGI,
 IEP, TAS, IC, HTP, HDA, HMP, HGI, HEP. Splits `nohit_mf`, `nohit_bp`, `nohit_cc` (a protein can be in another fold in
 another aspect): groups of proteins linked by any DIAMOND hit with e-value <= 1e-3, whole groups to one fold.

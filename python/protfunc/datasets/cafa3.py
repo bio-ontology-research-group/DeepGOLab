@@ -29,7 +29,7 @@ def _read_pairs(path: Path, cols: int) -> list[list[str]]:
 
 
 @register("dataset", "cafa3_deepgoplus")
-def build(snapshot, **params) -> Dataset:
+def build(snapshot, *, published_order: bool = False, **params) -> Dataset:
     """CAFA3 training data (annotations known before Sept 2016) and the CAFA3 benchmark (gained between
     t0 = 2017-02-13 and t1 = 2017-11-15), as converted by DeepGOPlus.
 
@@ -82,8 +82,13 @@ def build(snapshot, **params) -> Dataset:
         tspace[a] = TermSpace(release, np.asarray([t for t in terms_all if obo.aspect.get(t) == a], dtype=object))
 
     fold_of = {p: "train" for p in sub_tr["proteins"]} | {p: "valid" for p in sub_va["proteins"]} | {p: "test" for p in test["proteins"]}
+    # The 2019 generator iterated the same shuffled rows in every epoch.
+    # Preserve the actual order in the shipped partitions, without changing membership.
+    ordered = sub_tr["proteins"] + sub_va["proteins"] + test["proteins"] if published_order else ids
+    if len(ordered) != len(ids) or set(ordered) != set(ids):
+        raise ValueError("CAFA3 partition files disagree with the full protein list")
     split = Split(
-        np.asarray(ids, dtype=object), np.asarray([fold_of[p] for p in ids], dtype=object),
+        np.asarray(ordered, dtype=object), np.asarray([fold_of[p] for p in ordered], dtype=object),
         meta={"method": "time-based (CAFA3)", "train": "experimental annotations known before September 2016",
               "test": "CAFA3 benchmark: no-knowledge proteins that gained experimental annotation between t0=2017-02-13 and t1=2017-11-15",
               "valid": "train_data_valid.pkl of DeepGOPlus (random 10 % of the training proteins)",

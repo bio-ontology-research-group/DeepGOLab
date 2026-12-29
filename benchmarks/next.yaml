@@ -1,0 +1,161 @@
+# First comparisons only. This is a work queue, separate from executable runner recipes.
+# Targets use the authors' own evaluation, never a common pooled leaderboard.
+tale:
+  method: TALE+
+  repo: Shen-Lab/TALE
+  commit: 13c0638989b340d1bffce3d1dcd751bcd5d16215
+  source: https://academic.oup.com/bioinformatics/article/37/18/2825/6182677
+  split: Swiss-Prot data/ours, journal Tables 1 and 3
+  inputs: [sequence, GO hierarchy, DIAMOND]
+  model: Transformer with label embeddings and similarity transfer
+  counts:  # train+validation, test, label columns
+    mf: [38323, 1916, 6381]
+    bp: [54206, 2836, 19939]
+    cc: [52257, 2084, 2574]
+  control:
+    tale.fmax: {mf: 0.407, bp: 0.281, cc: 0.599}
+    tale.auprc: {mf: 0.329, bp: 0.198, cc: 0.545}
+  targets:
+    tale.fmax: {mf: 0.667, bp: 0.459, cc: 0.677}
+    tale.auprc: {mf: 0.604, bp: 0.326, cc: 0.643}
+  next: Compare filtered and full training at the checkpoint-derived epochs. Score both no-hit rules on all three networks.
+clean:
+  method: CLEAN
+  repo: tttianhao/CLEAN
+  commit: f2bf2a4f497fa2cc87dac2a1bb314fee587c0a15
+  source: README.md section 2.2.2, example output for max-separation
+  split: split100 to new, 392 enzymes
+  inputs: [ESM-1b, enzyme classes]
+  model: Contrastive embedding with class centroids
+  targets:
+    flat.weighted_f1: {ec: 0.497}
+  next: Released split100 reproduces the example. Retrain the projection separately.
+pfresgo:
+  method: PFresGO
+  repo: BioColLab/PFresGO
+  commit: 43d7abe4752a1cf8afb22cc41b349379e6018284
+  source: pan2023_pfresgo Table 1 lines 93-95
+  split: nrPDB-GO 2019-06-18, confirm 95% selection in evaluation.py
+  inputs: [ProtT5 residues, GO vectors]
+  model: Cross-attention
+  targets:
+    fmax: {mf: 0.6917, bp: 0.5678, cc: 0.6737}
+  next: Evaluator verified. Recover original residue inputs for the two unresolved scores.
+pugo:
+  method: PU-GO
+  repo: bio-ontology-research-group/PU-GO
+  commit: 7e6bce9c27ccf48e5f6860af4a815525032f7d82
+  source: zhapacamacho2024_pugo preprint Table 2 lines 445, 453, 460
+  split: similarity split, Zenodo 11079885
+  inputs: [ESM-2 15B, label frequencies]
+  model: Residual MLP with positive-unlabelled ranking loss
+  targets:
+    fmax: {mf: 0.5317, bp: 0.4365, cc: 0.7210}
+    mlp_fmax: {mf: 0.5079, bp: 0.4279, cc: 0.7091}
+  next: Compare the two training losses on the same split, then repeat the released ten-model protocol.
+proteinfer:
+  method: ProteInfer
+  repo: google-research/proteinfer
+  commit: 0acc7b16eb93f21d88c15dcfe3c7828aef2881c8
+  source: sanderson2023_proteinfer lines 274-278
+  split: EC random held-out test, single model
+  inputs: [sequence]
+  model: Dilated residual CNN
+  targets:
+    fmax: {ec: 0.977}
+  next: Recover the original random test IDs and model. Keep the Price controls separate from that target.
+deepgraphgo:
+  method: DeepGraphGO
+  repo: yourh/DeepGraphGO
+  commit: efdb1cb9425f4f48e4613c0a89e603f5542bcb19
+  source: you2021_deepgraphgo Table 2 lines 80-88
+  split: NetGO time split, full test set
+  inputs: [InterPro, interaction network, homology]
+  model: Multispecies graph convolution
+  targets:
+    fmax: {mf: 0.623, bp: 0.327, cc: 0.692}
+  next: All three ensembles retrained. Check the residual biological process difference against original weights.
+gearnet:
+  method: GearNet-Edge
+  repo: DeepGraphLearning/GearNet
+  commit: 28bf75f5dfb6cd7b9bf4394d153a87f69bddf1a6
+  source: zhang2023_gearnet Table 6 line 1353, final column per task
+  split: TorchDrug GeneOntology 95%, supervised from scratch
+  inputs: [residue types, coordinates, angles]
+  model: Relational graph with edge message passing
+  targets:
+    fmax: {mf: 0.580, bp: 0.403, cc: 0.450}
+  next: Match the chains retained by TorchDrug after PDB parsing and verify training and validation splits.
+deepfri:
+  method: DeepFRI 1
+  repo: flatironinstitute/DeepFRI
+  commit: 3bd6c7eae67894ccedbe1117e33b3abe544bca71
+  source: https://doi.org/10.5281/zenodo.25486510
+  split: deepFRI2 held-out test, deepFRI row in supplementary CAFA tables
+  inputs: [residue language model, contact graph]
+  model: Graph convolution over amino acid contacts
+  targets:
+    test_fmax: {mf: 0.467, bp: 0.257, cc: 0.569}
+    test_weighted_fmax: {mf: 0.371, bp: 0.207, cc: 0.413}
+  original_comparison:
+    source: gligorijevic2021_deepfri preprint Figure 2B, lines 532-548
+    split: Mixed PDB and SWISS-MODEL test, max 40% identity
+    aupr: {pdb_train: 0.436, swiss_model_train: 0.481, combined_train: 0.501}
+  resources:
+    base: https://users.flatironinstitute.org/~renfrew/DeepFRI_data/
+    pdb_go: PDB-GO.tar.gz
+    pdb_go_sha256: c384a8ef038ca946d7ed56250532a34bb487dafd6a1246f172de707c002e612d
+    models: trained_models.tar.gz
+    models_sha256: 879dbe7dc0980e16c0e22ae679eda85b1298be1245b051859eccd0427fc0c6f7
+    cpu_models: newest_trained_models.tar.gz
+    cpu_models_sha256: 5eeb6de4962910b1e25efe963f6ae7fcad898bd5c519e2c387e171fc5993733c
+    swiss_go: SWISS-MODEL-GO.tar.gz
+    swiss_go_sha256: ba75e241ada14a6b02c914503b8875258ba13b71eb7b05f377cf47a3d28e1295
+  external_comparison:
+    source: zhang2023_gearnet Table 6 line 1354
+    split: GearNet GO benchmark at 95% identity
+    fmax: {mf: 0.465, bp: 0.399, cc: 0.460}
+  next: Resolve the GearNet input and checkpoint differences. Evaluate both generations on the shared deepFRI2 test set.
+deepfri2:
+  method: deepFRI2
+  repo: Tomasz-Lab/deepFRI2
+  commit: d4006cea0945194e0b9dcc8e28ccca5574355d15
+  trainer_repo: Tomasz-Lab/deepFRI2-trainer
+  trainer_commit: 9edc3551061b5a906e90de1782bf95006cbe0d62
+  source: https://doi.org/10.5281/zenodo.25486510
+  archive: {name: data.zip, bytes: 692646554, md5: 1243da0dbbc708d5cf064eda1764c35d}
+  split: AFDB-subset--20250908_HQ_ESM2 with released MMseqs partitions and GO 2025-07-22
+  inputs: [ESM-2 650M residue vectors, C-alpha distance maps, GO hierarchy]
+  model: Attention pooling, structure convolution, then a gate over frozen branches
+  stages: [sequence, structure, fusion]
+  targets:
+    test_fmax_sequence: {mf: 0.772, bp: 0.379, cc: 0.703}
+    test_fmax_structure: {mf: 0.708, bp: 0.315, cc: 0.642}
+    test_fmax_fusion: {mf: 0.773, bp: 0.382, cc: 0.704}
+    test_weighted_fmax_sequence: {mf: 0.709, bp: 0.352, cc: 0.586}
+    test_weighted_fmax_structure: {mf: 0.622, bp: 0.288, cc: 0.472}
+    test_weighted_fmax_fusion: {mf: 0.709, bp: 0.359, cc: 0.586}
+  next: Training stores passed loader checks. Locate test AF3 coordinates for structure and fusion.
+protnote:
+  method: ProtNote
+  repo: microsoft/protnote
+  commit: b29e17fa308d8c0fc1d9692f705b37dff3a8cf5e
+  source: char2025_protnote Fig 2 lines 302-308
+  split: supervised GO-Rand-Test, Zenodo 13897920
+  inputs: [sequence, GO descriptions]
+  model: Protein and text encoders with a joint classifier
+  targets:
+    macro_map: {go: 0.6018}
+    micro_map: {go: 0.9042}
+  next: Five released matrices verified. Recover pre-aggregation outputs and freeze description versions.
+protboost:
+  method: ProtBoost
+  repo: btbpanda/CAFA5-protein-function-prediction-2nd-place
+  commit: 52dce6c471337f2820550f779a6a1bb201353b2a
+  source: chervov2024_protboost lines 235-236
+  split: CAFA5 final leaderboard, historical reference only
+  inputs: [protein embeddings, out-of-fold predictions, GO hierarchy]
+  model: Neural and gradient-boosted base learners with graph stacking
+  targets:
+    leaderboard: {go: 0.58240}
+  next: Check private truth access and verify actual fold assignments. Keep public proxies separate.

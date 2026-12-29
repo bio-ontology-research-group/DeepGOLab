@@ -229,3 +229,36 @@ def test_bootstrap_generic_matches_point_estimate(tiny_ont, mats):
     out = bootstrap(flat_fmax, pred, truth, n=5, seed=1, thresholds=THR)
     assert len(out) == 5
     assert out["value"].min() >= 0.0
+
+
+def test_deepgo_dense_zero(tiny_ont, mats):
+    pred, truth = mats
+    # Exclude truth term 3 from the output, omit P3 entirely, keep the empty P2 row.
+    from protfunc.types import TermSpace
+    terms = TermSpace(pred.terms.ontology, np.array([T[1], T[2], T[4], T[6]], dtype=object))
+    pred = pred.select_proteins(["P1", "P2"]).select_terms(terms)
+    kw = dict(ia=IA, ia_terms=truth.terms, propagate_pred=False, dense_zero=True)
+    rows = deepgo_eval(pred, truth, tiny_ont, thresholds=np.array([0.0]), **kw).sort("aspect")
+    bp, mf = rows.row(0, named=True), rows.row(1, named=True)
+    # MF predicts {2,4} for P1 and P2. P1 is correct, P2 misses {3}.
+    assert mf["precision"] == mf["recall"] == 0.5
+    assert mf["mi"] == 2.5 and mf["ru"] == 0.5
+    assert mf["wfmax"] == 0.5
+    # BP has no prediction row for P3, even at zero.
+    assert bp["precision"] == 1 and bp["recall"] == 0.5
+    assert bp["ru"] == 2.0 and bp["mi"] == 0
+    # The positive threshold curve is independent of this setting.
+    a = deepgo_eval(pred, truth, tiny_ont, thresholds=THR, **kw)
+    b = deepgo_eval(pred, truth, tiny_ont, thresholds=THR, **(kw | {"dense_zero": False}))
+    assert a.equals(b)
+
+
+def test_deepgo_zero_output_columns_and_extra_hits(tiny_ont, mats):
+    pred, truth = mats
+    # The neural network has one output. Other hits must stay specific to their row.
+    args = dict(ia=IA, ia_terms=truth.terms, propagate_pred=False, thresholds=np.array([0., 0.3, 0.7]))
+    got = deepgo_eval(pred, truth, tiny_ont, zero_terms=[T[2]], **args)
+    explicit = {p: {T[2]: 0.001, **scores} for p, scores in PRED.items()}
+    dense, _ = hand_matrices(tiny_ont, TRUTH, explicit)
+    expected = deepgo_eval(dense, truth, tiny_ont, **args)
+    np.testing.assert_allclose(got.drop("aspect").to_numpy(), expected.drop("aspect").to_numpy())

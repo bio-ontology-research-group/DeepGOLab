@@ -1,0 +1,86 @@
+{
+  "mf": {
+    "outputs": 489,
+    "go_order_checked": true,
+    "sha256": "adf158565464dcd7173c1e1fd98b4c92a81997ac015e484ca51a2cfbc1a8e128",
+    "gc_layer": "MultiGraphConv",
+    "gc_dims": [
+      512,
+      512,
+      512
+    ],
+    "fc_dims": [
+      1024
+    ],
+    "epochs": 50,
+    "batch_size": 64,
+    "lr": 0.0002,
+    "dropout": 0.3,
+    "l2_reg": 2e-05,
+    "cmap_type": "ca",
+    "cmap_thresh": 10.0
+  },
+  "bp": {
+    "outputs": 1943,
+    "go_order_checked": true,
+    "sha256": "3e8764349948832ee8691ff516c447a59f49dc7ef936dc69d91212e032bdda2b",
+    "gc_layer": "MultiGraphConv",
+    "gc_dims": [
+      512,
+      512,
+      512
+    ],
+    "fc_dims": [
+      2048
+    ],
+    "epochs": 50,
+    "batch_size": 64,
+    "lr": 0.0002,
+    "dropout": 0.3,
+    "l2_reg": 2e-05,
+    "cmap_type": "ca",
+    "cmap_thresh": 10.0
+  },
+  "cc": {
+    "outputs": 320,
+    "go_order_checked": true,
+    "sha256": "1063b7b480c7185043f58f5ec24c8797fc5f560e3fbdb6ce37c86bbac81d3f05",
+    "gc_layer": "MultiGraphConv",
+    "gc_dims": [
+      512,
+      512,
+      512
+    ],
+    "fc_dims": [
+      1024
+    ],
+    "epochs": 50,
+    "batch_size": 64,
+    "lr": 0.0002,
+    "dropout": 0.3,
+    "l2_reg": 2e-05,
+    "cmap_type": "ca",
+    "cmap_thresh": 10.0
+  },
+  "ec": {
+    "outputs": 538,
+    "go_order_checked": false,
+    "sha256": "6e916d953143ccfbd51abc7e18f2a6bf97017e0fce1763da2142a775db9d2f0b",
+    "gc_layer": "MultiGraphConv",
+    "gc_dims": [
+      512,
+      512,
+      512
+    ],
+    "fc_dims": [
+      1024
+    ],
+    "epochs": 50,
+    "batch_size": 64,
+    "lr": 0.0002,
+    "dropout": 0.3,
+    "l2_reg": 2e-05,
+    "cmap_type": "ca",
+    "cmap_thresh": 10.0
+  }
+}

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from protfunc.recipe import Recipe
-from protfunc.run import run_recipe
+from protfunc.run import RecipeError, run_recipe
 
 pytestmark = pytest.mark.slow
 
@@ -38,31 +38,16 @@ def test_deepgoplus_cafa3_baselines_reaches_every_target(tmp_path):
         assert report.value("naive", "deepgo_eval", "fmax", aspect) == pytest.approx(fmax, abs=5e-4)
 
 
-def test_deepgozero_baselines_match_except_the_documented_differences(tmp_path):
-    """DeepGOZero Tables 3-5. Fmax and MF/CC Smin reach their targets; the two differences that
-    docs/reproductions.md documents (BP Smin, and AUPR for all three aspects) are asserted here
-    with the values measured there, so that a change in either direction shows up."""
-    report = _run("deepgozero_swissprot_baselines", tmp_path / "run",
-                  only=["diamond_score", "naive"])
-    # `--only` leaves the MLP targets uncomputed; the runner must report them as failures with no
-    # value rather than silently dropping them.
-    assert all(t.obtained is None for t in report.failed_targets if t.predictor == "mlp")
-    failed = {(t.predictor, t.column, t.aspect): t
-              for t in report.failed_targets if t.obtained is not None}
-    expected_failures = {("diamond_score", "smin", "bp")} | {
-        ("diamond_score", "aupr", a) for a in
-        ("mf", "bp", "cc")}
-    assert set(failed) == expected_failures, [
-        (k, round(v.obtained, 4), v.published) for k, v in failed.items()]
-    # BP Smin: 45.04 published, 44.99 obtained; the exact-IC probe gives 45.008, so the residual is
-    # our dataset's term resolution, not the metric (see docs/reproductions.md).
-    assert failed[("diamond_score", "smin", "bp")].difference < 0.06
-    # AUPR: their evaluate.py scores a dense vector over terms.pkl, so threshold 0 predicts every
-    # term; our sparse matrix cannot represent that point.  Measured 2026-12-25.
-    for aspect, aupr in (("mf", 0.325), ("bp", 0.268),
-                         ("cc", 0.288)):
+def test_deepgozero_diamond_matches_all_targets(tmp_path):
+    """DeepGOZero Tables 3–5 with the original counts and dense threshold zero."""
+    report = _run("deepgozero_swissprot_baselines", tmp_path / "run", only=["diamond_score"])
+    # The runner keeps targets for omitted predictors with no measured value.
+    assert len(report.failed_targets) == 9
+    assert all(t.obtained is None and t.predictor == "mlp" for t in report.failed_targets)
+    assert len(report.targets) == 18
+    for aspect, aupr in (("mf", 0.380), ("bp", 0.313), ("cc", 0.352)):
         got = report.value("diamond_score", "deepgo_eval", "aupr", aspect)
-        assert got == pytest.approx(aupr, abs=0.01)
+        assert got == pytest.approx(aupr, abs=0.005)
     for aspect, fmax in (("mf", 0.623), ("bp", 0.444),
                          ("cc", 0.581)):
         assert report.value("diamond_score", "deepgo_eval", "fmax", aspect) == pytest.approx(fmax, abs=5e-4)
@@ -132,23 +117,24 @@ def test_deepgoplus_cafa3_reproduces_bp_and_misses_mf_and_cc_as_documented(tmp_p
     cache entry (docs/recipes.md, "Running on a cluster"); without it this test would start a
     90-minute training run, so it skips instead.
 
-    The four targets that pass are all BP: the whole DeepGOPlus row and the DeepGOCNN Fmax.  MF
-    and CC miss everywhere, and docs/reproductions.md shows why:
-    the evaluation, the architecture, the score floor, the output-layer initialisation and the
-    Adam epsilon are each ruled out by a separate measurement, and what is left is that our run
-    selects a model with a lower validation cross-entropy than theirs on a BP-dominated objective.
-    The measured values are asserted so that a change in either direction shows up.
+    The shuffled-order baseline reaches five biological process targets with the
+    corrected threshold-zero rule. The two AUPRs include the full CNN vocabulary
+    at zero. The historical-order experiment has a separate recipe and checkpoint.
     """
     recipe_name = "deepgoplus_cafa3"
     if not os.environ.get("PROTFUNC_DATA"):
         pytest.skip("PROTFUNC_DATA is not set")
     try:
         report = _run(recipe_name, tmp_path / "run")
-    except Exception as exc:                      # pragma: no cover - depends on the cache
+    except RecipeError as exc:                   # pragma: no cover - depends on the cache
+        if "is not in the prediction cache" not in str(exc):
+            raise
         pytest.skip(f"{recipe_name} needs the imported DeepGOCNN cache entry: {exc}")
     passed = {(t.predictor, t.column, t.aspect) for t in report.targets} - {
         (t.predictor, t.column, t.aspect) for t in report.failed_targets}
-    assert passed == {("deepgocnn", "fmax", "bp"), ("deepgoplus", "fmax", "bp"),
+    assert report.value("deepgocnn", "deepgo_eval", "aupr", "bp") == pytest.approx(0.324, abs=5e-4)
+    assert passed == {("deepgocnn", "fmax", "bp"), ("deepgocnn", "aupr", "bp"),
+                      ("deepgoplus", "fmax", "bp"),
                       ("deepgoplus", "smin", "bp"), ("deepgoplus", "aupr", "bp")}, sorted(passed)
     assert len(report.targets) == 18
     # measured 2026-12-26, run `cafa3_cnn3` on IBEX (12 epochs, best epoch 2 by validation loss)

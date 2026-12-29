@@ -1,0 +1,112 @@
+{
+  "batch": {
+    "epoch": 19,
+    "scores": {
+      "fmax": {
+        "value": 0.4426099557184584,
+        "published": 0.451,
+        "passed": false
+      },
+      "smin": {
+        "value": 44.93269917831532,
+        "published": 44.621,
+        "passed": false
+      },
+      "aupr": {
+        "value": 0.4091143496430318,
+        "published": 0.422,
+        "passed": false
+      },
+      "GO:0000381": {
+        "value": 0.8621387815203386,
+        "published": 0.907,
+        "passed": false
+      },
+      "GO:0032729": {
+        "value": 0.9421547582541143,
+        "published": 0.928,
+        "passed": false
+      },
+      "GO:0032755": {
+        "value": 0.8529796585914341,
+        "published": 0.885,
+        "passed": false
+      },
+      "GO:0032760": {
+        "value": 0.9161527368679431,
+        "published": 0.918,
+        "passed": true
+      },
+      "GO:0046330": {
+        "value": 0.9006337524276806,
+        "published": 0.894,
+        "passed": false
+      },
+      "GO:0051897": {
+        "value": 0.8423899718033591,
+        "published": 0.89,
+        "passed": false
+      },
+      "GO:0120162": {
+        "value": 0.6948353568800588,
+        "published": 0.73,
+        "passed": false
+      }
+    }
+  },
+  "protein": {
+    "epoch": 19,
+    "scores": {
+      "fmax": {
+        "value": 0.4426099557184584,
+        "published": 0.451,
+        "passed": false
+      },
+      "smin": {
+        "value": 44.93269917831532,
+        "published": 44.621,
+        "passed": false
+      },
+      "aupr": {
+        "value": 0.4091143496430318,
+        "published": 0.422,
+        "passed": false
+      },
+      "GO:0000381": {
+        "value": 0.8621387815203386,
+        "published": 0.907,
+        "passed": false
+      },
+      "GO:0032729": {
+        "value": 0.9421547582541143,
+        "published": 0.928,
+        "passed": false
+      },
+      "GO:0032755": {
+        "value": 0.8529796585914341,
+        "published": 0.885,
+        "passed": false
+      },
+      "GO:0032760": {
+        "value": 0.9161527368679431,
+        "published": 0.918,
+        "passed": true
+      },
+      "GO:0046330": {
+        "value": 0.9006337524276806,
+        "published": 0.894,
+        "passed": false
+      },
+      "GO:0051897": {
+        "value": 0.8423899718033591,
+        "published": 0.89,
+        "passed": false
+      },
+      "GO:0120162": {
+        "value": 0.6948353568800588,
+        "published": 0.73,
+        "passed": false
+      }
+    }
+  }
+}

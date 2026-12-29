@@ -1,0 +1,18 @@
+# Inputs are final calls or scores. Test identifiers must match, including unscored rows.
+tale: {metrics: [tale.fmax, tale.auprc]}
+clean: {metrics: [flat.weighted_f1]}
+pfresgo: {metrics: [pfresgo.fmax]}
+pugo:
+  metrics: [deepgo.fmax, deepgo.aupr]
+  params: {propagate_pred: false, propagate_truth: false, dense_zero: true}
+proteinfer: {metrics: [pair.fmax_micro]}
+deepgraphgo: {metrics: [deepgraphgo.fmax]}
+gearnet: {metrics: [gearnet.fmax]}
+deepfri: &fri
+  metrics: [cafa.fmax]
+  # The shared deepFRI2 test tables use CAFA-evaluator's default root inclusion.
+  cafa_121: true
+  params: {exclude_roots: false, propagate_pred: false, propagate_truth: false}
+deepfri2: *fri
+protnote: {metrics: [term.aupr_macro_zero, pair.aupr_micro]}
+protboost: {metrics: [cafa.wfmax], requires_ia: true}

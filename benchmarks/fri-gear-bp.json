@@ -1,0 +1,14 @@
+{
+  "bp": {
+    "proteins": 3415,
+    "terms": 1943,
+    "fmax": null,
+    "original_checked": true,
+    "n_at_maximum": 2102,
+    "grouped_ties": 0.4502161806326671,
+    "fixed_grid_control": 0.4497673370904154,
+    "published": 0.399,
+    "within_tolerance": null,
+    "max_batch_error": 1.6391277313232422e-07
+  }
+}

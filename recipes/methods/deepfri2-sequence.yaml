@@ -1,0 +1,9 @@
+method: deepfri2
+stage: sequence
+train_on: train+eval
+epochs: 20
+workers: 12
+seed: 42
+batch_size: 32
+learning_rate: 0.0001
+selection: last

@@ -1,0 +1,380 @@
+[
+  {
+    "predictor": "deepgocnn",
+    "metric": "deepgo_eval",
+    "column": "fmax",
+    "aspect": "mf",
+    "value": 0.42,
+    "source": "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.42635879910770896,
+      0.4230914463940904,
+      0.4217281755755622
+    ],
+    "within_tolerance": [
+      false,
+      true,
+      true
+    ],
+    "mean": 0.42372614035912054,
+    "sd": 0.0023796629795103537
+  },
+  {
+    "predictor": "deepgocnn",
+    "metric": "deepgo_eval",
+    "column": "smin",
+    "aspect": "mf",
+    "value": 9.711,
+    "source": "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.05,
+    "seed_0_1_2": [
+      9.753533687070671,
+      9.76422738413971,
+      9.745962390082461
+    ],
+    "within_tolerance": [
+      true,
+      false,
+      true
+    ],
+    "mean": 9.754574487097614,
+    "sd": 0.009176870408799536
+  },
+  {
+    "predictor": "deepgocnn",
+    "metric": "deepgo_eval",
+    "column": "aupr",
+    "aspect": "mf",
+    "value": 0.355,
+    "source": "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.34846122751550784,
+      0.34588294291220906,
+      0.3497231282692886
+    ],
+    "within_tolerance": [
+      false,
+      false,
+      false
+    ],
+    "mean": 0.3480224328990018,
+    "sd": 0.001957335288290691
+  },
+  {
+    "predictor": "deepgocnn",
+    "metric": "deepgo_eval",
+    "column": "fmax",
+    "aspect": "bp",
+    "value": 0.378,
+    "source": "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.3787024918980446,
+      0.3790271747520133,
+      0.37860417538369545
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      true
+    ],
+    "mean": 0.3787779473445845,
+    "sd": 0.00022136454031466217
+  },
+  {
+    "predictor": "deepgocnn",
+    "metric": "deepgo_eval",
+    "column": "smin",
+    "aspect": "bp",
+    "value": 24.234,
+    "source": "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.05,
+    "seed_0_1_2": [
+      24.20052614098408,
+      24.209867872756828,
+      24.19423701766233
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      true
+    ],
+    "mean": 24.201543677134413,
+    "sd": 0.007864950261076689
+  },
+  {
+    "predictor": "deepgocnn",
+    "metric": "deepgo_eval",
+    "column": "aupr",
+    "aspect": "bp",
+    "value": 0.323,
+    "source": "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.31314224020718545,
+      0.31665604204921793,
+      0.3144703409052513
+    ],
+    "within_tolerance": [
+      false,
+      false,
+      false
+    ],
+    "mean": 0.3147562077205516,
+    "sd": 0.001774257795061123
+  },
+  {
+    "predictor": "deepgocnn",
+    "metric": "deepgo_eval",
+    "column": "fmax",
+    "aspect": "cc",
+    "value": 0.607,
+    "source": "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.604395115665528,
+      0.6051615781261461,
+      0.6044637893358398
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      true
+    ],
+    "mean": 0.604673494375838,
+    "sd": 0.0004240852847419908
+  },
+  {
+    "predictor": "deepgocnn",
+    "metric": "deepgo_eval",
+    "column": "smin",
+    "aspect": "cc",
+    "value": 8.153,
+    "source": "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.05,
+    "seed_0_1_2": [
+      8.123510086322263,
+      8.147218260389707,
+      8.085527245316413
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      false
+    ],
+    "mean": 8.118751864009461,
+    "sd": 0.03111954120607923
+  },
+  {
+    "predictor": "deepgocnn",
+    "metric": "deepgo_eval",
+    "column": "aupr",
+    "aspect": "cc",
+    "value": 0.616,
+    "source": "Table 2, line 349 'DeepGOCNN 0.420 0.378 0.607 9.711 24.234 8.153 0.355 0.323 0.616' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.6122108430748411,
+      0.6113397481673561,
+      0.6110048527181576
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      true
+    ],
+    "mean": 0.6115184813201183,
+    "sd": 0.000622545050599224
+  },
+  {
+    "predictor": "deepgoplus",
+    "metric": "deepgo_eval",
+    "column": "fmax",
+    "aspect": "mf",
+    "value": 0.547,
+    "source": "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.5431291090229932,
+      0.5390817278425576,
+      0.5392252668365259
+    ],
+    "within_tolerance": [
+      true,
+      false,
+      false
+    ],
+    "mean": 0.5404787012340255,
+    "sd": 0.0022964422367136614
+  },
+  {
+    "predictor": "deepgoplus",
+    "metric": "deepgo_eval",
+    "column": "smin",
+    "aspect": "mf",
+    "value": 8.66,
+    "source": "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.05,
+    "seed_0_1_2": [
+      8.645379599565269,
+      8.626974592330855,
+      8.58122356928557
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      false
+    ],
+    "mean": 8.61785925372723,
+    "sd": 0.033035073841395646
+  },
+  {
+    "predictor": "deepgoplus",
+    "metric": "deepgo_eval",
+    "column": "aupr",
+    "aspect": "mf",
+    "value": 0.489,
+    "source": "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.4833771650212456,
+      0.4810916908985563,
+      0.48283735600415584
+    ],
+    "within_tolerance": [
+      false,
+      false,
+      false
+    ],
+    "mean": 0.48243540397465257,
+    "sd": 0.0011945802890082186
+  },
+  {
+    "predictor": "deepgoplus",
+    "metric": "deepgo_eval",
+    "column": "fmax",
+    "aspect": "bp",
+    "value": 0.47,
+    "source": "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.46862144120513294,
+      0.46817727706378576,
+      0.4678959579158457
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      true
+    ],
+    "mean": 0.4682315587282548,
+    "sd": 0.00036577503343162004
+  },
+  {
+    "predictor": "deepgoplus",
+    "metric": "deepgo_eval",
+    "column": "smin",
+    "aspect": "bp",
+    "value": 22.514,
+    "source": "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.05,
+    "seed_0_1_2": [
+      22.52763895383484,
+      22.50940630319028,
+      22.542210843249222
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      true
+    ],
+    "mean": 22.526418700091448,
+    "sd": 0.016436277757400225
+  },
+  {
+    "predictor": "deepgoplus",
+    "metric": "deepgo_eval",
+    "column": "aupr",
+    "aspect": "bp",
+    "value": 0.405,
+    "source": "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.40318718377900975,
+      0.40507806703665283,
+      0.40424530289467875
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      true
+    ],
+    "mean": 0.4041701845701138,
+    "sd": 0.0009476771314761247
+  },
+  {
+    "predictor": "deepgoplus",
+    "metric": "deepgo_eval",
+    "column": "fmax",
+    "aspect": "cc",
+    "value": 0.625,
+    "source": "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.624742613209278,
+      0.6233967878368043,
+      0.6222681157022827
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      true
+    ],
+    "mean": 0.623469172249455,
+    "sd": 0.0012388357863040796
+  },
+  {
+    "predictor": "deepgoplus",
+    "metric": "deepgo_eval",
+    "column": "smin",
+    "aspect": "cc",
+    "value": 7.804,
+    "source": "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.05,
+    "seed_0_1_2": [
+      7.810110810158511,
+      7.803195649228815,
+      7.782940557599874
+    ],
+    "within_tolerance": [
+      true,
+      true,
+      true
+    ],
+    "mean": 7.7987490056624,
+    "sd": 0.014120380139361951
+  },
+  {
+    "predictor": "deepgoplus",
+    "metric": "deepgo_eval",
+    "column": "aupr",
+    "aspect": "cc",
+    "value": 0.631,
+    "source": "Table 2, line 350 'DeepGOPlus 0.547 0.470 0.625 8.660 22.514 7.804 0.489 0.405 0.631' of txt/kulmanov2020_deepgoplus.txt [preprint]",
+    "tolerance": 0.005,
+    "seed_0_1_2": [
+      0.626858610442721,
+      0.6258600585485367,
+      0.6260752277923716
+    ],
+    "within_tolerance": [
+      true,
+      false,
+      true
+    ],
+    "mean": 0.6262646322612098,
+    "sd": 0.0005255302188805702
+  }
+]

@@ -261,16 +261,20 @@ class WeightSpec(_Base):
     aspects (DeepGOPlus's CAFA3 pickles hold one annotation set per protein across all three
     aspects, and ``calculate_ic`` takes the minimum over *all* parents of a term, which for a
     molecular-function term can be a biological-process term reached through ``part_of``).
+    ``published`` uses whole-protein counts saved by the dataset for this split and the selected
+    folds, before identifier resolution. Only supported for DeepGO information content.
     """
 
     kind: Literal["none", "information_accretion", "deepgo_ic", "cafa_eia"] = "none"
     folds: list[str] = Field(default_factory=lambda: ["train"])
     labels: Literal["direct", "propagated"] = "propagated"
-    scope: Literal["aspect", "dataset"] = "aspect"
+    scope: Literal["aspect", "dataset", "published"] = "aspect"
     pseudocount: int = 1
 
     @model_validator(mode="after")
     def _check(self) -> WeightSpec:
+        if self.scope == "published" and (self.kind != "deepgo_ic" or self.labels != "propagated"):
+            raise ValueError("published counts require deepgo_ic with propagated labels")
         if self.kind != "none" and not self.folds:
             raise ValueError("weights need at least one fold")
         if self.kind in ("information_accretion", "cafa_eia") and self.scope != "aspect":

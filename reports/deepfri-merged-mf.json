@@ -1,0 +1,16 @@
+{
+  "mf": {
+    "proteins": 3415,
+    "terms": 489,
+    "fmax": null,
+    "original_checked": true,
+    "initial_zero_denominators": 1,
+    "n_at_maximum": 98,
+    "grouped_ties": 0.2105492874213997,
+    "fixed_grid_control": 0.21025973867814116,
+    "published": 0.465,
+    "within_tolerance": null,
+    "max_batch_error": 1.4901161193847656e-07,
+    "training_source": "PDB-GO+SWISS-MODEL-GO"
+  }
+}

@@ -98,3 +98,39 @@ class ASL(Loss):
         pos = targets * (1 - p) ** self.gamma_pos * torch.log(p.clamp(min=self.eps))
         neg = (1 - targets) * p_m ** self.gamma_neg * torch.log((1 - p_m).clamp(min=self.eps))
         return _reduce(-(pos + neg), self.reduction)
+
+
+@register("loss", "pu_ranking_multi")
+class PURankingMulti(Loss):
+    """PU-GO's column-specific positive priors, with batch-wide denominators.
+
+    The ranking term includes the signed logits for *both* groups and divides by
+    the unlabelled count, as in PUModel.pu_ranking_loss_multi.
+    """
+
+    def __init__(self, prior: float, margin_factor: float = 0.0):
+        super().__init__()
+        if not 0 < prior <= 1 or margin_factor < 0:
+            raise ValueError("Expected a positive probability and nonnegative margin factor")
+        self.prior = prior
+        self.margin = prior * margin_factor
+        self.register_buffer("priors", None)
+
+    def prepare(self, labels):
+        counts = torch.as_tensor(labels.sum(axis=0), dtype=torch.float64).reshape(-1)
+        if not counts.numel() or counts.max() <= 0:
+            raise ValueError("Cannot estimate priors without labelled examples")
+        self.priors = (self.prior * counts / counts.max()).float()
+
+    def forward(self, logits, targets):
+        if self.priors is None or self.priors.numel() != logits.shape[1]:
+            raise ValueError("Call prepare with training labels in output order")
+        pos = targets.eq(1).float()
+        n = pos.sum()
+        # Degenerate batches contribute zero from the missing group.
+        above = -(F.logsigmoid(logits) * pos).sum(0) / n.clamp_min(1)
+        below = -(F.logsigmoid(-logits) * pos).sum(0) / n.clamp_min(1)
+        unl = pos.numel() - n
+        signed = torch.where(pos.bool(), logits, -logits)
+        ranking = -F.logsigmoid(signed).sum(0) / unl.clamp_min(1)
+        return (self.priors * above + F.relu(ranking * (unl > 0) - self.priors * below + self.margin)).sum()

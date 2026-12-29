@@ -1,0 +1,47 @@
+{
+  "cc-1": {
+    "version": "1.13.1",
+    "checked_rows": 32,
+    "sha256": "0899d9b9e862696f8b704f0e8f82cf54037cf480842a66c57bae84aa5f899d31"
+  },
+  "cc-2": {
+    "version": "1.13.1",
+    "checked_rows": 32,
+    "sha256": "50edf6955a2d10e145b1e613017267ad137d3443dd4012d5672aa8fe4e7e60c5"
+  },
+  "cc-3": {
+    "version": "1.13.1",
+    "checked_rows": 32,
+    "sha256": "fcf10a6d03a4fa22c21b5b8c627416efdfe880a237e4d43a448c2e0c19d22e13"
+  },
+  "mf-1": {
+    "version": "1.13.1",
+    "checked_rows": 32,
+    "sha256": "b58b999488272c9e6fcad31414ba2d4f1aa5edc50e38eba7fe1f6e6ff95c5189"
+  },
+  "mf-2": {
+    "version": "1.13.1",
+    "checked_rows": 32,
+    "sha256": "f83c69831e10e67cac5381a5f6ec0c58cc67e04a9251aec3e1e2bcdbdc641937"
+  },
+  "mf-3": {
+    "version": "1.13.1",
+    "checked_rows": 32,
+    "sha256": "3a9a4859780c1b0b020b98bdff0bc1bae4609223b50939a475b447ec43886221"
+  },
+  "bp-1": {
+    "version": "1.13.1",
+    "checked_rows": 16,
+    "sha256": "92a8288435fb0e7eae153f613da77f783d18b9cd991a81af00de41c3da735da7"
+  },
+  "bp-2": {
+    "version": "1.13.1",
+    "checked_rows": 16,
+    "sha256": "b34367e8e7c9e6d635baf54770d9e0993700313381a9d2086c8297a5b6efceec"
+  },
+  "bp-3": {
+    "version": "1.13.1",
+    "checked_rows": 16,
+    "sha256": "37015baad6faa8a0f3c43ea42be3934fbf1c4ac669facd2a7098de6193262866"
+  }
+}

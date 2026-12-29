@@ -1,0 +1,70 @@
+{
+  "aspect": "cc",
+  "test": 3565,
+  "terms": 2888,
+  "width": 5120,
+  "pu": {
+    "mean_then_propagate": {
+      "fmax": 0.7240786891270948,
+      "fmax_threshold": 0.38,
+      "aupr": 0.7781370601457468,
+      "n_proteins": 3565.0
+    },
+    "propagate_then_mean": {
+      "fmax": 0.7242028658545829,
+      "fmax_threshold": 0.38,
+      "aupr": 0.7782361609264242,
+      "n_proteins": 3565.0
+    },
+    "raw_mean": {
+      "fmax": 0.7222369021257764,
+      "fmax_threshold": 0.36,
+      "aupr": 0.7758474700074858,
+      "n_proteins": 3565.0
+    },
+    "target_fmax": 0.721
+  },
+  "mlp": {
+    "mean_then_propagate": {
+      "fmax": 0.7108690856721724,
+      "fmax_threshold": 0.33,
+      "aupr": 0.6975744185907419,
+      "n_proteins": 3565.0
+    },
+    "propagate_then_mean": {
+      "fmax": 0.7109272441130977,
+      "fmax_threshold": 0.4,
+      "aupr": 0.6966267673893183,
+      "n_proteins": 3565.0
+    },
+    "raw_mean": {
+      "fmax": 0.7094229514392568,
+      "fmax_threshold": 0.33,
+      "aupr": 0.6978978448465423,
+      "n_proteins": 3565.0
+    },
+    "target_fmax": 0.7091
+  },
+  "checkpoints": {
+    "pu_10.th": "8e0bc85ce569bee437909f3fc2bc5560ce5d1c045023b63c94c75707cabb12f2",
+    "pu_1.th": "b90c7f5281e4d1f6b17911db0f1c18b1b8572202dd99ab5947ded23a6a714365",
+    "pu_2.th": "5318f3562f53e0d4ec7c9a9f63df6bf2c0e8e741a91816b01c5f4d0a92eb4d76",
+    "pu_3.th": "b90c7f5281e4d1f6b17911db0f1c18b1b8572202dd99ab5947ded23a6a714365",
+    "pu_4.th": "0f6c6f8deb94e5d69a0a085264bfc0700bfdf69be9a335401b513b7c375ea5ab",
+    "pu_5.th": "d6058c0364270c33d37250dd342d1aa518fbc653ff6e93e7fec67c54ae8f13a7",
+    "pu_6.th": "2f5bc0aca83a91d1fd83f26c34587e201bb4fe57971132250ff9ba9892a0b197",
+    "pu_7.th": "2418b14ab3de3843405c49d57c423babb2bd12b037263e8d1bba3142c9ee474e",
+    "pu_8.th": "158c22e730433a15cf5e2896a36481dcd1cdb056d0f234d4ea7d3b3a4ee962d3",
+    "pu_9.th": "3c79c0ba80b66c4ee6a18bf0a85de0fd7a6866ffc8c5f56435f7731f1ec754be",
+    "mlp_10.th": "721f787a8a411040beb20d7000a61c09a9f07dc757e74c31e5f0ff58c1929b21",
+    "mlp_1.th": "9c663faf2f6c8f32e905fa7e4ea772fb0cb833ef9505e34de01c1e86ccd1bd90",
+    "mlp_2.th": "e836e2c1024dc2aeb0ee53b3ddcda9d5eb1478456ac494d5a5cd65b56f7dbe02",
+    "mlp_3.th": "1c22348f6e5894f15df87524bce7a76ad34047bdf92d978c3d06c83291f9d808",
+    "mlp_4.th": "a200d743fb772176d43cad837c064ec6e683f0bb22651e3dcdd49e1d7d314cdf",
+    "mlp_5.th": "6f0bf15c08da61a89775ba0eb55afe1171efbff79a0b8213fa9d85916948352f",
+    "mlp_6.th": "83a8b0a50dab86fd829eb033c39a430b3d97ccae02826ede0d464dea70fba952",
+    "mlp_7.th": "a8a65fa0b0d8e1cedf5c66b0f82db299948323ae20a5c042446d99df863320e8",
+    "mlp_8.th": "38b56bde581a968d517c2787e7bad3b311ecf235b7c5a4487e842951eda2629f",
+    "mlp_9.th": "3a7554da560fdff0d982ef462197a48b5e1a53d2bc1efc37db255722a02eff0a"
+  }
+}

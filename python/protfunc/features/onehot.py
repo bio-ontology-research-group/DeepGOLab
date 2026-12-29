@@ -82,3 +82,42 @@ class OneHot(Featurizer):
     def compute(self, proteins) -> OneHotView:
         seqs = proteins.view("sequence")
         return OneHotView(self, dict(zip(proteins.ids.tolist(), seqs)))
+
+
+@register("featurizer", "proteinfer")
+class ProteInferResidues(Featurizer):
+    """Twenty residue channels and one validity mask. Gaps count towards length."""
+
+    alphabet = "ACDEFGHIKLMNPQRSTVWY"
+
+    def __init__(self, max_len=2048):
+        self.max_len = int(max_len)
+        if self.max_len <= 0:
+            raise ValueError("max_len must be positive")
+        self.id = f"proteinfer.{max_len}"
+        self.output_shape = (21, self.max_len)
+        codes = dict(zip(self.alphabet, np.eye(20, dtype="f4"), strict=True))
+        codes["U"] = codes["C"]
+        codes["X"] = codes["O"] = np.full(20, .05, dtype="f4")
+        codes["B"] = (codes["D"] + codes["N"]) / 2
+        codes["Z"] = (codes["E"] + codes["Q"]) / 2
+        codes["."] = np.zeros(20, dtype="f4")
+        self.codes = codes
+
+    def config(self):
+        return {"max_len": self.max_len}
+
+    def encode(self, sequences):
+        out = np.zeros((len(sequences), *self.output_shape), dtype="f4")
+        for i, sequence in enumerate(sequences):
+            if not 0 < len(sequence) <= self.max_len:
+                raise ValueError("Empty or overlength sequence. Increase max_len instead of truncating.")
+            try:
+                out[i, :-1, :len(sequence)] = np.stack([self.codes[c] for c in sequence.upper()], axis=1)
+            except KeyError as exc:
+                raise ValueError(f"Unsupported residue {exc}") from exc
+            out[i, -1, :len(sequence)] = 1
+        return out
+
+    def compute(self, proteins):
+        return OneHotView(self, dict(zip(proteins.ids.tolist(), proteins.view("sequence"), strict=True)))

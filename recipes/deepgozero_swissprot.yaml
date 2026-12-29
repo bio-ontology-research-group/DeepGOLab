@@ -9,13 +9,13 @@ description: >
   batch 37, 256 epochs, the epoch with the lowest validation BCE is kept, LayerNorm blocks with dropout
   0.1 (the code at the time of the preprint; the paper text writes BatchNorm, see docs/reproductions.md),
   margin 0.1.  Targets are Tables 3 (MFO), 4 (BPO) and 5 (CCO) of the bioRxiv PREPRINT text
-  txt/kulmanov2022_deepgozero.txt.  Evaluated with the authors' own evaluate.py conventions
+  txt/kulmanov2022_deepgozero.txt, unchanged in the journal. Table 8 uses the journal revision. Evaluated with the authors' own evaluate.py conventions
   (deepgo_eval) and, as a new result without targets, with the official CAFA conventions (cafa_eval).
   The model trains on a GPU: run it on a cluster (docs/recipes.md, "Running on a cluster"), then run
   the whole recipe where the data is; the trained predictions are found in the cache.
 
 snapshot: deepgozero_swissprot.yaml
-dataset: deepgozero_swissprot
+dataset: {name: deepgozero_swissprot, params: {published_counts: true}}
 
 ontology:
   relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
@@ -53,7 +53,9 @@ predictors:
         axioms_sha256: 870f2caa1abc57b3b90a5e66c880ff9fd41a5bf1d5035cc908e3ff07da9e0dc3
         margin: 0.1
       loss: bce
-      floor: 0.01   # the sparse score matrix cannot hold explicit zeros (see docs/reproductions.md)
+      floor: 0.01
+      # Table 8 ranks all proteins. Preserve the low scores in these columns.
+      keep_terms: &rank_terms [GO:0001227, GO:0001228, GO:0003735, GO:0004867, GO:0005096, GO:0000381, GO:0032729, GO:0032755, GO:0032760, GO:0046330, GO:0051897, GO:0120162, GO:0005762, GO:0022625, GO:0042788, GO:1904813]
       trainer:
         epochs: 256
         batch_size: 37
@@ -79,13 +81,14 @@ postprocess:
 metrics:
   - id: deepgo_eval
     name: deepgo_eval
-    params: {propagate_pred: false, propagate_truth: false}
+    # At zero the authors evaluate every column of the dense output vector.
+    params: {propagate_pred: false, propagate_truth: false, dense_zero: true}
     thresholds: {start: 0.0, stop: 1.005, step: 0.01}
     weights:
       kind: deepgo_ic
       folds: [train, valid, test]
       labels: propagated
-      scope: dataset
+      scope: published
   - id: cafa_eval
     name: cafa_eval
     params: {propagate_pred: false, propagate_truth: false, exclude_roots: true}
@@ -98,7 +101,7 @@ metrics:
   - id: table8_auc
     name: term.auroc              # class-centric AUROC of the 16 classes of Table 8, "AUC (trained)" column
     params:
-      terms: [GO:0001227, GO:0001228, GO:0003735, GO:0004867, GO:0005096, GO:0000381, GO:0032729, GO:0032755, GO:0032760, GO:0046330, GO:0051897, GO:0120162, GO:0005762, GO:0022625, GO:0042788, GO:1904813]
+      terms: *rank_terms
 
 targets:
   # Columns of the published rows are Fmax, Smin, AUPR, AUC.  Table 3 (MFO), 4 (BPO), 5 (CCO).
@@ -122,19 +125,19 @@ targets:
   - {predictor: deepgozero_diamond, metric: deepgo_eval, column: aupr, aspect: cc, value: 0.701, source: "Table 5 (CCO), line 522 'DeepGOZero + DiamondScore 0.667 10.615 0.701 0.860' of txt/kulmanov2022_deepgozero.txt [preprint]"}
 
   # Table 8, column AUC (trained): the supervised model, test proteins, class-centric AUROC (evaluate_terms.py)
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0001227, aspect: mf, value: 0.932, source: "Table 8, line 702 'MFO GO:0001227 DNA-binding transcription repressor 0.257 0.405 0.932' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0001228, aspect: mf, value: 0.948, source: "Table 8, line 704 'MFO GO:0001228 DNA-binding transcription activator activity, 0.574 0.699 0.948' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0003735, aspect: mf, value: 0.940, source: "Table 8, line 706 'MFO GO:0003735 structural constituent of ribosome 0.400 0.194 0.940' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0004867, aspect: mf, value: 0.985, source: "Table 8, line 707 'MFO GO:0004867 serine-type endopeptidase inhibitor activity 0.972 0.967 0.985' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0005096, aspect: mf, value: 0.938, source: "Table 8, line 708 'MFO GO:0005096 GTPase activator activity 0.847 0.870 0.938' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0000381, aspect: bp, value: 0.907, source: "Table 8, line 709 'BPO GO:0000381 regulation of alternative mRNA splicing, via 0.855 0.865 0.907' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0032729, aspect: bp, value: 0.928, source: "Table 8, line 711 'BPO GO:0032729 positive regulation of interferon-gamma 0.870 0.919 0.928' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0032755, aspect: bp, value: 0.885, source: "Table 8, line 713 'BPO GO:0032755 positive regulation of interleukin-6 0.719 0.819 0.885' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0032760, aspect: bp, value: 0.918, source: "Table 8, line 715 'BPO GO:0032760 positive regulation of tumor necrosis factor 0.861 0.906 0.918' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0046330, aspect: bp, value: 0.894, source: "Table 8, line 717 'BPO GO:0046330 positive regulation of JNK cascade 0.855 0.894 0.894' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0051897, aspect: bp, value: 0.890, source: "Table 8, line 718 'BPO GO:0051897 positive regulation of protein kinase B 0.772 0.864 0.890' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0120162, aspect: bp, value: 0.730, source: "Table 8, line 720 'BPO GO:0120162 positive regulation of cold-induced 0.637 0.789 0.730' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0005762, aspect: cc, value: 0.874, source: "Table 8, line 722 'CCO GO:0005762 mitochondrial large ribosomal subunit 0.889 0.975 0.874' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0022625, aspect: cc, value: 0.893, source: "Table 8, line 723 'CCO GO:0022625 cytosolic large ribosomal subunit 0.898 0.969 0.893' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:0042788, aspect: cc, value: 0.889, source: "Table 8, line 724 'CCO GO:0042788 polysomal ribosome 0.858 0.950 0.889' of txt/kulmanov2022_deepgozero.txt [preprint]"}
-  - {predictor: deepgozero, metric: table8_auc, column: GO:1904813, aspect: cc, value: 0.792, source: "Table 8, line 725 'CCO GO:1904813 ficolin-1-rich granule lumen 0.653 0.782 0.792' of txt/kulmanov2022_deepgozero.txt [preprint]"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0001227, aspect: mf, value: 0.932, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0001228, aspect: mf, value: 0.948, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0003735, aspect: mf, value: 0.940, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0004867, aspect: mf, value: 0.985, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0005096, aspect: mf, value: 0.938, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0000381, aspect: bp, value: 0.906, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0032729, aspect: bp, value: 0.932, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0032755, aspect: bp, value: 0.884, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0032760, aspect: bp, value: 0.925, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0046330, aspect: bp, value: 0.904, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0051897, aspect: bp, value: 0.888, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0120162, aspect: bp, value: 0.738, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0005762, aspect: cc, value: 0.874, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0022625, aspect: cc, value: 0.893, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:0042788, aspect: cc, value: 0.889, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}
+  - {predictor: deepgozero, metric: table8_auc, column: GO:1904813, aspect: cc, value: 0.792, source: "Journal Table 8, AUC (trained), https://pmc.ncbi.nlm.nih.gov/articles/PMC9235501/"}

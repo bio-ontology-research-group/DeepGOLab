@@ -288,5 +288,14 @@ def rebase_cmd(old: Path, new: Path, annotations: Path | None, lift: bool, relat
         pass
 
 
+@main.command("method", context_settings={"ignore_unknown_options": True}, add_help_option=False)
+@click.argument("args", nargs=-1, type=click.UNPROCESSED)
+def method_cmd(args):
+    """Prepare, train, predict or score a method with its original protocol."""
+    from protfunc.methods import main as run_method
+
+    run_method(list(args))
+
+
 if __name__ == "__main__":  # pragma: no cover
     main()

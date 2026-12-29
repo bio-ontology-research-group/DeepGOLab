@@ -1,0 +1,366 @@
+{
+  "dataset": "AFDB-subset--20250908_HQ_ESM2",
+  "data_version": "20250908",
+  "go_version": "20250722",
+  "annotation_threshold": 50,
+  "max_seq_len": 1020,
+  "obo_sha256": "b8ba50f37e6787505efab926918628ff4f8013d91b583bf93888448fdc428819",
+  "struct_test_ids_layout": "{source_data}/inputs/{data_version}/testset/proteins.txt",
+  "mf_curve_denominators": {
+    "eval": 7518,
+    "test": 704,
+    "cazy": 1612
+  },
+  "branches": {
+    "MF": {
+      "denominators": {
+        "train": 67668,
+        "eval_scored": 7518,
+        "test_store_struct_ids": 1863,
+        "test_annotated_all": 848,
+        "test_dropped_without_struct_id": 144,
+        "test_scored": 704,
+        "test_scored_len_le_1000": 702,
+        "test_scored_len_le_max_seq_len": 704,
+        "cazy_store": 2208,
+        "cazy_scored": 1612
+      },
+      "mmseqs_partition": {
+        "clusters_total": 43511,
+        "train_clusters": 39083,
+        "eval_clusters": 4428,
+        "split_clusters": 0,
+        "max_cluster_size": 78,
+        "configured_min_seq_id": 0.5
+      },
+      "overlap": {
+        "accession_train_eval": 0,
+        "accession_trainval_test_annotated": 0,
+        "accession_trainval_test_scored": 0,
+        "accession_train_cazy_scored": 2,
+        "accession_eval_cazy_scored": 0,
+        "accession_test_scored_cazy_scored": 0,
+        "exact_seq_train_eval": 0,
+        "test_scored_proteins_exact_seq_in_train": 29,
+        "test_scored_proteins_exact_seq_in_eval": 4,
+        "test_annotated_proteins_exact_seq_in_trainval": 37,
+        "cazy_scored_proteins_exact_seq_in_train": 2,
+        "cazy_scored_proteins_exact_seq_in_eval": 0
+      },
+      "labels": {
+        "graph_terms": 10155,
+        "model_terms": 858,
+        "root_term": "GO:0003674",
+        "root_in_model_terms": true,
+        "exclude_roots_config": false,
+        "test_scored_gt_pairs": 5561,
+        "test_scored_gt_terms": 856,
+        "test_scored_gt_nonroot_terms": 855,
+        "test_scored_gt_nonroot_in_model": 541,
+        "test_scored_gt_nonroot_outside_model": 314,
+        "test_scored_proteins_only_root": 0,
+        "test_scored_proteins_with_nonroot_in_model": 703,
+        "deepfri1": {
+          "model_terms": 489,
+          "in_go_20250722_graph": 469,
+          "missing_from_go_20250722_graph": 20,
+          "in_deepfri2_model_terms": 417,
+          "test_scored_gt_nonroot_covered": 339,
+          "test_scored_proteins_with_nonroot_in_v1": 568
+        }
+      },
+      "reported_coverage": {
+        "unweighted": {
+          "eval_coverage": {
+            "deepFRI": 0.883,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          },
+          "test_coverage": {
+            "deepFRI": 0.842,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          },
+          "cazy_coverage": {
+            "deepFRI": 0.854,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          }
+        },
+        "weighted": {
+          "eval_coverage": {
+            "deepFRI": 0.806,
+            "deepFRI2 (sequence)": 0.998,
+            "deepFRI2 (structure)": 0.999,
+            "deepFRI2 (fusion)": 0.999
+          },
+          "test_coverage": {
+            "deepFRI": 0.622,
+            "deepFRI2 (sequence)": 0.997,
+            "deepFRI2 (structure)": 0.997,
+            "deepFRI2 (fusion)": 0.997
+          },
+          "cazy_coverage": {
+            "deepFRI": 0.854,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          }
+        }
+      }
+    },
+    "BP": {
+      "denominators": {
+        "train": 75359,
+        "eval_scored": 8383,
+        "test_store_struct_ids": 1863,
+        "test_annotated_all": 2160,
+        "test_dropped_without_struct_id": 694,
+        "test_scored": 1466,
+        "test_scored_len_le_1000": 1458,
+        "test_scored_len_le_max_seq_len": 1466,
+        "cazy_store": 2208,
+        "cazy_scored": 1192
+      },
+      "mmseqs_partition": {
+        "clusters_total": 47331,
+        "train_clusters": 42512,
+        "eval_clusters": 4819,
+        "split_clusters": 0,
+        "max_cluster_size": 100,
+        "configured_min_seq_id": 0.5
+      },
+      "overlap": {
+        "accession_train_eval": 0,
+        "accession_trainval_test_annotated": 0,
+        "accession_trainval_test_scored": 0,
+        "accession_train_cazy_scored": 2,
+        "accession_eval_cazy_scored": 0,
+        "accession_test_scored_cazy_scored": 0,
+        "exact_seq_train_eval": 0,
+        "test_scored_proteins_exact_seq_in_train": 84,
+        "test_scored_proteins_exact_seq_in_eval": 9,
+        "test_annotated_proteins_exact_seq_in_trainval": 108,
+        "cazy_scored_proteins_exact_seq_in_train": 2,
+        "cazy_scored_proteins_exact_seq_in_eval": 0
+      },
+      "labels": {
+        "graph_terms": 25699,
+        "model_terms": 3994,
+        "root_term": "GO:0008150",
+        "root_in_model_terms": true,
+        "exclude_roots_config": false,
+        "test_scored_gt_pairs": 30684,
+        "test_scored_gt_terms": 3766,
+        "test_scored_gt_nonroot_terms": 3765,
+        "test_scored_gt_nonroot_in_model": 2425,
+        "test_scored_gt_nonroot_outside_model": 1340,
+        "test_scored_proteins_only_root": 0,
+        "test_scored_proteins_with_nonroot_in_model": 1466,
+        "deepfri1": {
+          "model_terms": 1943,
+          "in_go_20250722_graph": 1766,
+          "missing_from_go_20250722_graph": 177,
+          "in_deepfri2_model_terms": 1529,
+          "test_scored_gt_nonroot_covered": 1260,
+          "test_scored_proteins_with_nonroot_in_v1": 1463
+        }
+      },
+      "reported_coverage": {
+        "unweighted": {
+          "eval_coverage": {
+            "deepFRI": 0.956,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          },
+          "test_coverage": {
+            "deepFRI": 0.94,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          }
+        },
+        "weighted": {
+          "eval_coverage": {
+            "deepFRI": 0.967,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          },
+          "test_coverage": {
+            "deepFRI": 0.946,
+            "deepFRI2 (sequence)": 0.999,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 0.999
+          }
+        }
+      }
+    },
+    "CC": {
+      "denominators": {
+        "train": 81674,
+        "eval_scored": 9075,
+        "test_store_struct_ids": 1863,
+        "test_annotated_all": 820,
+        "test_dropped_without_struct_id": 186,
+        "test_scored": 634,
+        "test_scored_len_le_1000": 632,
+        "test_scored_len_le_max_seq_len": 634,
+        "cazy_store": 2208,
+        "cazy_scored": 433
+      },
+      "mmseqs_partition": {
+        "clusters_total": 53460,
+        "train_clusters": 48112,
+        "eval_clusters": 5348,
+        "split_clusters": 0,
+        "max_cluster_size": 121,
+        "configured_min_seq_id": 0.5
+      },
+      "overlap": {
+        "accession_train_eval": 0,
+        "accession_trainval_test_annotated": 0,
+        "accession_trainval_test_scored": 0,
+        "accession_train_cazy_scored": 1,
+        "accession_eval_cazy_scored": 0,
+        "accession_test_scored_cazy_scored": 0,
+        "exact_seq_train_eval": 0,
+        "test_scored_proteins_exact_seq_in_train": 28,
+        "test_scored_proteins_exact_seq_in_eval": 2,
+        "test_annotated_proteins_exact_seq_in_trainval": 36,
+        "cazy_scored_proteins_exact_seq_in_train": 1,
+        "cazy_scored_proteins_exact_seq_in_eval": 0
+      },
+      "labels": {
+        "graph_terms": 4052,
+        "model_terms": 615,
+        "root_term": "GO:0005575",
+        "root_in_model_terms": true,
+        "exclude_roots_config": false,
+        "test_scored_gt_pairs": 4942,
+        "test_scored_gt_terms": 481,
+        "test_scored_gt_nonroot_terms": 480,
+        "test_scored_gt_nonroot_in_model": 342,
+        "test_scored_gt_nonroot_outside_model": 138,
+        "test_scored_proteins_only_root": 0,
+        "test_scored_proteins_with_nonroot_in_model": 633,
+        "deepfri1": {
+          "model_terms": 320,
+          "in_go_20250722_graph": 301,
+          "missing_from_go_20250722_graph": 19,
+          "in_deepfri2_model_terms": 254,
+          "test_scored_gt_nonroot_covered": 209,
+          "test_scored_proteins_with_nonroot_in_v1": 575
+        }
+      },
+      "reported_coverage": {
+        "unweighted": {
+          "eval_coverage": {
+            "deepFRI": 0.891,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          },
+          "test_coverage": {
+            "deepFRI": 0.915,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          }
+        },
+        "weighted": {
+          "eval_coverage": {
+            "deepFRI": 0.904,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          },
+          "test_coverage": {
+            "deepFRI": 0.915,
+            "deepFRI2 (sequence)": 1.0,
+            "deepFRI2 (structure)": 1.0,
+            "deepFRI2 (fusion)": 1.0
+          }
+        }
+      }
+    }
+  },
+  "test_scored_homology": {
+    "tool": "diamond",
+    "version": "2.1.11",
+    "sensitivity": "more-sensitive",
+    "evalue": 0.001,
+    "branches": {
+      "MF": {
+        "train": {
+          "n_queries": 704,
+          "n_no_hit": 39,
+          "local_pident_ge_30": 656,
+          "local_pident_ge_50": 560,
+          "local_pident_ge_90": 325,
+          "global80_pident_ge_30": 530,
+          "global80_pident_ge_50": 458,
+          "global80_pident_ge_90": 280
+        },
+        "train_plus_eval": {
+          "n_queries": 704,
+          "n_no_hit": 35,
+          "local_pident_ge_30": 663,
+          "local_pident_ge_50": 580,
+          "local_pident_ge_90": 361,
+          "global80_pident_ge_30": 563,
+          "global80_pident_ge_50": 504,
+          "global80_pident_ge_90": 312
+        }
+      },
+      "BP": {
+        "train": {
+          "n_queries": 1466,
+          "n_no_hit": 56,
+          "local_pident_ge_30": 1397,
+          "local_pident_ge_50": 1247,
+          "local_pident_ge_90": 887,
+          "global80_pident_ge_30": 1187,
+          "global80_pident_ge_50": 1051,
+          "global80_pident_ge_90": 781
+        },
+        "train_plus_eval": {
+          "n_queries": 1466,
+          "n_no_hit": 47,
+          "local_pident_ge_30": 1411,
+          "local_pident_ge_50": 1308,
+          "local_pident_ge_90": 970,
+          "global80_pident_ge_30": 1236,
+          "global80_pident_ge_50": 1145,
+          "global80_pident_ge_90": 856
+        }
+      },
+      "CC": {
+        "train": {
+          "n_queries": 634,
+          "n_no_hit": 53,
+          "local_pident_ge_30": 573,
+          "local_pident_ge_50": 500,
+          "local_pident_ge_90": 322,
+          "global80_pident_ge_30": 456,
+          "global80_pident_ge_50": 411,
+          "global80_pident_ge_90": 271
+        },
+        "train_plus_eval": {
+          "n_queries": 634,
+          "n_no_hit": 48,
+          "local_pident_ge_30": 581,
+          "local_pident_ge_50": 520,
+          "local_pident_ge_90": 362,
+          "global80_pident_ge_30": 489,
+          "global80_pident_ge_50": 456,
+          "global80_pident_ge_90": 306
+        }
+      }
+    }
+  }
+}
