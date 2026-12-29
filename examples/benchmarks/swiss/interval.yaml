@@ -1,0 +1,19 @@
+name: swiss-example
+kind: custom
+aspect: mf
+source:
+  catalog: catalog.yaml
+  release: "2024_01"
+  task: go
+  aspect: mf
+  evidence: [EXP]
+ontology: {name: obo, path: 2024_01.obo}
+end:
+  source:
+    catalog: catalog.yaml
+    release: "2025_01"
+    task: go
+    aspect: mf
+    evidence: [EXP]
+  ontology: {name: obo, path: 2025_01.obo}
+split: {name: time, mode: all}

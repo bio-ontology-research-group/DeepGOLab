@@ -18,6 +18,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from deepgolab._recipe import predictors as _recipe_predictors  # noqa: F401  (registers naive_deepgo)
+from deepgolab.bench.published import expand
 from deepgolab.registry import available, resolve
 
 ASPECTS: tuple[str, ...] = ("mf", "bp", "cc")
@@ -361,6 +362,13 @@ class Recipe(_Base):
 
     name: str
     description: str = ""
+    benchmark: str | None = Field(default=None, exclude=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _expand_benchmark(cls, data):
+        return expand(data)
+
     snapshot: str | None = None
     dataset: DatasetSpec
     ontology: OntologySpec = Field(default_factory=OntologySpec)

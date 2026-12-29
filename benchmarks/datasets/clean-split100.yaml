@@ -1,0 +1,12 @@
+kind: native
+name: clean-split100
+methods:
+- clean
+task: ec
+protocol: split100 train and new queries
+ontology: released EC identifiers
+files:
+- split100.csv
+- new.csv
+adapter: clean
+scope: benchmark

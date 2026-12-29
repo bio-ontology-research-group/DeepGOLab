@@ -15,25 +15,12 @@ description: >
   256 epochs, the epoch with the lowest validation BCE is kept, MLPBlock = Linear-ReLU-LayerNorm-Dropout(0.1),
   hidden 1024 + residual block, scores propagated up all relations.  neXtProt (Tables 4-5) is not converted.
 
-snapshot: deepgo_se.yaml
-dataset:
-  name: deepgo_se
-  params: {diamond: true}
-
-ontology:
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: deepgo_se-nohit
 
 labels:
   which: propagated       # `prop_annotations`
   terms: paper            # terms.pkl of the aspect (root excluded)
   predict_terms: same
-
-split:
-  name: nohit_{aspect}          # one published split per aspect
-  fit_folds: [train, valid]     # naive.py and the DIAMOND baselines use train+valid
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

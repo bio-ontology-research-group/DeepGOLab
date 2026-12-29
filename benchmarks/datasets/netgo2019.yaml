@@ -1,0 +1,12 @@
+kind: native
+name: netgo2019
+methods:
+- netgo
+- golabeler
+task: go
+protocol: NetGO 2019 train, ranking and test
+ontology: GO 2017-10-30 (OBO header in the archive)
+files:
+- benchmark.zip
+adapter: netgo
+scope: ranking inputs without fitted ranker

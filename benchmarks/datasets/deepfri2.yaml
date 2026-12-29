@@ -1,0 +1,13 @@
+kind: native
+name: deepfri2
+methods:
+- deepfri2-sequence
+- deepfri2-structure
+- deepfri2-fusion
+task: go
+protocol: DeepFRI2 train plus eval and held-out test
+ontology: GO 2025-07-22 in data.zip
+files:
+- data.zip
+adapter: fri2
+scope: benchmark

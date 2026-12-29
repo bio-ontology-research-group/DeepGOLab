@@ -1,3 +1,4 @@
+benchmark: tale-ours
 # Specialized runner: scripts/tale.py. Journal Table 3, data/ours, fixed final epoch.
 name: tale_ours
 seed: 20261227

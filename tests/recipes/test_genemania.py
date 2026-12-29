@@ -106,7 +106,7 @@ def _bruteforce_genemania_weights(
 )
 def test_recipe_yaml_strict_top_keys_and_defaults(recipe_path: Path, expected_method: str, defaults: dict):
     raw = yaml.safe_load(recipe_path.read_text(encoding="utf-8"))
-    assert set(raw.keys()) == {"method", "protocol", "params"}
+    assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
     assert raw["method"] == expected_method
     assert raw["protocol"] == "reference"
     assert raw["params"] == defaults

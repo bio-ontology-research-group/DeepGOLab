@@ -18,7 +18,7 @@ RECIPE_PATH = REPO_ROOT / "recipes/methods/domainpfp.yaml"
 
 def test_recipe_yaml_contract_and_published_defaults() -> None:
     raw = yaml.safe_load(RECIPE_PATH.read_text(encoding="utf-8"))
-    assert set(raw.keys()) == {"method", "protocol", "params"}
+    assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
     assert raw["method"] == "domainpfp"
     assert raw["protocol"] == "reference"
     assert isinstance(raw["params"], dict)

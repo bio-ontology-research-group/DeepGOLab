@@ -1,3 +1,4 @@
+benchmark: deepfri-gearnet
 method: deepfri
 protocol: pdb
 evaluation: gearnet95

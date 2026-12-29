@@ -14,12 +14,7 @@ description: >
   The model trains on a GPU: run it on a cluster (docs/recipes.md, "Running on a cluster"), then run
   the whole recipe where the data is; the trained predictions are found in the cache.
 
-snapshot: deepgozero_swissprot.yaml
-dataset: {name: deepgozero_swissprot, params: {published_counts: true}}
-
-ontology:
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: deepgozero_swissprot-identity50-counts
 
 labels:
   which: propagated       # `prop_annotations`
@@ -27,12 +22,6 @@ labels:
                           # go.norm is an extra ("zero") class that only exists in the embedding space
   predict_terms: same
   fit_proteins: fold
-
-split:
-  name: identity50_{aspect}
-  fit_folds: [train, valid]     # DiamondScore's database is train+valid (run_diamond.sh)
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

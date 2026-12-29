@@ -1,0 +1,11 @@
+kind: native
+name: domainpfp-netgo
+methods:
+- domainpfp
+task: go
+protocol: Domain-PFP NetGO Table 1
+ontology: data/netgo_benchmark/go.obo
+files:
+- data.zip
+adapter: domainpfp
+scope: benchmark

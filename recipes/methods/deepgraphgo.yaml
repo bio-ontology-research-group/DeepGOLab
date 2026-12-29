@@ -1,3 +1,4 @@
+benchmark: ppi-deepgraphgo
 method: deepgraphgo
 top: 100
 hidden: 512

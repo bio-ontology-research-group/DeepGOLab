@@ -15,12 +15,7 @@ description: >
   fitted on a Slurm cluster with this same recipe and the run directory is copied back
   (`deepgolab run ... --predictions-from`, see "Running on a cluster" in docs/recipes.md).
 
-snapshot: cafa3_deepgoplus.yaml
-dataset: cafa3_deepgoplus
-
-ontology:
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: cafa3_deepgoplus-time_cafa3
 
 labels:
   which: propagated
@@ -28,12 +23,6 @@ labels:
   predict_terms: same
   fit_proteins: fold
   min_count: null
-
-split:
-  name: time_cafa3
-  fit_folds: [train, valid]
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

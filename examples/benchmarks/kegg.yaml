@@ -1,0 +1,14 @@
+name: kegg-example
+kind: custom
+aspect: ko
+source:
+  release: "example-1"
+  fasta: proteins.fa
+  task: kegg
+  annotations: pathways.tsv
+ontology:
+  name: flat
+  release: "example-ko"
+split:
+  name: predefined
+  path: folds.tsv

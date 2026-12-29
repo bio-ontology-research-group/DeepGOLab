@@ -22,25 +22,13 @@ description: >
   The embeddings are read from an EmbeddingStore that was filled on a GPU cluster
   (`features: ... precomputed: true`; see "Running on a cluster" in docs/recipes.md).
 
-snapshot: cafa3_deepgoplus.yaml
-dataset: cafa3_deepgoplus
-
-ontology:
-  # utils.Ontology(..., with_rels=True) of the DeepGO code, as in the baselines recipe
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: cafa3_deepgoplus-time_cafa3
 
 labels:
   which: propagated
   terms: all
   predict_terms: same
   fit_proteins: fold     # same transfer database as DiamondScore (all rows of train_data.pkl)
-
-split:
-  name: time_cafa3
-  fit_folds: [train, valid]
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

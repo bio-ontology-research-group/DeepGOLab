@@ -18,6 +18,7 @@ import click
 import numpy as np
 import polars as pl
 
+from deepgolab.bench.cli import benchmark
 from deepgolab.model_cli import models, predict
 from deepgolab.recipe import DEEPGO_RELATIONS, Recipe
 from deepgolab.registry import KINDS, available
@@ -42,6 +43,7 @@ def main() -> None:
 
 
 # --------------------------------------------------------------------------------------------------
+main.add_command(benchmark)
 main.add_command(models)
 main.add_command(predict)
 
@@ -59,8 +61,10 @@ main.add_command(predict)
 @click.option("--force", is_flag=True, help="recompute everything, ignore the cache")
 @click.option("--no-cache", is_flag=True, help="neither read nor write the cache")
 @click.option("--quiet", is_flag=True, help="no progress output")
+@click.option("--benchmark-dir", type=click.Path(exists=True,file_okay=False,path_type=Path),
+              help="Use a verified build of this recipe’s published benchmark")
 def run_cmd(recipe: Path, out_dir: Path | None, only, aspects, predictions_from: Path | None,
-            force: bool, no_cache: bool, quiet: bool) -> None:
+            force: bool, no_cache: bool, quiet: bool, benchmark_dir: Path | None) -> None:
     """Execute a recipe and write predictions, metrics, manifest and reproduction report."""
     from deepgolab.run import run_recipe
 
@@ -73,7 +77,7 @@ def run_cmd(recipe: Path, out_dir: Path | None, only, aspects, predictions_from:
                                  "targets": [t for t in r.targets if t.aspect in aspects]})
     out = out_dir or Path("runs") / r.name
     report = run_recipe(r, out, only=list(only) or None, predictions_from=predictions_from,
-                        force=force, use_cache=not no_cache,
+                        force=force, use_cache=not no_cache, benchmark_dir=benchmark_dir,
                         log=(lambda *a, **k: None) if quiet else click.echo)
     click.echo(f"\nwrote {out}/")
     click.echo(report.metrics.to_pandas().to_string(index=False) if report.metrics.height else "no metrics")

@@ -2,11 +2,8 @@ name: residue_models_deepfri
 description: >
   Controlled comparison on the DeepFRI GO split. Both networks use the same residue
   and length encoding. This is a transfer experiment with no publication target.
-snapshot: deepfri.yaml
-dataset: deepfri_go
-ontology: {relations: [is_a, part_of]}
+benchmark: deepfri_go-identity_95-sequence
 labels: {which: propagated, terms: all, predict_terms: same, fit_proteins: labelled}
-split: {name: identity_95, fit_folds: [train, valid], valid_fold: valid, test_fold: test}
 aspects: [mf, bp, cc]
 predictors:
   - id: dilated

@@ -1,0 +1,10 @@
+dataset:
+  name: deepfri_ec
+  params: {}
+kind: published
+name: deepfri_ec
+ontology:
+  relations: []
+snapshot: deepfri.yaml
+split:
+  name: published

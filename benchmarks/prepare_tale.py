@@ -14,7 +14,7 @@ RECIPE = HERE.parent / "recipes/tale/ours.yaml"
 ALPHABET = "ARNDCEQGHILKMFPSTWYVBOUXZ"
 
 
-def prepare(root, dest, aspect):
+def prepare(root, dest, aspect, *, locked_files=False):
     cfg = yaml.safe_load(RECIPE.read_text())
     setting = cfg["aspects"][aspect]
     spec = QUEUE["tale"]
@@ -22,7 +22,7 @@ def prepare(root, dest, aspect):
     files = {}
 
     def read(path, array=False):
-        raw = pinned(root, "tale", path)
+        raw = (root / path).read_bytes() if locked_files else pinned(root, "tale", path)
         files[path] = hashlib.sha256(raw).hexdigest()
         return np.load(io.BytesIO(raw), allow_pickle=False) if array else LabelsOnly(io.BytesIO(raw)).load()
 
@@ -126,6 +126,15 @@ if __name__ == "__main__":
     parser.add_argument("repo", type=Path)
     parser.add_argument("dest", type=Path)
     parser.add_argument("--aspect", choices=("mf", "cc", "bp"))
+    parser.add_argument("--locked-files", action="store_true", help="Use the verified extracted release")
     args = parser.parse_args()
+    if args.locked_files:
+        from deepgolab.bench.native import _paths, check_inputs
+        from deepgolab.bench.published import definition
+        from deepgolab.pretrained import digest
+
+        spec = definition("tale-ours")
+        paths = _paths(args.repo, spec["files"])
+        check_inputs(spec, {str(x.relative_to(args.repo)): digest(x) for x in paths})
     for aspect in ([args.aspect] if args.aspect else ("mf", "cc", "bp")):
-        prepare(args.repo, args.dest, aspect)
+        prepare(args.repo, args.dest, aspect, locked_files=args.locked_files)

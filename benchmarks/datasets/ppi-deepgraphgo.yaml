@@ -1,0 +1,16 @@
+kind: native
+name: ppi-deepgraphgo
+methods:
+- deepgraphgo
+task: go
+protocol: DeepGraphGO train/valid/test
+ontology: published GO lists
+files:
+- '{a}_{fold}.fasta'
+- '{a}_{fold}_go.txt'
+- '{a}_{fold}_pid_list.txt'
+- ppi_mat.npz
+- ppi_interpro.npz
+- ppi_pid_list.txt
+adapter: ppi
+scope: benchmark

@@ -1,0 +1,16 @@
+kind: native
+name: tale-ours
+methods:
+- tale
+task: go
+protocol: TALE journal Table 3
+ontology: published label matrix and hierarchy
+files:
+- data/ours/{a}_*
+- data/ours/train_seq_{a}
+- data/ours/train_label_{a}
+- data/ours/test_seq_{a}
+- data/ours/test_label_{a}
+- trained_model/Our_model[123]_*O.hparam
+adapter: tale
+scope: benchmark

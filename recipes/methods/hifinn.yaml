@@ -1,3 +1,4 @@
+benchmark: hifinn-example
 method: hifinn
 protocol: reference
 params:

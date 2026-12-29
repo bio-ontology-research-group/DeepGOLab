@@ -1,3 +1,4 @@
+benchmark: yeast-mips
 method: mashup
 protocol: reference
 params:

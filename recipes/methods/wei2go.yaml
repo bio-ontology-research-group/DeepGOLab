@@ -1,3 +1,4 @@
+benchmark: transfer-validation
 method: wei2go
 protocol: reference
 params:

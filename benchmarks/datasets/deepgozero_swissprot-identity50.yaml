@@ -1,0 +1,25 @@
+name: deepgozero_swissprot-identity50
+kind: published
+dataset:
+  name: deepgozero_swissprot
+  params: {}
+snapshot: deepgozero_swissprot.yaml
+split:
+  name: identity50_{aspect}
+  spec: null
+  fit_folds:
+  - train
+  - valid
+  valid_fold: valid
+  test_fold: test
+ontology:
+  relations:
+  - is_a
+  - part_of
+  - regulates
+  - positively_regulates
+  - negatively_regulates
+  - has_part
+  - occurs_in
+  - happens_during
+  - ends_during

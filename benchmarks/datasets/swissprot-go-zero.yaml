@@ -1,0 +1,15 @@
+kind: native
+name: swissprot-go-zero
+methods:
+- deepgozero-table8
+task: go
+protocol: DeepGOZero Table 8
+ontology: go.obo
+files:
+- go.obo
+- '{a}/terms.pkl'
+- '{a}/train_data.pkl'
+- '{a}/valid_data.pkl'
+- '{a}/test_data.pkl'
+adapter: freeze
+scope: benchmark

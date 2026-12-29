@@ -1,3 +1,4 @@
+benchmark: dpfunc-sample
 method: dpfunc
 protocol: reference
 params:

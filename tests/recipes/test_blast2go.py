@@ -90,7 +90,7 @@ is_a: GO:0000010
 def test_recipe_yaml_top_keys_and_types(name: str) -> None:
     path = RECIPES / f"{name}.yaml"
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert set(data.keys()) == {"method", "protocol", "params"}
+    assert set(data.keys()) == {"method", "protocol", "params", "benchmark"}
     assert data["method"] == name
     assert data["protocol"] == "reference"
     assert isinstance(data["params"], dict)

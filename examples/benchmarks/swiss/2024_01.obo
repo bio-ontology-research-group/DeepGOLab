@@ -1,0 +1,13 @@
+format-version: 1.2
+data-version: releases/2024-01-01
+
+[Term]
+id: GO:0000000
+name: synthetic 0
+namespace: molecular_function
+
+[Term]
+id: GO:0000001
+name: synthetic 1
+namespace: molecular_function
+is_a: GO:0000000 ! synthetic 0

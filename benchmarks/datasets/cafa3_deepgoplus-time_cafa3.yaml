@@ -1,0 +1,30 @@
+name: cafa3_deepgoplus-time_cafa3
+kind: published
+dataset:
+  name: cafa3_deepgoplus
+  params: {}
+snapshot: cafa3_deepgoplus.yaml
+split:
+  name: time_cafa3
+  spec: null
+  fit_folds:
+  - train
+  - valid
+  valid_fold: valid
+  test_fold: test
+ontology:
+  relations:
+  - is_a
+  - part_of
+  - regulates
+  - positively_regulates
+  - negatively_regulates
+  - has_part
+  - occurs_in
+  - happens_during
+  - ends_during
+interval:
+  start: '2017-02-13'
+  end: '2017-11-15'
+  assessment_ontology: '2016-01-16'
+  policy: fixed_published_graph

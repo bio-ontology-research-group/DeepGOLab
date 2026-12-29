@@ -1,3 +1,4 @@
+benchmark: deepec-example
 method: deepec
 protocol: reference
 params:

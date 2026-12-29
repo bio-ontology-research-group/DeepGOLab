@@ -15,6 +15,8 @@ pass.  `deepgolab run` exits with status 1 if any target is outside its toleranc
 
 ## The schema
 
+The shipped experiments use a [shared benchmark](benchmarks.md) through a single `benchmark` key. It expands to the `snapshot`, `dataset`, `ontology` and `split` fields shown below. Keep those fields in one place. Older inline recipes still work.
+
 `deepgolab.recipe.Recipe` is a pydantic model with `extra="forbid"` at every level: an unknown or
 misspelled key is an error, not a silently ignored line.  `Recipe.load(path)` validates and
 resolves every registry name at load time, so a typo in a predictor name fails before any data is

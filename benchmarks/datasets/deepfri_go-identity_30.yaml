@@ -1,0 +1,19 @@
+name: deepfri_go-identity_30
+kind: published
+dataset:
+  name: deepfri_go
+  params:
+    diamond_threads: 8
+snapshot: deepfri.yaml
+split:
+  name: identity_30
+  spec: null
+  fit_folds:
+  - train
+  - valid
+  valid_fold: valid
+  test_fold: test
+ontology:
+  relations:
+  - is_a
+  - part_of

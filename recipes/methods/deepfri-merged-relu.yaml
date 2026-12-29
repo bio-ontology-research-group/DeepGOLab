@@ -1,3 +1,4 @@
+benchmark: deepfri-merged-gearnet
 method: deepfri
 protocol: merged
 evaluation: gearnet95

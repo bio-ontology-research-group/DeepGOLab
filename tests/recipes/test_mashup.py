@@ -112,7 +112,7 @@ def test_recipe_yaml_contracts(tmp_path, monkeypatch):
     for name, mod in [("mashup", mashup), ("deepnf", deepnf)]:
         recipe_path = RECIPES / f"{name}.yaml"
         raw = yaml.safe_load(recipe_path.read_text())
-        assert set(raw.keys()) == {"method", "protocol", "params"}
+        assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
         assert raw["method"] == name
         assert raw["protocol"] == "reference"
         assert raw["params"] == mod.DEFAULT_PARAMS

@@ -34,7 +34,7 @@ def _sigmoid(x: float) -> float:
 def test_recipe_yaml_top_keys_and_defaults(name: str, expected_defaults: dict):
     path = ROOT / "recipes" / "methods" / f"{name}.yaml"
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert set(raw.keys()) == {"method", "protocol", "params"}
+    assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
     assert raw["method"] == name
     assert raw["protocol"] == "reference"
     assert isinstance(raw["params"], dict)

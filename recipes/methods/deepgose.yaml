@@ -1,3 +1,4 @@
+benchmark: swissprot-go-se
 method: deepgose
 protocol: swissprot
 members:

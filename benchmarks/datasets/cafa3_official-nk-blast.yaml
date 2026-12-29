@@ -1,0 +1,26 @@
+name: cafa3_official-nk-blast
+kind: published
+dataset:
+  name: cafa3_official
+  params:
+    blast: true
+    blast_threads: 8
+    blast_self_hits: remove
+snapshot: cafa3_official.yaml
+split:
+  name: nk_{aspect}
+  spec: null
+  fit_folds:
+  - train
+  valid_fold: valid
+  test_fold: test
+ontology:
+  relations:
+  - is_a
+  - part_of
+interval:
+  start: '2017-02-13'
+  end: '2017-11-15'
+  assessment_ontology: '2016-05-31'
+  policy: fixed_published_graph
+  training_release: '2016-09-23'

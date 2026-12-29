@@ -1,3 +1,4 @@
+benchmark: pugo-similarity
 # PU-GO release 11079885, similarity split. The archive numbers the members 1 to 10.
 members: [1,2,3,4,5,6,7,8,9,10]
 network:

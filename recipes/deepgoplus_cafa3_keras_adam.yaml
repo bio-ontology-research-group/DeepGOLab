@@ -17,25 +17,13 @@ description: >
   DiamondScore transfers from train+valid as `evaluate_cafa3.py` does.  Targets are Table 2, lines
   349-350 of txt/kulmanov2020_deepgoplus.txt (preprint).
 
-snapshot: cafa3_deepgoplus.yaml
-dataset: {name: cafa3_deepgoplus, params: {published_order: true}}
-
-ontology:
-  # utils.Ontology(..., with_rels=True) appends the target of every `relationship:` line to `is_a`
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: cafa3_deepgoplus-time_cafa3-ordered
 
 labels:
   which: propagated        # the `annotations` column of the pickles (already propagated)
   terms: all               # evaluate_cafa3.py scores every term of the aspect, not only terms.pkl
   predict_terms: same
   fit_proteins: fold       # all 66,841 rows of train_data.pkl, also those without an annotation here
-
-split:
-  name: time_cafa3
-  fit_folds: [train, valid]   # evaluate_cafa3.py transfers from train_data.pkl = train + valid
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

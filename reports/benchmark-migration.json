@@ -1,0 +1,1343 @@
+{
+  "before": "466469f",
+  "standard_recipes_compared": 24,
+  "expanded_config_differences": 0,
+  "rebuilt": {
+    "1a3f8a105d21ee44257dae31cdf18c2722eccc28df44f6d4a3e9bf5bcf4e0bfe": {
+      "name": "cafa3_deepgoplus",
+      "proteins": 70169,
+      "ontology": "go:2016-01-16:e19da749",
+      "splits": 1,
+      "reference": "1a3f8a105d21ee44257dae31cdf18c2722eccc28df44f6d4a3e9bf5bcf4e0bfe",
+      "compared": true,
+      "differences": [],
+      "recipes": [
+        "recipes/baselines/cafa3_deepgoplus.yaml",
+        "recipes/deepgoplus_cafa3.yaml",
+        "recipes/deepgoplus_cafa3_baselines.yaml",
+        "recipes/embedding_knn_cafa3.yaml",
+        "recipes/embedding_mlp_cafa3.yaml"
+      ]
+    },
+    "dc8ee09b34dbade9767a08b23e2c815ae8de0cf5c99069711b03f9e9cdd544b9": {
+      "name": "deepfri_go",
+      "proteins": 36641,
+      "ontology": "go:2020-06-01:5af4fdd0",
+      "splits": 6,
+      "reference": "dc8ee09b34dbade9767a08b23e2c815ae8de0cf5c99069711b03f9e9cdd544b9",
+      "compared": true,
+      "differences": [],
+      "recipes": [
+        "recipes/baselines/deepfri_go.yaml",
+        "recipes/deepfri/deepfri_go_identity30.yaml",
+        "recipes/deepfri/deepfri_go_identity40.yaml",
+        "recipes/deepfri/deepfri_go_identity50.yaml",
+        "recipes/deepfri/deepfri_go_identity70.yaml",
+        "recipes/deepfri/deepfri_go_identity95.yaml"
+      ]
+    },
+    "ec6433c105ff80aec043ada74ef07c7ef7530f27ae7681a893472e46add853b6": {
+      "name": "deepgozero_swissprot",
+      "proteins": 77638,
+      "ontology": "go:2021-11-16:0a6b4876",
+      "splits": 3,
+      "reference": "ec6433c105ff80aec043ada74ef07c7ef7530f27ae7681a893472e46add853b6",
+      "compared": true,
+      "differences": [],
+      "recipes": [
+        "recipes/baselines/deepgozero_swissprot.yaml",
+        "recipes/deepgozero_swissprot_zeroshot.yaml"
+      ]
+    },
+    "ba80038a33a2f69cc9d842dccd866869cc1bd2128ed9ff3d376d9c2de6d446bd": {
+      "name": "cafa3_official",
+      "proteins": 70170,
+      "ontology": "go:2016-05-31:aafba592",
+      "splits": 9,
+      "reference": "ba80038a33a2f69cc9d842dccd866869cc1bd2128ed9ff3d376d9c2de6d446bd",
+      "compared": true,
+      "differences": [],
+      "recipes": [
+        "recipes/cafa3official_baselines_lk.yaml",
+        "recipes/cafa3official_baselines_nk.yaml"
+      ]
+    },
+    "cff6bd58794169364e59d1175140be02f89528fe2a0277648dddfe705df75e80": {
+      "name": "cafa3_official",
+      "proteins": 70170,
+      "ontology": "go:2016-05-31:aafba592",
+      "splits": 9,
+      "reference": "cff6bd58794169364e59d1175140be02f89528fe2a0277648dddfe705df75e80",
+      "compared": true,
+      "differences": [],
+      "recipes": [
+        "recipes/comparisons/cafa3official_deepgoplus_baselines_lk.yaml",
+        "recipes/comparisons/cafa3official_deepgoplus_baselines_nk.yaml",
+        "recipes/comparisons/cafa3official_deepgoplus_baselines_nklk.yaml"
+      ]
+    },
+    "d6b4fb5d33d16ae9eef76433cc9c8d2ca6fe446616d0ec1ec10f0a97b1ae85d6": {
+      "name": "deepfri_go",
+      "proteins": 36641,
+      "ontology": "go:2020-06-01:5af4fdd0",
+      "splits": 6,
+      "reference": "dc8ee09b34dbade9767a08b23e2c815ae8de0cf5c99069711b03f9e9cdd544b9",
+      "compared": true,
+      "differences": [],
+      "recipes": [
+        "recipes/comparisons/residue_models_deepfri.yaml"
+      ]
+    },
+    "01678e1c91d221766302250f7bd7a0bec6c71476d2ad12a3f0e89bb3cc698d2d": {
+      "name": "cafa3_deepgoplus",
+      "proteins": 70169,
+      "ontology": "go:2016-01-16:e19da749",
+      "splits": 1,
+      "reference": "01678e1c91d221766302250f7bd7a0bec6c71476d2ad12a3f0e89bb3cc698d2d",
+      "compared": true,
+      "differences": [],
+      "recipes": [
+        "recipes/deepgoplus_cafa3_keras_adam.yaml"
+      ]
+    },
+    "29103f00c5d38ec179000a43795d71d4e6789f2ea60d92760d524b2abc60564e": {
+      "name": "deepgo_se",
+      "proteins": 77638,
+      "ontology": "go:2021-11-16:0a6b4876",
+      "splits": 3,
+      "reference": "29103f00c5d38ec179000a43795d71d4e6789f2ea60d92760d524b2abc60564e",
+      "compared": true,
+      "differences": [],
+      "recipes": [
+        "recipes/deepgose_baselines.yaml",
+        "recipes/deepgose_mlp_seeds.yaml"
+      ]
+    },
+    "342dd5c5984244535e17c389af2ccfa3725b13ad8785f373c01dd10d9aea803f": {
+      "name": "deepgozero_swissprot",
+      "proteins": 77638,
+      "ontology": "go:2021-11-16:0a6b4876",
+      "splits": 3,
+      "reference": "342dd5c5984244535e17c389af2ccfa3725b13ad8785f373c01dd10d9aea803f",
+      "compared": true,
+      "differences": [],
+      "recipes": [
+        "recipes/deepgozero_swissprot.yaml",
+        "recipes/deepgozero_swissprot_baselines.yaml"
+      ]
+    }
+  },
+  "published": {
+    "cafa3_deepgoplus-time_cafa3-ordered": {
+      "interval": {
+        "start": "2017-02-13",
+        "end": "2017-11-15",
+        "assessment_ontology": "2016-01-16",
+        "policy": "fixed_published_graph"
+      },
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "time_cafa3",
+        "cc": "time_cafa3",
+        "mf": "time_cafa3"
+      },
+      "proteins": 70169,
+      "ontology": "go:2016-01-16:e19da749",
+      "counts": {
+        "time_cafa3": {
+          "test": 3328,
+          "train": 60156,
+          "valid": 6685
+        }
+      }
+    },
+    "cafa3_deepgoplus-time_cafa3": {
+      "interval": {
+        "start": "2017-02-13",
+        "end": "2017-11-15",
+        "assessment_ontology": "2016-01-16",
+        "policy": "fixed_published_graph"
+      },
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "time_cafa3",
+        "cc": "time_cafa3",
+        "mf": "time_cafa3"
+      },
+      "proteins": 70169,
+      "ontology": "go:2016-01-16:e19da749",
+      "counts": {
+        "time_cafa3": {
+          "test": 3328,
+          "train": 60156,
+          "valid": 6685
+        }
+      }
+    },
+    "cafa3_official-lk-blast": {
+      "interval": {
+        "start": "2017-02-13",
+        "end": "2017-11-15",
+        "assessment_ontology": "2016-05-31",
+        "policy": "fixed_published_graph",
+        "training_release": "2016-09-23"
+      },
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "lk_bp",
+        "cc": "lk_cc",
+        "mf": "lk_mf"
+      },
+      "proteins": 70170,
+      "ontology": "go:2016-05-31:aafba592",
+      "counts": {
+        "lk_bp": {
+          "test": 1296,
+          "train": 66841
+        },
+        "lk_cc": {
+          "test": 458,
+          "train": 66841
+        },
+        "lk_mf": {
+          "test": 647,
+          "train": 66841
+        }
+      }
+    },
+    "cafa3_official-lk-diamond": {
+      "interval": {
+        "start": "2017-02-13",
+        "end": "2017-11-15",
+        "assessment_ontology": "2016-05-31",
+        "policy": "fixed_published_graph",
+        "training_release": "2016-09-23"
+      },
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "lk_bp",
+        "cc": "lk_cc",
+        "mf": "lk_mf"
+      },
+      "proteins": 70170,
+      "ontology": "go:2016-05-31:aafba592",
+      "counts": {
+        "lk_bp": {
+          "test": 1296,
+          "train": 66841
+        },
+        "lk_cc": {
+          "test": 458,
+          "train": 66841
+        },
+        "lk_mf": {
+          "test": 647,
+          "train": 66841
+        }
+      }
+    },
+    "cafa3_official-nk-blast": {
+      "interval": {
+        "start": "2017-02-13",
+        "end": "2017-11-15",
+        "assessment_ontology": "2016-05-31",
+        "policy": "fixed_published_graph",
+        "training_release": "2016-09-23"
+      },
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "nk_bp",
+        "cc": "nk_cc",
+        "mf": "nk_mf"
+      },
+      "proteins": 70170,
+      "ontology": "go:2016-05-31:aafba592",
+      "counts": {
+        "nk_bp": {
+          "test": 849,
+          "train": 66841
+        },
+        "nk_cc": {
+          "test": 639,
+          "train": 66841
+        },
+        "nk_mf": {
+          "test": 454,
+          "train": 66841
+        }
+      }
+    },
+    "cafa3_official-nk-diamond": {
+      "interval": {
+        "start": "2017-02-13",
+        "end": "2017-11-15",
+        "assessment_ontology": "2016-05-31",
+        "policy": "fixed_published_graph",
+        "training_release": "2016-09-23"
+      },
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "nk_bp",
+        "cc": "nk_cc",
+        "mf": "nk_mf"
+      },
+      "proteins": 70170,
+      "ontology": "go:2016-05-31:aafba592",
+      "counts": {
+        "nk_bp": {
+          "test": 849,
+          "train": 66841
+        },
+        "nk_cc": {
+          "test": 639,
+          "train": 66841
+        },
+        "nk_mf": {
+          "test": 454,
+          "train": 66841
+        }
+      }
+    },
+    "cafa3_official-nklk-diamond": {
+      "interval": {
+        "start": "2017-02-13",
+        "end": "2017-11-15",
+        "assessment_ontology": "2016-05-31",
+        "policy": "fixed_published_graph",
+        "training_release": "2016-09-23"
+      },
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "nklk_bp",
+        "cc": "nklk_cc",
+        "mf": "nklk_mf"
+      },
+      "proteins": 70170,
+      "ontology": "go:2016-05-31:aafba592",
+      "counts": {
+        "nklk_bp": {
+          "test": 2145,
+          "train": 66841
+        },
+        "nklk_cc": {
+          "test": 1097,
+          "train": 66841
+        },
+        "nklk_mf": {
+          "test": 1101,
+          "train": 66841
+        }
+      }
+    },
+    "deepfri_ec": {
+      "interval": null,
+      "aspects": [
+        "ec"
+      ],
+      "splits": {
+        "ec": "published"
+      },
+      "proteins": 19201,
+      "ontology": "ec:nrPDB-EC_2020.04",
+      "counts": {
+        "published": {
+          "dropped": 2,
+          "test": 1919,
+          "train": 15551,
+          "valid": 1729
+        }
+      }
+    },
+    "deepfri_go-identity_30": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "identity_30",
+        "cc": "identity_30",
+        "mf": "identity_30"
+      },
+      "proteins": 36641,
+      "ontology": "go:2020-06-01:5af4fdd0",
+      "counts": {
+        "identity_30": {
+          "dropped": 1699,
+          "test": 1717,
+          "train": 29902,
+          "valid": 3323
+        }
+      }
+    },
+    "deepfri_go-identity_40": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "identity_40",
+        "cc": "identity_40",
+        "mf": "identity_40"
+      },
+      "proteins": 36641,
+      "ontology": "go:2020-06-01:5af4fdd0",
+      "counts": {
+        "identity_40": {
+          "dropped": 1479,
+          "test": 1937,
+          "train": 29902,
+          "valid": 3323
+        }
+      }
+    },
+    "deepfri_go-identity_50": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "identity_50",
+        "cc": "identity_50",
+        "mf": "identity_50"
+      },
+      "proteins": 36641,
+      "ontology": "go:2020-06-01:5af4fdd0",
+      "counts": {
+        "identity_50": {
+          "dropped": 1217,
+          "test": 2199,
+          "train": 29902,
+          "valid": 3323
+        }
+      }
+    },
+    "deepfri_go-identity_70": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "identity_70",
+        "cc": "identity_70",
+        "mf": "identity_70"
+      },
+      "proteins": 36641,
+      "ontology": "go:2020-06-01:5af4fdd0",
+      "counts": {
+        "identity_70": {
+          "dropped": 683,
+          "test": 2733,
+          "train": 29902,
+          "valid": 3323
+        }
+      }
+    },
+    "deepfri_go-identity_95-sequence": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "identity_95",
+        "cc": "identity_95",
+        "mf": "identity_95"
+      },
+      "proteins": 36641,
+      "ontology": "go:2020-06-01:5af4fdd0",
+      "counts": {
+        "identity_95": {
+          "test": 3416,
+          "train": 29902,
+          "valid": 3323
+        }
+      }
+    },
+    "deepfri_go-identity_95": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "identity_95",
+        "cc": "identity_95",
+        "mf": "identity_95"
+      },
+      "proteins": 36641,
+      "ontology": "go:2020-06-01:5af4fdd0",
+      "counts": {
+        "identity_95": {
+          "test": 3416,
+          "train": 29902,
+          "valid": 3323
+        }
+      }
+    },
+    "deepfri_go-published": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "published",
+        "cc": "published",
+        "mf": "published"
+      },
+      "proteins": 36641,
+      "ontology": "go:2020-06-01:5af4fdd0",
+      "counts": {
+        "published": {
+          "test": 3416,
+          "train": 29902,
+          "valid": 3323
+        }
+      }
+    },
+    "deepgo_se-nohit": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "nohit_bp",
+        "cc": "nohit_cc",
+        "mf": "nohit_mf"
+      },
+      "proteins": 77638,
+      "ontology": "go:2021-11-16:0a6b4876",
+      "counts": {
+        "nohit_bp": {
+          "test": 3275,
+          "train": 52584,
+          "valid": 2870
+        },
+        "nohit_cc": {
+          "test": 4221,
+          "train": 52072,
+          "valid": 2964
+        },
+        "nohit_mf": {
+          "test": 2845,
+          "train": 38533,
+          "valid": 1901
+        }
+      }
+    },
+    "deepgozero_swissprot-identity50-counts": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "identity50_bp",
+        "cc": "identity50_cc",
+        "mf": "identity50_mf"
+      },
+      "proteins": 77638,
+      "ontology": "go:2021-11-16:0a6b4876",
+      "counts": {
+        "identity50_bp": {
+          "test": 5444,
+          "train": 47733,
+          "valid": 5552
+        },
+        "identity50_cc": {
+          "test": 5969,
+          "train": 48318,
+          "valid": 4970
+        },
+        "identity50_mf": {
+          "test": 4712,
+          "train": 34716,
+          "valid": 3851
+        }
+      }
+    },
+    "deepgozero_swissprot-identity50": {
+      "interval": null,
+      "aspects": [
+        "bp",
+        "cc",
+        "mf"
+      ],
+      "splits": {
+        "bp": "identity50_bp",
+        "cc": "identity50_cc",
+        "mf": "identity50_mf"
+      },
+      "proteins": 77638,
+      "ontology": "go:2021-11-16:0a6b4876",
+      "counts": {
+        "identity50_bp": {
+          "test": 5444,
+          "train": 47733,
+          "valid": 5552
+        },
+        "identity50_cc": {
+          "test": 5969,
+          "train": 48318,
+          "valid": 4970
+        },
+        "identity50_mf": {
+          "test": 4712,
+          "train": 34716,
+          "valid": 3851
+        }
+      }
+    }
+  },
+  "native": {
+    "clean-split100": {
+      "adapter": "clean",
+      "scope": "benchmark",
+      "methods": [
+        "clean"
+      ],
+      "source_files": 2,
+      "generated_files": 1,
+      "counts": {
+        "new": 392,
+        "split100": 227362
+      }
+    },
+    "deepec-example": {
+      "adapter": "freeze",
+      "scope": "example",
+      "methods": [
+        "deepec"
+      ],
+      "source_files": 4,
+      "generated_files": 0,
+      "counts": {}
+    },
+    "deepfri-gearnet": {
+      "adapter": "freeze",
+      "scope": "benchmark",
+      "methods": [
+        "deepfri-pdb"
+      ],
+      "source_files": 2,
+      "generated_files": 0,
+      "counts": {}
+    },
+    "deepfri-merged-gearnet": {
+      "adapter": "freeze",
+      "scope": "benchmark",
+      "methods": [
+        "deepfri-merged",
+        "deepfri-merged-relu"
+      ],
+      "source_files": 247,
+      "generated_files": 0,
+      "counts": {}
+    },
+    "deepfri2": {
+      "adapter": "fri2",
+      "scope": "benchmark",
+      "methods": [
+        "deepfri2-sequence",
+        "deepfri2-structure",
+        "deepfri2-fusion"
+      ],
+      "source_files": 1,
+      "generated_files": 10,
+      "counts": {
+        "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__CC__50/mmseqs_output/train.tsv": 81674,
+        "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__CC__50/mmseqs_output/eval.tsv": 9075,
+        "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__CC__50/sequences_test.fasta": 820,
+        "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__MF__50/mmseqs_output/train.tsv": 67668,
+        "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__MF__50/mmseqs_output/eval.tsv": 7518,
+        "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__MF__50/sequences_test.fasta": 848,
+        "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__BP__50/mmseqs_output/train.tsv": 75359,
+        "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__BP__50/mmseqs_output/eval.tsv": 8383,
+        "data/source_data/training/target_matrix/AFDB-subset--20250908_HQ_ESM2/20250722__BP__50/sequences_test.fasta": 2160
+      }
+    },
+    "deepgo-swiss": {
+      "adapter": "deepgo",
+      "scope": "benchmark",
+      "methods": [
+        "deepgo"
+      ],
+      "source_files": 8,
+      "generated_files": 9,
+      "counts": {}
+    },
+    "domainpfp-netgo": {
+      "adapter": "domainpfp",
+      "scope": "benchmark",
+      "methods": [
+        "domainpfp"
+      ],
+      "source_files": 1,
+      "generated_files": 4,
+      "counts": {
+        "mf": {
+          "train": 62646,
+          "valid": 1128,
+          "test": 505
+        },
+        "bp": {
+          "train": 89828,
+          "valid": 1124,
+          "test": 491
+        },
+        "cc": {
+          "train": 81377,
+          "valid": 1359,
+          "test": 268
+        }
+      }
+    },
+    "dpfunc-sample": {
+      "adapter": "dpfunc",
+      "scope": "sample",
+      "methods": [
+        "dpfunc"
+      ],
+      "source_files": 6,
+      "generated_files": 0,
+      "counts": {
+        "proteins": 32,
+        "layer": 31
+      }
+    },
+    "fastsinksource-core": {
+      "adapter": "fastsinksource",
+      "scope": "benchmark",
+      "methods": [
+        "fastsinksource"
+      ],
+      "source_files": 1,
+      "generated_files": 5,
+      "counts": {
+        "edges": 1219556,
+        "nodes": 102982
+      }
+    },
+    "gopredsim-cafa3": {
+      "adapter": "gopredsim",
+      "scope": "benchmark",
+      "methods": [
+        "gopredsim"
+      ],
+      "source_files": 3,
+      "generated_files": 2,
+      "counts": {
+        "queries": 3328
+      }
+    },
+    "hifinn-example": {
+      "adapter": "hifi",
+      "scope": "example",
+      "methods": [
+        "hifinn"
+      ],
+      "source_files": 5,
+      "generated_files": 0,
+      "counts": {
+        "proteins": 83,
+        "layer": 32
+      }
+    },
+    "interpro2go-swiss": {
+      "adapter": "interpro",
+      "scope": "benchmark",
+      "methods": [
+        "interpro2go"
+      ],
+      "source_files": 9,
+      "generated_files": 2,
+      "counts": {
+        "schema": "deepgolab.interpro.v1",
+        "file": "deepgozero-2021_04-interpro.npz",
+        "sha256": "d0ed1a52c5fa40763205786d677fa6cf848cb2b9a0a92e91d2216f734b78eb13",
+        "bytes": 3048532,
+        "proteins": 77647,
+        "domains": 26406,
+        "memberships": 317557,
+        "empty": 2371,
+        "sequence_key": "sha1 of stripped uppercase sequence",
+        "source": "deepgozero_swissprot/data/swissprot_exp.pkl",
+        "source_sha256": "ae1894200c76e111d4602e5243379b5a69a31f7ac6644d5d2edc75e6b961b6db",
+        "release": "Swiss-Prot 2021_04"
+      }
+    },
+    "netgo2019": {
+      "adapter": "netgo",
+      "scope": "ranking inputs without fitted ranker",
+      "methods": [
+        "netgo",
+        "golabeler"
+      ],
+      "source_files": 1,
+      "generated_files": 10,
+      "counts": {
+        "train": 591632,
+        "ltr": 42521,
+        "ltr_mf.seq": 3336,
+        "ltr_bp.seq": 3149,
+        "ltr_cc.seq": 2085,
+        "test": 43417,
+        "test_mf.seq": 662,
+        "test_bp.seq": 1758,
+        "test_cc.seq": 1852
+      }
+    },
+    "pfresgo-nrpdb": {
+      "adapter": "freeze",
+      "scope": "benchmark",
+      "methods": [
+        "pfresgo"
+      ],
+      "source_files": 9,
+      "generated_files": 0,
+      "counts": {}
+    },
+    "ppi-deepgraphgo": {
+      "adapter": "ppi",
+      "scope": "benchmark",
+      "methods": [
+        "deepgraphgo"
+      ],
+      "source_files": 30,
+      "generated_files": 3,
+      "counts": {
+        "mf": {
+          "train": 51549,
+          "valid": 490,
+          "test": 426
+        },
+        "bp": {
+          "train": 85104,
+          "valid": 1570,
+          "test": 925
+        },
+        "cc": {
+          "train": 76098,
+          "valid": 923,
+          "test": 1224
+        }
+      }
+    },
+    "protnote-random": {
+      "adapter": "freeze",
+      "scope": "saved predictions",
+      "methods": [
+        "protnote"
+      ],
+      "source_files": 7,
+      "generated_files": 0,
+      "counts": {}
+    },
+    "pugo-similarity": {
+      "adapter": "freeze",
+      "scope": "benchmark",
+      "methods": [
+        "pugo"
+      ],
+      "source_files": 13,
+      "generated_files": 0,
+      "counts": {}
+    },
+    "swissprot-go-se": {
+      "adapter": "freeze",
+      "scope": "benchmark",
+      "methods": [
+        "deepgose"
+      ],
+      "source_files": 8,
+      "generated_files": 0,
+      "counts": {}
+    },
+    "swissprot-go-zero": {
+      "adapter": "freeze",
+      "scope": "benchmark",
+      "methods": [
+        "deepgozero-table8"
+      ],
+      "source_files": 13,
+      "generated_files": 0,
+      "counts": {}
+    },
+    "tale-filtered": {
+      "adapter": "tale",
+      "scope": "benchmark",
+      "methods": [
+        "tale-filtered"
+      ],
+      "source_files": 30,
+      "generated_files": 3,
+      "counts": {
+        "mf": {
+          "train": 34344,
+          "test": 1916,
+          "terms": 6381,
+          "shared_accessions": 7,
+          "shared_sequences": 0
+        },
+        "bp": {
+          "train": 48206,
+          "test": 2836,
+          "terms": 19939,
+          "shared_accessions": 15,
+          "shared_sequences": 0
+        },
+        "cc": {
+          "train": 46552,
+          "test": 2084,
+          "terms": 2574,
+          "shared_accessions": 14,
+          "shared_sequences": 0
+        }
+      }
+    },
+    "tale-ours": {
+      "adapter": "tale",
+      "scope": "benchmark",
+      "methods": [
+        "tale"
+      ],
+      "source_files": 30,
+      "generated_files": 3,
+      "counts": {
+        "mf": {
+          "train": 38323,
+          "test": 1916,
+          "terms": 6381,
+          "shared_accessions": 7,
+          "shared_sequences": 0
+        },
+        "bp": {
+          "train": 54206,
+          "test": 2836,
+          "terms": 19939,
+          "shared_accessions": 15,
+          "shared_sequences": 0
+        },
+        "cc": {
+          "train": 52257,
+          "test": 2084,
+          "terms": 2574,
+          "shared_accessions": 14,
+          "shared_sequences": 0
+        }
+      }
+    },
+    "transfer-validation": {
+      "adapter": "transfer",
+      "scope": "validation",
+      "methods": [
+        "blast2go",
+        "wei2go"
+      ],
+      "source_files": 5,
+      "generated_files": 0,
+      "counts": {
+        "queries": 490
+      }
+    },
+    "yeast-mips": {
+      "adapter": "yeast",
+      "scope": "benchmark",
+      "methods": [
+        "mashup",
+        "deepnf",
+        "genemania"
+      ],
+      "source_files": 1,
+      "generated_files": 9,
+      "counts": {
+        "nodes": 6400,
+        "networks": 6,
+        "levels": 3
+      }
+    }
+  },
+  "baseline_replays": {
+    "deepgoplus_cafa3_baselines": {
+      "max_abs_difference": 1.7763568394002505e-15,
+      "scores": [
+        {
+          "predictor": "naive",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "mf",
+          "published": 0.29,
+          "obtained": 0.2896692796379551,
+          "match": true
+        },
+        {
+          "predictor": "naive",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "bp",
+          "published": 0.357,
+          "obtained": 0.35691911074980515,
+          "match": true
+        },
+        {
+          "predictor": "naive",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "cc",
+          "published": 0.562,
+          "obtained": 0.562119463454065,
+          "match": true
+        },
+        {
+          "predictor": "naive",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "mf",
+          "published": 10.733,
+          "obtained": 10.73298561172605,
+          "match": true
+        },
+        {
+          "predictor": "naive",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "bp",
+          "published": 25.028,
+          "obtained": 25.027532531647086,
+          "match": true
+        },
+        {
+          "predictor": "naive",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "cc",
+          "published": 8.465,
+          "obtained": 8.464500882156864,
+          "match": true
+        },
+        {
+          "predictor": "naive",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "mf",
+          "published": 0.13,
+          "obtained": 0.13033341381229516,
+          "match": true
+        },
+        {
+          "predictor": "naive",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "bp",
+          "published": 0.254,
+          "obtained": 0.2535526834179551,
+          "match": true
+        },
+        {
+          "predictor": "naive",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "cc",
+          "published": 0.456,
+          "obtained": 0.45615350445344066,
+          "match": true
+        },
+        {
+          "predictor": "diamond_blast",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "mf",
+          "published": 0.431,
+          "obtained": 0.4310777967194624,
+          "match": true
+        },
+        {
+          "predictor": "diamond_blast",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "bp",
+          "published": 0.399,
+          "obtained": 0.39870514210928165,
+          "match": true
+        },
+        {
+          "predictor": "diamond_blast",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "cc",
+          "published": 0.506,
+          "obtained": 0.5052208105325854,
+          "match": true
+        },
+        {
+          "predictor": "diamond_blast",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "mf",
+          "published": 10.233,
+          "obtained": 10.237557984616036,
+          "match": true
+        },
+        {
+          "predictor": "diamond_blast",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "bp",
+          "published": 25.32,
+          "obtained": 25.292578359363,
+          "match": true
+        },
+        {
+          "predictor": "diamond_blast",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "cc",
+          "published": 8.8,
+          "obtained": 8.778567624022992,
+          "match": true
+        },
+        {
+          "predictor": "diamond_blast",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "mf",
+          "published": 0.178,
+          "obtained": 0.17711900316794307,
+          "match": true
+        },
+        {
+          "predictor": "diamond_blast",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "bp",
+          "published": 0.116,
+          "obtained": 0.11628374855859715,
+          "match": true
+        },
+        {
+          "predictor": "diamond_blast",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "cc",
+          "published": 0.142,
+          "obtained": 0.14198797536716506,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "mf",
+          "published": 0.509,
+          "obtained": 0.5086911996473269,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "bp",
+          "published": 0.427,
+          "obtained": 0.4265329833040322,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "cc",
+          "published": 0.557,
+          "obtained": 0.5569151776593229,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "mf",
+          "published": 9.031,
+          "obtained": 9.030679414770633,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "bp",
+          "published": 22.86,
+          "obtained": 22.860042246024037,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "cc",
+          "published": 8.198,
+          "obtained": 8.19768975251695,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "mf",
+          "published": 0.34,
+          "obtained": 0.3399194319971593,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "bp",
+          "published": 0.267,
+          "obtained": 0.2665864577836367,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "cc",
+          "published": 0.335,
+          "obtained": 0.3353780148904513,
+          "match": true
+        }
+      ]
+    },
+    "deepgozero_swissprot_baselines": {
+      "max_abs_difference": 1.1102230246251565e-16,
+      "scores": [
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "mf",
+          "published": 0.623,
+          "obtained": 0.623206134832408,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "mf",
+          "published": 10.145,
+          "obtained": 10.134333232697221,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "mf",
+          "published": 0.38,
+          "obtained": 0.3805463185816317,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "bp",
+          "published": 0.444,
+          "obtained": 0.44388583603663645,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "bp",
+          "published": 45.04,
+          "obtained": 45.00846995185159,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "bp",
+          "published": 0.313,
+          "obtained": 0.31272319540927335,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "fmax",
+          "aspect": "cc",
+          "published": 0.581,
+          "obtained": 0.5805456602278353,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "smin",
+          "aspect": "cc",
+          "published": 11.092,
+          "obtained": 11.090436620534527,
+          "match": true
+        },
+        {
+          "predictor": "diamond_score",
+          "metric": "deepgo_eval",
+          "column": "aupr",
+          "aspect": "cc",
+          "published": 0.352,
+          "obtained": 0.35233451203075095,
+          "match": true
+        }
+      ]
+    }
+  },
+  "specialized_recipes_compared": 30,
+  "supporting_files_compared": 4,
+  "regular_tests": 799,
+  "additional_integration_tests": 7,
+  "retrained": false
+}

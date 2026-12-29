@@ -1,0 +1,14 @@
+kind: native
+name: deepec-example
+methods:
+- deepec
+task: ec
+protocol: released examples
+ontology: terms_3d.txt and terms_4d.txt
+files:
+- sequences.fasta
+- terms_3d.txt
+- terms_4d.txt
+- hits.tsv
+adapter: freeze
+scope: example

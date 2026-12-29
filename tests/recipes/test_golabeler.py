@@ -23,7 +23,7 @@ def test_recipe_yaml_contracts() -> None:
         (NETGO_RECIPE, "netgo", netgo.resolve_netgo_config),
     ):
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-        assert set(raw.keys()) == {"method", "protocol", "params"}
+        assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
         assert raw["method"] == expected_method
         assert raw["protocol"] == "reference"
         assert isinstance(raw["params"], dict)

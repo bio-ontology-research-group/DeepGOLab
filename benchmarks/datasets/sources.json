@@ -1,0 +1,94 @@
+{
+  "clean-split100": {
+    "files": 2,
+    "sha256": "0188ebb238ce8aa4e53b095d8d9ff29ca00aebc2da35ba84fb4ca2e3044a3535"
+  },
+  "deepec-example": {
+    "files": 4,
+    "sha256": "d15c91ce94b674ebcf1533042e1dc2a42bbbbbe2024ab5679bf5ec4b79d33b36"
+  },
+  "deepfri-gearnet": {
+    "files": 2,
+    "sha256": "7014288a90db7af7e48143eb6d80eec9eb97236ef32880b3cb4b6632e68964b9"
+  },
+  "deepfri-merged-gearnet": {
+    "files": 247,
+    "sha256": "a6c548388007694f2e4fedd247e19ab05516d4091a2ed8dfa701304b6322efdc"
+  },
+  "deepfri2": {
+    "files": 1,
+    "sha256": "26175b9de21c0df3a0e25a8b384e42446c7a1adba53e02888dc274baae91f835"
+  },
+  "deepgo-swiss": {
+    "files": 8,
+    "sha256": "ca535b4e02bf1576c3cbbfb90b64bf193380659d1e0cb0204893a2616a7f4018"
+  },
+  "domainpfp-netgo": {
+    "files": 1,
+    "sha256": "f2666b48360af885b431f84b1b4e010b8d1a18df8ec75f6e3af4bc0073aa3cf6"
+  },
+  "dpfunc-sample": {
+    "files": 6,
+    "sha256": "a411f19e0c7d308d99f59d372a676c97457c3d5080b2e44d187beb82bc0e92ac"
+  },
+  "fastsinksource-core": {
+    "files": 1,
+    "sha256": "93546025c3f86109b4956a67f73946b6bb0d890f2a364e76eb33772ecd21db6a"
+  },
+  "gopredsim-cafa3": {
+    "files": 3,
+    "sha256": "e53f7bc8e733bfe08ac11cc79cec75b0224f6858f7102e9c78203b9587b38efb"
+  },
+  "hifinn-example": {
+    "files": 5,
+    "sha256": "df4da0c7fea0b87552985578ff01f3b70dd80c50d5c485d91b2c339e3120d8a3"
+  },
+  "interpro2go-swiss": {
+    "files": 9,
+    "sha256": "324b77e8779707c28634e997a83868a5c9f3c9fbec34501ed5ab3349aaabed36"
+  },
+  "netgo2019": {
+    "files": 1,
+    "sha256": "998b190a3309410e7652cff318a9f76e3cd431c9a74dc83e8efc8aa31cbbd230"
+  },
+  "pfresgo-nrpdb": {
+    "files": 9,
+    "sha256": "41cd1822d76ebf6cc5b094c7e27ff73dc1738d99f07323131e351b972cc2d44c"
+  },
+  "ppi-deepgraphgo": {
+    "files": 30,
+    "sha256": "e556c6f4fdc5ab9cfaaef69b11a637577cbc41f9fbd1a925e3bf0cb52b2debaf"
+  },
+  "protnote-random": {
+    "files": 7,
+    "sha256": "5dc087d9318c091df3cd95b2c0eff03ee56540666e00e5f487608b61704f6dec"
+  },
+  "pugo-similarity": {
+    "files": 13,
+    "sha256": "c29e4e8808adf6f844c34d8479a2ded9f1db904f29e8d780ff0168ec3945a452"
+  },
+  "swissprot-go-se": {
+    "files": 8,
+    "sha256": "89bf180c4d946f79d781d5099dbf05709648c1a39e3d0073513d1911ff112f9f"
+  },
+  "swissprot-go-zero": {
+    "files": 13,
+    "sha256": "9fa996af4b7f8797cd3a9f15554649da5107f0e3364da08d06e386b7e08a35fb"
+  },
+  "tale-filtered": {
+    "files": 30,
+    "sha256": "7c4bb3ceb2e58ea852601a174baead95ed0cd83700b40bf60d98ce00b90ac6b5"
+  },
+  "tale-ours": {
+    "files": 30,
+    "sha256": "7c4bb3ceb2e58ea852601a174baead95ed0cd83700b40bf60d98ce00b90ac6b5"
+  },
+  "transfer-validation": {
+    "files": 5,
+    "sha256": "9b94c80813634849d2c29e60d846af968ddb75e1df89f571229f0194c62cf531"
+  },
+  "yeast-mips": {
+    "files": 1,
+    "sha256": "0515162971b2f2157bdb461053518eba953bb58f0d81d425f14274eb41bd2ee8"
+  }
+}

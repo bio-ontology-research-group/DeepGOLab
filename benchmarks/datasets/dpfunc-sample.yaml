@@ -1,0 +1,16 @@
+kind: native
+name: dpfunc-sample
+methods:
+- dpfunc
+task: go
+protocol: MF test1 sample
+ontology: mf_go.mlb
+files:
+- LargeScaleData.zip
+- mf_go.mlb
+- inter_idx.pkl
+- all_protein_interpros.pkl
+- id_map.pkl
+- dpfunc-mf-test1-32.npz
+adapter: dpfunc
+scope: sample

@@ -6,25 +6,13 @@ description: >
   the pinned GO release so that deepgo_eval and cafa_eval are defined.  No published number for any
   of these baselines exists on this split (docs/reproductions/deepfri.md), so there are no targets.
 
-snapshot: deepfri.yaml
-dataset:
-  name: deepfri_go
-  params: {diamond_threads: 8}
-
-ontology:
-  relations: [is_a, part_of]
+benchmark: deepfri_go-published
 
 labels:
   which: propagated
   terms: all
   predict_terms: same
   fit_proteins: fold
-
-split:
-  name: published
-  fit_folds: [train, valid]
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

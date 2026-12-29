@@ -1,0 +1,14 @@
+kind: native
+name: swissprot-go-se
+methods:
+- deepgose
+task: go
+protocol: DeepGO-SE Swiss-Prot no hit
+ontology: go.obo
+files:
+- training-data.tar.gz
+- unpacked/data/go.obo
+- unpacked/data/{a}/terms.pkl
+- unpacked/data/{a}/interpros.pkl
+adapter: freeze
+scope: benchmark

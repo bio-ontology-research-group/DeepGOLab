@@ -1,0 +1,11 @@
+kind: native
+name: fastsinksource-core
+methods:
+- fastsinksource
+task: go
+protocol: published core leave-one-species-out
+ontology: ontology.obo
+files:
+- complete.zip
+adapter: fastsinksource
+scope: benchmark

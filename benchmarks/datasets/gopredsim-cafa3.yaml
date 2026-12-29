@@ -1,0 +1,13 @@
+kind: native
+name: gopredsim-cafa3
+methods:
+- gopredsim
+task: go
+protocol: CAFA3 NK GOA2017-100
+ontology: go_cafa3.obo from source ZIP
+files:
+- gop.zip
+- benchmark20171115.tar
+- seqvec_goa_2017.100.h5
+adapter: gopredsim
+scope: benchmark

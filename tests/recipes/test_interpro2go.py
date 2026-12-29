@@ -146,7 +146,7 @@ def _assert_json_safe_tree(obj: Any) -> None:
 
 def test_recipe_yaml_schema_and_defaults() -> None:
     raw = yaml.safe_load(RECIPE_PATH.read_text(encoding="utf-8"))
-    assert set(raw.keys()) == {"method", "protocol", "params"}
+    assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
     assert raw["method"] == "interpro2go"
     assert raw["protocol"] == "reference"
     assert raw["params"] == interpro2go.DEFAULT_PARAMS

@@ -1,3 +1,4 @@
+benchmark: tale-ours
 method: tale
 protocol: ours
 no_hit: equation

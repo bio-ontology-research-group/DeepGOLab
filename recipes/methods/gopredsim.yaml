@@ -1,3 +1,4 @@
+benchmark: gopredsim-cafa3
 method: gopredsim
 protocol: reference
 params:

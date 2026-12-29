@@ -1,3 +1,4 @@
+benchmark: deepfri2
 method: deepfri2
 stage: sequence
 train_on: train+eval

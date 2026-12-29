@@ -1,2 +1,3 @@
+benchmark: swissprot-go-zero
 method: deepgozero
 protocol: journal_table8

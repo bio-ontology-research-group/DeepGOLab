@@ -1,0 +1,13 @@
+kind: native
+name: protnote-random
+methods:
+- protnote
+task: go
+protocol: published five seeds, GO random split
+ontology: released label order
+files:
+- supervised_metrics_df.parquet
+- test_1_labels_*.h5
+- test_1_logits_*.h5
+adapter: freeze
+scope: saved predictions

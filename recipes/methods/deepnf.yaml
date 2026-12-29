@@ -1,3 +1,4 @@
+benchmark: yeast-mips
 method: deepnf
 protocol: reference
 params:

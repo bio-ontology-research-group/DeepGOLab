@@ -11,25 +11,13 @@ description: >
   propagated with max before scoring and the information content for Smin is computed from the
   training AND the test annotations (`go_rels.calculate_ic(annotations + test_annotations)`).
 
-snapshot: cafa3_deepgoplus.yaml
-dataset: cafa3_deepgoplus
-
-ontology:
-  # utils.Ontology(..., with_rels=True) appends the target of every `relationship:` line to `is_a`
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: cafa3_deepgoplus-time_cafa3
 
 labels:
   which: propagated        # the `annotations` column of the pickles (already propagated)
   terms: all               # evaluate_cafa3.py scores every term of the aspect, not only terms.pkl
   predict_terms: same
   fit_proteins: fold       # all 66,841 rows of train_data.pkl, also those without an annotation here
-
-split:
-  name: time_cafa3
-  fit_folds: [train, valid]   # the scripts fit on train_data.pkl = train + valid (66,841 proteins)
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

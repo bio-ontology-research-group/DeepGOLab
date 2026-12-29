@@ -1,0 +1,15 @@
+kind: native
+name: interpro2go-swiss
+methods:
+- interpro2go
+task: go
+protocol: DeepGOZero held-out branch rows
+ontology: go.obo
+files:
+- go.obo
+- swissprot_exp.pkl
+- '{a}/test_data.pkl'
+- '{a}/terms.pkl'
+- interpro2go
+adapter: interpro
+scope: benchmark

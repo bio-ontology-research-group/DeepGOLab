@@ -19,13 +19,15 @@ NAMESPACE_TO_ASPECT = {"molecular_function": "mf", "biological_process": "bp", "
 LETTER_TO_ASPECT = {"F": "mf", "P": "bp", "C": "cc"}
 
 
-def _relocate(path: str | None) -> Path | None:
+def _relocate(path: str | None, directory: Path | None = None) -> Path | None:
     """The ontology path recorded in ``dataset.json`` is absolute (``<data root>/resources/<sha>/...``).  A dataset
     directory copied to another machine keeps working when the same resource file sits under that machine's
     ``$PROTFUNC_DATA`` (snapshot.data_root): if the recorded path is missing, look for it there."""
     if not path:
         return None
     p = Path(path)
+    if directory is not None and not p.is_absolute() and (directory / p).is_file():
+        return directory / p
     if not p.exists() and "resources" in p.parts:
         from deepgolab.snapshot import data_root
 
@@ -203,7 +205,7 @@ class Dataset:
             labels={a: ProteinTermMatrix.load(d / f"labels_{a}") for a in h["labels"]},
             labels_propagated={a: ProteinTermMatrix.load(d / f"labels_propagated_{a}") for a in h["labels_propagated"]},
             term_space={a: TermSpace(x["ontology"], np.asarray(x["terms"], dtype=object)) for a, x in h["term_space"].items()},
-            ontology_path=_relocate(h["ontology_path"]),
+            ontology_path=_relocate(h["ontology_path"], d),
             splits={n: Split.load(d / "splits" / n) for n in h["splits"]},
             meta=h["meta"],
         )

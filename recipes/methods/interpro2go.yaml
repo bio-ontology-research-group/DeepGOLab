@@ -1,3 +1,4 @@
+benchmark: interpro2go-swiss
 method: interpro2go
 protocol: reference
 params:

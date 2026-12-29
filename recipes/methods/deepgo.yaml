@@ -1,3 +1,4 @@
+benchmark: deepgo-swiss
 method: deepgo
 protocol: reference
 params:

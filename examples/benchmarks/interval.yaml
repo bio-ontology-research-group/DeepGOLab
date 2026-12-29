@@ -1,0 +1,23 @@
+name: interval-example
+kind: custom
+aspect: function
+source:
+  release: "2024_01"
+  fasta: proteins.fa
+  annotations: before.tsv
+  task: custom
+ontology: {name: edges, path: earlier.tsv, release: graph-1}
+features:
+  - {name: composition, kind: custom, feature: aa_composition}
+end:
+  source:
+    release: "2025_01"
+    fasta: later.fa
+    annotations: after.tsv
+    task: custom
+  ontology: {name: edges, path: later.tsv, mapping: replacements.tsv, release: graph-2}
+split:
+  name: time
+  mode: all
+  changed_sequences: exclude
+  include_new_proteins: true

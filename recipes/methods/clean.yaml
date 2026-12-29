@@ -1,3 +1,4 @@
+benchmark: clean-split100
 method: clean
 protocol: split100
 queries: new

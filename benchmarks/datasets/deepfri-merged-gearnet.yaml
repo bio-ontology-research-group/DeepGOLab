@@ -1,0 +1,14 @@
+kind: native
+name: deepfri-merged-gearnet
+methods:
+- deepfri-merged
+- deepfri-merged-relu
+task: go
+protocol: PDB plus SWISS-MODEL training and GearNet95 test
+ontology: GearNet GeneOntology.zip
+files:
+- PDB-GO.tar.gz
+- swiss-packed/SWISS-MODEL_GO_*.tfrecords
+- GeneOntology.zip
+adapter: freeze
+scope: benchmark

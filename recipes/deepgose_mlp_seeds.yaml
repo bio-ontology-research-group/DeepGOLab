@@ -3,25 +3,12 @@ description: >
   Seed check of the InterPro MLP of deepgose_baselines.yaml (same settings, seeds 1 and 2, MF only): how much of a
   miss of a published number is training noise?  See docs/reproductions/deepgose.md.
 
-snapshot: deepgo_se.yaml
-dataset:
-  name: deepgo_se
-  params: {diamond: true}
-
-ontology:
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: deepgo_se-nohit
 
 labels:
   which: propagated       # `prop_annotations`
   terms: paper            # terms.pkl of the aspect (root excluded)
   predict_terms: same
-
-split:
-  name: nohit_{aspect}          # one published split per aspect
-  fit_folds: [train, valid]     # naive.py and the DIAMOND baselines use train+valid
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf]
 

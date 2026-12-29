@@ -63,7 +63,7 @@ class PLMEmbedding(Featurizer):
                  max_len: int = 1022, long: str = "truncate", stride: int | None = None, device: str = "auto",
                  dtype: str = "float16", token_budget: int = 8192, max_batch: int = 128,
                  store_root: str | os.PathLike | None = None, local_files_only: bool = False,
-                 progress: bool = False, flush_every: int = 1024):
+                 progress: bool = False, flush_every: int = 1024, revision: str | None = None):
         if pooling not in ("mean", "cls", "max", "none"):
             raise ValueError("pooling must be mean, cls, max or none")
         if long not in ("truncate", "window"):
@@ -78,7 +78,9 @@ class PLMEmbedding(Featurizer):
         self._model = self._tok = self._store = None
         from transformers import AutoConfig
 
-        cfg = AutoConfig.from_pretrained(self.model_name, local_files_only=local_files_only)
+        self.revision = revision
+        opts = {"revision": revision} if revision else {}
+        cfg = AutoConfig.from_pretrained(self.model_name, local_files_only=local_files_only, **opts)
         self._cfg = cfg
         self.family = {"esm": "esm", "t5": "t5", "bert": "bert"}.get(cfg.model_type)
         if self.family is None:
@@ -91,6 +93,9 @@ class PLMEmbedding(Featurizer):
             raise ValueError(f"layer {self.layer} outside [-{self.n_layers + 1}, {self.n_layers}]")
         self.prefix = 0 if self.family == "t5" else 1  # special tokens before / after the residues
         self.id = encoder_id(self.model_name, self.layer, self.pooling, self.max_len, self.dtype, self.long)
+        if revision:
+            from hashlib import sha256
+            self.id += ".rev-" + sha256(revision.encode()).hexdigest()[:16]
         self.output_shape = (self.dim,)
 
     def model_revision(self) -> str | None:
@@ -106,7 +111,7 @@ class PLMEmbedding(Featurizer):
         try:  # cached: the snapshot directory is named after the commit
             from huggingface_hub import try_to_load_from_cache
 
-            hit = try_to_load_from_cache(self.model_name, "config.json")
+            hit = try_to_load_from_cache(self.model_name, "config.json", revision=self.revision)
             if isinstance(hit, str):
                 parts = Path(hit).parts
                 if "snapshots" in parts:
@@ -116,7 +121,9 @@ class PLMEmbedding(Featurizer):
         try:  # not cached yet and online: ask the hub
             from huggingface_hub import HfApi
 
-            return str(HfApi().model_info(self.model_name).sha)
+            if self.local_files_only:
+                return None
+            return str(HfApi().model_info(self.model_name, revision=self.revision).sha)
         except Exception:  # pragma: no cover - offline or a local path
             return None
 
@@ -140,6 +147,8 @@ class PLMEmbedding(Featurizer):
         from transformers import AutoModel, AutoTokenizer, T5EncoderModel
 
         kw = {"local_files_only": self.local_files_only}
+        if self.revision:
+            kw["revision"] = self.revision
         tok_kw = dict(kw)
         if self.family != "esm":
             tok_kw["do_lower_case"] = False

@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, T
 
 
 class Method(BaseModel):
+    benchmark: str | None = None
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
@@ -143,7 +144,23 @@ SCHEMA = TypeAdapter(
 
 
 def load_method(path: Path):
-    return SCHEMA.validate_python(yaml.safe_load(path.read_text()))
+    spec = SCHEMA.validate_python(yaml.safe_load(path.read_text()))
+    if spec.benchmark:
+        from deepgolab.bench.published import definition
+
+        binding = definition(spec.benchmark)
+        key = spec.method
+        if key == "deepfri2":
+            key += "-" + spec.stage
+        if key == "deepfri":
+            key += "-" + spec.protocol + ("-relu" if spec.graph_activation == "relu" else "")
+        if key == "tale" and spec.protocol == "filtered":
+            key += "-filtered"
+        if key == "deepgozero":
+            key += "-table8"
+        if key not in binding.get("methods", []):
+            raise ValueError(f"Benchmark {spec.benchmark} does not support {key}")
+    return spec
 
 
 def plan(spec, action, root, out, aspect, source, *, member=None, released=False, pilot=False, check=False):
@@ -239,7 +256,8 @@ def plan(spec, action, root, out, aspect, source, *, member=None, released=False
         if action == "prepare":
             db = root / f"{a}-train"
             return [
-                py(b / "prepare_tale.py", root / "TALE", root, "--aspect", a),
+                py(b / "prepare_tale.py", root / "TALE", root, "--aspect", a,
+                   *(["--locked-files"] if (root / "TALE" / "mf-split.npz").exists() else [])),
                 ["diamond", "makedb", "--in", str(root / f"{a}-train.fa"), "-d", str(db), "--threads", "4"],
                 [
                     "diamond",
@@ -384,13 +402,41 @@ def plan(spec, action, root, out, aspect, source, *, member=None, released=False
 def execute(recipe, action, root, out, aspect, source, **options):
     spec = load_method(recipe)
     root, out, source = root.resolve(), out.resolve(), source.resolve()
+    benchmark_digest = None
+    if (root / "recipe.yaml").exists() and (root / "manifest.json").exists():
+        from deepgolab.bench.builder import verify
+        from deepgolab.bench.published import definition
+
+        if out.is_relative_to(root):
+            raise ValueError("Run outputs must be outside the frozen benchmark")
+        benchmark_digest = hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest()
+        if (root / "inputs").is_dir():
+            manifest = verify(root)
+            if (manifest["name"] != spec.benchmark or
+                    yaml.safe_load((root / "recipe.yaml").read_text()) != definition(spec.benchmark)):
+                raise ValueError("Frozen benchmark does not match the method recipe")
+            from deepgolab.bench.native import stage
+
+            root = stage(root, out / "work" / benchmark_digest, spec.method)
+        elif isinstance(spec, ReferenceRecipe) and action == "run":
+            from deepgolab.bench.adapters import export_method
+            from deepgolab.bench.experiment import datasets
+
+            ds, end, aspect, key = datasets(root, aspect)
+            if ds is not end:
+                raise ValueError("Separate temporal releases require benchmark run")
+            root = out / aspect / "benchmark-input"
+            export_method(ds, ds.splits[key], aspect, spec.method, root)
+        else:
+            raise ValueError("This method needs its original benchmark layout")
     commands = plan(spec, action, root, out, aspect, source, **options)
     if action == "train" and not options.get("check") and os.environ.get("PROTFUNC_NO_TRAIN"):
         raise RuntimeError("Training disabled with PROTFUNC_NO_TRAIN")
     dest = out / aspect
     dest.mkdir(exist_ok=True, parents=True)
     record = dict(
-        recipe=spec.model_dump(),
+        recipe=spec.model_dump(exclude_none=True),
+        benchmark_sha256=benchmark_digest,
         aspect=aspect,
         action=action,
         options=options,

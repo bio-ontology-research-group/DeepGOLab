@@ -32,7 +32,7 @@ def _assert_json_safe(obj: object) -> None:
 def test_recipe_yaml_matches_defaults() -> None:
     path = RECIPES / "hifinn.yaml"
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert set(raw.keys()) == {"method", "protocol", "params"}
+    assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
     assert raw["method"] == "hifinn"
     assert raw["protocol"] == "reference"
     assert raw["params"] == hifinn.DEFAULT_PARAMS

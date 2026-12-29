@@ -11,23 +11,12 @@ description: >
   restricted to terms.pkl, and the information content for Smin comes from the train+valid AND test
   annotations.
 
-snapshot: deepgozero_swissprot.yaml
-dataset: {name: deepgozero_swissprot, params: {published_counts: true}}
-
-ontology:
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: deepgozero_swissprot-identity50-counts
 
 labels:
   which: propagated       # `prop_annotations`
   terms: all              # predict_diamond.py transfers all propagated annotations of the hits
   predict_terms: paper    # ... and then writes them into the terms.pkl vector that evaluate.py scores
-
-split:
-  name: identity50_{aspect}     # one published split per aspect
-  fit_folds: [train, valid]     # run_diamond.sh: `cat valid_data.fa >> train_data.fa`
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

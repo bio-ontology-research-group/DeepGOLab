@@ -83,7 +83,7 @@ def _set_identity_bn(bn: torch.nn.BatchNorm1d) -> None:
 
 def test_recipe_yaml_matches_published_defaults() -> None:
     raw = yaml.safe_load(RECIPE_PATH.read_text(encoding="utf-8"))
-    assert set(raw.keys()) == {"method", "protocol", "params"}
+    assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
     assert raw["method"] == "dpfunc"
     assert raw["protocol"] == "reference"
     assert raw["params"] == dpfunc.DEFAULT_PARAMS

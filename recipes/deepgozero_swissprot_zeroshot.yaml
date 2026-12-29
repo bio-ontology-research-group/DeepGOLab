@@ -11,12 +11,7 @@ description: >
   score.  "AUC (all)" (the same classes scored on training proteins too) needs predictions on the training
   fold, which the runner does not produce, and is not reproduced.  Train on a cluster (docs/recipes.md).
 
-snapshot: deepgozero_swissprot.yaml
-dataset: deepgozero_swissprot
-
-ontology:
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: deepgozero_swissprot-identity50
 
 labels:
   which: propagated       # `prop_annotations`
@@ -24,12 +19,6 @@ labels:
                           # go.norm is an extra ("zero") class that only exists in the embedding space
   predict_terms: same
   fit_proteins: fold
-
-split:
-  name: identity50_{aspect}
-  fit_folds: [train, valid]     # DiamondScore's database is train+valid (run_diamond.sh)
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

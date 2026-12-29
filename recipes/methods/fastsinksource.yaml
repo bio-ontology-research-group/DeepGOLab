@@ -1,3 +1,4 @@
+benchmark: fastsinksource-core
 method: fastsinksource
 protocol: reference
 params:

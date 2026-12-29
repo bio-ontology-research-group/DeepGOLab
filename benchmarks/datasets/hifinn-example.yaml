@@ -1,0 +1,15 @@
+kind: native
+name: hifinn-example
+methods:
+- hifinn
+task: ec
+protocol: ModelData example
+ontology: released EC identifiers
+files:
+- cluster30_seqs_missing_ec_removed.fasta
+- reduced30_ckpt150_sorted_ids.json
+- reduced30_ckpt150.index
+- swissprot_all_ec_nums.json
+- hifinn-83-esm2-t33-l32.npz
+adapter: hifi
+scope: example

@@ -9,24 +9,13 @@ description: >
   The DIAMOND hits are the file `test_diamond.res` that DeepGOPlus published (test targets against train+valid of
   `train_data.fa`, which is the same 66,841 proteins as the official CAFA3 training set).
 
-snapshot: cafa3_official.yaml
-dataset:
-  name: cafa3_official
-  params: {deepgoplus_hits: true}
-
-ontology:
-  relations: [is_a, part_of]
+benchmark: cafa3_official-nklk-diamond
 
 labels:
   which: propagated
   terms: all
   predict_terms: same
   fit_proteins: fold              # all 66,841 training proteins count in the DiamondScore denominator and the naive N
-
-split:
-  name: "nklk_{aspect}"
-  fit_folds: [train]
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

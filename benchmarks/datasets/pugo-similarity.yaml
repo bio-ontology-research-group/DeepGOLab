@@ -1,0 +1,13 @@
+kind: native
+name: pugo-similarity
+methods:
+- pugo
+task: go
+protocol: PU-GO release 11079885 similarity split
+ontology: go-basic.obo
+files:
+- go-basic.obo
+- '{a}/terms.pkl'
+- '{a}/{fold}_data.pkl'
+adapter: freeze
+scope: benchmark

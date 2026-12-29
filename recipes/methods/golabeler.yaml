@@ -1,3 +1,4 @@
+benchmark: netgo2019
 method: golabeler
 protocol: reference
 params:

@@ -8,25 +8,13 @@ description: >
   The training database of the alignment predictors is train+valid.  No published number for these
   baselines on this split exists in the library texts (docs/reproductions/deepfri.md), so there are no targets.
 
-snapshot: deepfri.yaml
-dataset:
-  name: deepfri_go
-  params: {diamond_threads: 8}
-
-ontology:
-  relations: [is_a, part_of]
+benchmark: deepfri_go-identity_40
 
 labels:
   which: propagated        # the published lists (closed under is_a; same matrix as `direct`), used flat
   terms: all               # the 489 / 1,942 / 320 terms of the published header lists
   predict_terms: same
   fit_proteins: labelled   # only chains with a label in the aspect are training examples
-
-split:
-  name: identity_40
-  fit_folds: [train, valid]
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

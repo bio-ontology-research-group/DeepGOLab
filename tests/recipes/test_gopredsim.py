@@ -63,7 +63,7 @@ def _toy_arrays() -> dict[str, np.ndarray]:
 
 def test_recipe_yaml_contract(tmp_path: Path) -> None:
     raw = yaml.safe_load(RECIPE_PATH.read_text(encoding="utf-8"))
-    assert set(raw.keys()) == {"method", "protocol", "params"}
+    assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
     assert raw["method"] == "gopredsim"
     assert raw["protocol"] == "reference"
     assert raw["params"] == dict(gopredsim.DEFAULT_PARAMS, filter_unannotated_train=False, round_decimals=2)

@@ -36,9 +36,14 @@ from deepgolab import metrics as M
 from deepgolab._recipe import predictors as _extra_predictors  # noqa: F401  (registers naive_deepgo)
 from deepgolab._recipe.cache import Cache
 from deepgolab._recipe.weights import (
-    cafa2_eia, deepgo_ic_from_counts, deepgo_information_content, information_accretion,
+    cafa2_eia,
+    deepgo_ic_from_counts,
+    deepgo_information_content,
+    information_accretion,
 )
 from deepgolab._release import file_sha256
+from deepgolab.bench.published import ROOT as benchmark_root
+from deepgolab.bench.published import definition
 from deepgolab.datasets import LOCKFILES, SNAPSHOT_DIR, Dataset
 from deepgolab.recipe import Recipe
 from deepgolab.registry import resolve
@@ -320,6 +325,7 @@ def run_recipe(
     *,
     only: Sequence[str] | None = None,
     predictions_from: str | Path | None = None,
+    benchmark_dir: str | Path | None = None,
     force: bool = False,
     use_cache: bool = True,
     cache_root: str | Path | None = None,
@@ -334,7 +340,26 @@ def run_recipe(
     cache = Cache(cache_root, enabled=use_cache, force=force)
 
     step = time.perf_counter()
-    ds, ds_info = load_dataset(recipe, cache)
+    if benchmark_dir is None:
+        ds, ds_info = load_dataset(recipe, cache)
+    else:
+        from deepgolab.bench.builder import read_spec, verify
+
+        directory = Path(benchmark_dir)
+        bundle = verify(directory)
+        if (bundle["kind"] != "published" or not recipe.benchmark or
+                read_spec(directory / "recipe.yaml")[0] != definition(recipe.benchmark)):
+            raise RecipeError("Frozen benchmark does not match the recipe")
+        lock = directory / "snapshot.yaml"
+        if file_sha256(lock) != file_sha256(_snapshot_path(recipe)):
+            raise RecipeError("Frozen benchmark snapshot does not match the recipe")
+        ds = Dataset.load(directory / "start")
+        ds_info = {
+            "name": ds.name, "snapshot": str(lock), "snapshot_sha256": file_sha256(lock),
+            "benchmark_manifest_sha256": file_sha256(directory / "manifest.json"),
+            "cache_hit": False, "resources": _resource_records(Snapshot.load(lock)),
+            "ontology_release": ds.ontology_release(), "meta": ds.meta,
+        }
     ontology = load_ontology(recipe, ds)
     timing["dataset"] = time.perf_counter() - step
 
@@ -395,6 +420,11 @@ def run_recipe(
 
     manifest = {
         "recipe": recipe.as_dict(),
+        "benchmark": recipe.benchmark,
+        "benchmark_sha256": (
+            file_sha256(benchmark_root / f"{recipe.benchmark}.yaml") if recipe.benchmark else None
+        ),
+        "interval": definition(recipe.benchmark).get("interval") if recipe.benchmark else None,
         "recipe_path": str(recipe.path) if recipe.path else None,
         "recipe_sha256": file_sha256(recipe.path) if recipe.path and Path(recipe.path).exists() else None,
         "library": {

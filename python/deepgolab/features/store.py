@@ -339,7 +339,10 @@ class EmbeddingView:
         self.shape = (store.dim,)
 
     def get(self, ids) -> np.ndarray:
-        return self.store.get([self.id_to_key[i] for i in ids])
+        keys = [self.id_to_key[i] for i in ids]
+        if self.store.config.get("pooling") == "none":
+            return self.store.get_residue(keys)
+        return self.store.get(keys)
 
 
 class Featurizer:

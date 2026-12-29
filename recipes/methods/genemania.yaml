@@ -1,3 +1,4 @@
+benchmark: yeast-mips
 method: genemania
 protocol: reference
 params:

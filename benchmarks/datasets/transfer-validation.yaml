@@ -1,0 +1,16 @@
+kind: native
+name: transfer-validation
+methods:
+- blast2go
+- wei2go
+task: go
+protocol: DeepGraphGO validation transfer
+ontology: go.obo
+files:
+- go.obo
+- hits.tsv
+- annotations.tsv
+- queries.txt
+- truth.tsv
+adapter: transfer
+scope: validation

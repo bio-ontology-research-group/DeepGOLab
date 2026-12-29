@@ -1,3 +1,4 @@
+benchmark: tale-filtered
 method: tale
 protocol: filtered
 no_hit: equation

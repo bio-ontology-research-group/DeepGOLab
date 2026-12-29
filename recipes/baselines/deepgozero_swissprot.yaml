@@ -7,24 +7,13 @@ description: >
   DiamondScore Fmax values of the DeepGOZero preprint; nothing else is published for these baselines
   on this dataset.  The domain baselines (mapping_transfer, vector_knn) are new results.
 
-snapshot: deepgozero_swissprot.yaml
-dataset: deepgozero_swissprot
-
-ontology:
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: deepgozero_swissprot-identity50
 
 labels:
   which: propagated
   terms: all
   predict_terms: paper
   fit_proteins: fold
-
-split:
-  name: identity50_{aspect}
-  fit_folds: [train, valid]
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 

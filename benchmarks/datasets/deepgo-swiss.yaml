@@ -1,0 +1,13 @@
+kind: native
+name: deepgo-swiss
+methods:
+- deepgo
+task: go
+protocol: Table 1 Swiss-Prot train/test
+ontology: go.obo
+files:
+- train.tar.gz
+- go.obo
+- models/model_{a}.h5
+adapter: deepgo
+scope: benchmark

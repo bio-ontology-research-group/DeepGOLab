@@ -1,0 +1,12 @@
+kind: native
+name: deepfri-gearnet
+methods:
+- deepfri-pdb
+task: go
+protocol: PDB training and GearNet95 test
+ontology: GearNet GeneOntology.zip
+files:
+- PDB-GO.tar.gz
+- GeneOntology.zip
+adapter: freeze
+scope: benchmark

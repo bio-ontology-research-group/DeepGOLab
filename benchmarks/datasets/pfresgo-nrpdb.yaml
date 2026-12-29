@@ -1,0 +1,17 @@
+kind: native
+name: pfresgo-nrpdb
+methods:
+- pfresgo
+task: go
+protocol: nrPDB95
+ontology: go-basic.obo
+files:
+- go-basic.obo
+- nrPDB-GO_2019.06.18_annot.tsv
+- nrPDB-GO_2019.06.18_sequences.fasta
+- nrPDB-GO_2019.06.18_{fold}.txt
+- nrPDB-GO_2019.06.18_test.csv
+- label-embedding-128.npy
+- per_protein_embeddings.h5
+adapter: freeze
+scope: benchmark

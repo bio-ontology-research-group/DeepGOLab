@@ -15,7 +15,7 @@ def controls():
             "The third adds Keras truncated Glorot initialization. "
             "Select by validation loss only. " + recipe["description"]
         )
-        recipe["dataset"] = {"name": recipe["dataset"], "params": {"published_order": True}}
+        recipe["benchmark"] = "cafa3_deepgoplus-time_cafa3-ordered"
         params = next(p for p in recipe["predictors"] if p["id"] == "deepgocnn")["params"]
         params["trainer"]["shuffle"] = False
         if arm != "order":

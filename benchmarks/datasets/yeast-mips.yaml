@@ -1,0 +1,13 @@
+kind: native
+name: yeast-mips
+methods:
+- mashup
+- deepnf
+- genemania
+task: mips
+protocol: Mashup yeast 6400 genes, six networks, three MIPS levels
+ontology: published flat levels
+files:
+- mashup.tar.gz
+adapter: yeast
+scope: benchmark

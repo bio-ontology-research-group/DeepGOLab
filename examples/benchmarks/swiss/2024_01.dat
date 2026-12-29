@@ -1,0 +1,23 @@
+ID   DEMO1_EXAMPLE             Reviewed;           6 AA.
+AC   P10001;
+DE   RecName: Full=Synthetic record 1;
+OX   NCBI_TaxID=9606;
+DR   GO; GO:0000001; F:example one; EXP:UniProtKB.
+SQ   SEQUENCE   6 AA;  600 MW;  0000000000000000 CRC64;
+     MKVLAA
+//
+ID   DEMO2_EXAMPLE             Reviewed;           6 AA.
+AC   P10002;
+DE   RecName: Full=Synthetic record 2;
+OX   NCBI_TaxID=9606;
+SQ   SEQUENCE   6 AA;  600 MW;  0000000000000000 CRC64;
+     ACDEFG
+//
+ID   DEMO3_EXAMPLE             Reviewed;           6 AA.
+AC   P10003;
+DE   RecName: Full=Synthetic record 3;
+OX   NCBI_TaxID=9606;
+DR   GO; GO:0000001; F:example one; IEA:InterPro.
+SQ   SEQUENCE   6 AA;  600 MW;  0000000000000000 CRC64;
+     AKVMNS
+//

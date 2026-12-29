@@ -1,3 +1,4 @@
+benchmark: pugo-similarity
 method: pugo
 protocol: similarity
 members: 10

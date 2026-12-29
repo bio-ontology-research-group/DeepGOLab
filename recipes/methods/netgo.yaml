@@ -1,3 +1,4 @@
+benchmark: netgo2019
 method: netgo
 protocol: reference
 params:

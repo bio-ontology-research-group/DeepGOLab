@@ -1,3 +1,4 @@
+benchmark: tale-filtered
 # Inferred checkpoint epochs where identifiable. Keep 100 for unresolved members.
 name: tale_filtered
 seed: 20261227

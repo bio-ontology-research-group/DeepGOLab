@@ -7,24 +7,13 @@ description: >
   other rows have no published number on this dataset and are reported without a target
   (docs/reproductions/baselines.md).
 
-snapshot: cafa3_deepgoplus.yaml
-dataset: cafa3_deepgoplus
-
-ontology:
-  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates,
-              has_part, occurs_in, happens_during, ends_during]
+benchmark: cafa3_deepgoplus-time_cafa3
 
 labels:
   which: propagated
   terms: all
   predict_terms: same
   fit_proteins: fold
-
-split:
-  name: time_cafa3
-  fit_folds: [train, valid]
-  valid_fold: valid
-  test_fold: test
 
 aspects: [mf, bp, cc]
 
