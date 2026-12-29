@@ -1,5 +1,7 @@
 # NetGO 1.0 (You et al., 2019)
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#netgo-and-golabeler)
+
 ## Primary sources
 
 * **Journal article**: Ronghui You, Shuwei Yao, Yi Xiong, Xiaodi Huang, Fengzhu Sun, Hiroshi Mamitsuka, and Shanfeng Zhu (2019). *NetGO: improving large-scale protein function prediction with massive network information.* **Nucleic Acids Research**, 47(W1), W379–W387. DOI: [10.1093/nar/gkz388](https://doi.org/10.1093/nar/gkz388)

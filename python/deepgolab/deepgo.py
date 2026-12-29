@@ -59,7 +59,7 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "shared_dim": 1024,
     "threshold": 0.3,
     "batch_size": 128,
-    "learning_rate": 0.01,
+    "learning_rate": 0.001,
     "epochs": 20,
     "val_fraction": 0.2,
     "seed": 0,
@@ -564,6 +564,11 @@ def _extract_h5_layers(source: str | Path | Mapping[str, Any]) -> dict[str, list
                     for wn in grp.attrs["weight_names"]
                 ]
                 out[name] = [np.asarray(grp[wn][()], dtype=np.float32) for wn in w_names]
+                # Keras 1 groups all layers of a nested Sequential under one name.
+                if name.startswith("sequential"):
+                    for key, value in zip(w_names, out[name], strict=True):
+                        if key.endswith(("_W:0", "_b:0")):
+                            out.setdefault(key.rsplit("_", 1)[0], []).append(value)
                 for sub_key in grp.keys():
                     sub = grp[sub_key]
                     if hasattr(sub, "attrs") and "weight_names" in sub.attrs and sub_key not in out:
@@ -697,7 +702,7 @@ def fit_deepgo(
     val_ppi: np.ndarray | None = None,
     epochs: int = 20,
     batch_size: int = 128,
-    learning_rate: float = 0.01,
+    learning_rate: float = 0.001,
     val_fraction: float = 0.2,
     seed: int = 0,
     device: str = "cpu",

@@ -1,5 +1,7 @@
 # Wei2GO (Reijnders 2022)
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#wei2go)
+
 ## Sources and citations
 
 * **Paper**: Reijnders MJMF (2022). "Wei2GO: weighted sequence similarity-based protein function prediction." *PeerJ* 10:e12931. DOI: [`10.7717/peerj.12931`](https://doi.org/10.7717/peerj.12931) ([PMC8855713](https://pmc.ncbi.nlm.nih.gov/articles/PMC8855713/)).

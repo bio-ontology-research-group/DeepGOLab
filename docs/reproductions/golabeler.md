@@ -1,5 +1,7 @@
 # GOLabeler (You et al., 2018)
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#netgo-and-golabeler)
+
 ## Primary sources
 
 * **Journal article**: Ronghui You, Zihan Zhang, Yi Xiong, Fengzhu Sun, Hiroshi Mamitsuka, and Shanfeng Zhu (2018). *GOLabeler: improving sequence-based large-scale protein function prediction by learning to rank.* **Bioinformatics**, 34(14), 2465–2473. DOI: [10.1093/bioinformatics/bty130](https://doi.org/10.1093/bioinformatics/bty130)

@@ -1,5 +1,7 @@
 # Original DeepGO (Kulmanov et al., 2018)
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#deepgo-on-swiss-prot)
+
 ## Primary sources
 
 - **Journal article**: Maxat Kulmanov, Mohammed Asif Khan, and Robert Hoehndorf (2018).
@@ -159,7 +161,7 @@ place them in the input directory with the identical term and trigram vocabulary
 and remove `train: true` from the recipe.
 
 `fit_deepgo(model, train_ngrams, train_labels, ...)` trains `DeepGONetwork` with RMSprop
-(default `batch_size=128`, `learning_rate=0.01`, `val_fraction=0.2`), propagates training and
+(default `batch_size=128`, `learning_rate=0.001`, `val_fraction=0.2`), propagates training and
 validation labels upward along `is_a` edges before computing multi-output binary cross-entropy,
 restores the minimum validation-loss epoch, and logs device and elapsed time. Setting
 `PROTFUNC_NO_TRAIN=1` raises `RuntimeError` before any parameter update. Use an allocated compute node for training.
@@ -177,8 +179,8 @@ Under `out` (the aspect directory):
 ## Shortcomings and upstream discrepancies
 
 - [All 15 values in Table 3](../reference-methods.md#reproduce-original-deepgo-table-3)
-  match when rescoring the released CAFA3 predictions. Training on the original
-  Swiss-Prot and STRING/eggNOG data remains unverified.
+  match when rescoring the released CAFA3 predictions. Fresh training on the archived
+  Swiss-Prot split approaches the main Table 1 scores. Exact recovery remains open.
 - **Upstream padding inconsistency**: In upstream `nn_hierarchical_network.py`, training used
   `keras.preprocessing.sequence.pad_sequences(..., maxlen=1000)` which **left-pads** (`pad_mode: pre`),
   whereas `predict_all.py` fills `data[i, 0:L]` and **right-pads** (`pad_mode: post`). Both modes
@@ -187,7 +189,7 @@ Under `out` (the aspect directory):
   passes parent activations to separate 256-unit hidden layers (`architecture: preprint`).
   [The August version](https://github.com/bio-ontology-research-group/deepgo/blob/e1c7adf5ce8c0fb1b3b3ebd728f9bbf7bc1355f4/nn_hierarchical_network.py#L306-L325)
   has one shared layer like the journal model. Its learning rate is 0.001. The recipe
-  uses the article's 0.01 and left-padding. The 20-epoch budget is configurable.
+  uses 0.001 and left-padding. The article reports 0.01, which gave flat validation losses here. The 20-epoch budget is configurable.
   [The later training script](https://github.com/bio-ontology-research-group/deepgo/blob/7bf22d73fd2ee6210512a0e359b63d0911e26f22/nn_hierarchical_network.py#L96-L110)
   instead specifies three convolutions and two dense layers. Its checkpoints require
   that separate architecture. Keras loading here assumes named layers and the same

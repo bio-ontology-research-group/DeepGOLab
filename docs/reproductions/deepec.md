@@ -1,5 +1,7 @@
 # Original DeepEC (Ryu et al., 2019)
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#deepec-and-blast2go)
+
 ## Primary sources
 
 - **Journal article**: Jae Yong Ryu, Hyun Uk Kim, and Sang Yup Lee (2019).

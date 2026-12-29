@@ -1,0 +1,47 @@
+{
+  "bp": {
+    "published_fmax": 0.255,
+    "published_aupr": 0.115,
+    "training": 81869,
+    "ranking": 3149,
+    "test": 1758,
+    "test_in_train": 0,
+    "test_in_ranking": 0,
+    "fmax_grid_001": 0.254722507114499,
+    "fmax": 0.254722507114499,
+    "threshold": 0.21667541563510895,
+    "micro_ap_at_100": 0.11170349033738305,
+    "micro_trapezoid_at_100": 0.1186241019892669,
+    "evaluated": 1758
+  },
+  "mf": {
+    "published_fmax": 0.317,
+    "published_aupr": 0.169,
+    "training": 55076,
+    "ranking": 3336,
+    "test": 662,
+    "test_in_train": 0,
+    "test_in_ranking": 0,
+    "fmax_grid_001": 0.31683868620772854,
+    "fmax": 0.31683868620772854,
+    "threshold": 0.3969424068927765,
+    "micro_ap_at_100": 0.16370585045673414,
+    "micro_trapezoid_at_100": 0.18312621065229637,
+    "evaluated": 662
+  },
+  "cc": {
+    "published_fmax": 0.604,
+    "published_aupr": 0.61,
+    "training": 78186,
+    "ranking": 2085,
+    "test": 1852,
+    "test_in_train": 0,
+    "test_in_ranking": 0,
+    "fmax_grid_001": 0.6036495036793736,
+    "fmax": 0.6073344095026354,
+    "threshold": 0.3047860264778137,
+    "micro_ap_at_100": 0.6000777382800421,
+    "micro_trapezoid_at_100": 0.6104675814457716,
+    "evaluated": 1852
+  }
+}

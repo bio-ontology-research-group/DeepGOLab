@@ -20,12 +20,15 @@ The last column records OpenAlex counts for the linked papers on 29 December 202
 ## What has been checked
 
 All ten worked examples ran on small inputs, both directly and through the recipe runner.
+The [benchmark guide](archive-benchmarks.md) records fresh DeepGO and yeast training,
+the FastSinkSource evaluation split, the NetGO frequency baseline and the official DeepEC example.
 The [DeepGO scoring replay](#reproduce-original-deepgo-table-3) uses the authors' predictions.
+Wei2GO's nine scores use the released precision–recall and distance curves.
 The [transfer and graph checks](#checks-on-real-inputs-from-deepgraphgo) use another dataset.
-GOLabeler, NetGO and DeepEC have small numerical and model reload tests only.
+GOLabeler and NetGO still lack historical inputs for the full rankers.
 The rankers use the published XGBoost pairwise objective. For historical comparisons, supply
 the original ProFET features instead of relying on the smaller fallback descriptor set.
-None of these ten has a verified reproduction from fresh training on the original split.
+None of these ten has every published benchmark reproduced from raw inputs.
 
 ## Run a method
 
@@ -57,7 +60,7 @@ The [scorer](../benchmarks/deepgo_table3.py) checks the archive checksum before 
 python benchmarks/deepgo_table3.py inputs/deepgo/eval_data.tar.gz
 ```
 
-All 15 reported measures match at two decimal places under the historical threshold convention. The [rounding comparison](../reports/score-discrepancies.md#original-deepgo-and-score-rounding) shows which results change when that step is omitted. The other nine recipes have no verified match to a published table here.
+All 15 reported measures match at two decimal places under the historical threshold convention. The [rounding comparison](../reports/score-discrepancies.md#original-deepgo-and-score-rounding) shows which results change when that step is omitted. The [other archive checks](archive-benchmarks.md) include Wei2GO Tables 3 and 4 and the NetGO frequency baseline.
 
 ## Checks on real inputs from DeepGraphGO
 

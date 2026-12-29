@@ -1,12 +1,14 @@
 # deepNF (Gligorijević, Barot & Bonneau 2018)
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#yeast-network-benchmarks)
+
 ## Sources
 
 - **Primary paper**: Vladimir Gligorijević, Meet Barot, Richard Bonneau (2018). "deepNF: deep network fusion for protein function prediction." *Bioinformatics*, 34(22), 3873–3881. DOI: [10.1093/bioinformatics/bty440](https://doi.org/10.1093/bioinformatics/bty440)
 - **RWR + PPMI network preprocessing reference**: Shaosheng Cao, Wei Lu, Qiongkai Xu (2016). "Deep Neural Networks for Learning Graph Representations." *AAAI 2016*, 1145–1152. DOI: [10.1609/aaai.v30i1.10179](https://doi.org/10.1609/aaai.v30i1.10179)
 - **Upstream repository**: [https://github.com/VGligorijevic/deepNF](https://github.com/VGligorijevic/deepNF) (data archive referenced in upstream README: `https://users.flatironinstitute.org/vgligorijevic/public_www/deepNF_data/`)
 
-**Benchmark status**: This module (`deepgolab.deepnf`) and recipe (`recipes/methods/deepnf.yaml`) implement the full deepNF RWR + PPMI preprocessing, denoising Multimodal Deep Autoencoder (MDA) in PyTorch, and One-vs-Rest LIBSVM classifier verified numerically against the upstream diffusion/PPMI equations and toy multi-network fixtures. Full yeast MIPS/GO and human STRING temporal-holdout benchmark runs have **not** been executed in this checkout; no claim of matching published benchmark figures is made.
+The yeast MIPS trials use the six published networks. The human evaluation and exact publication matches remain open.
 
 ## Algorithm and upstream parity
 

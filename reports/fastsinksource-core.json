@@ -1,0 +1,13 @@
+{
+  "network": "SSN-T + SSN-C",
+  "mapped_proteins": 102982,
+  "nonisolated": 89872,
+  "edges": 1219556,
+  "species": 25,
+  "terms": 242,
+  "pairs": 355,
+  "paper_terms": 242,
+  "paper_pairs": 355,
+  "median_fmax": 0.5142857142857142,
+  "median_grouped_ties": 0.5142857142857142
+}

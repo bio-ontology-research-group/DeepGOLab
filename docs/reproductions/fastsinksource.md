@@ -1,5 +1,7 @@
 # FastSinkSource
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#fastsinksource)
+
 ## Sources and references
 
 * **FastSinkSource paper (verified primary authors and DOI)**:
@@ -30,8 +32,8 @@
 
 DeepGO Lab implements FastSinkSource and SinkSource(+) from scratch in `python/deepgolab/fastsinksource.py`
 (Apache-2.0, derived purely from the published mathematical formulations without copying GPL-3.0 code) and
-recipe `recipes/methods/fastsinksource.yaml`. **No published benchmark match is claimed**: the 200-species
-bacterial SSN+STRING evaluation of Law, Kale & Murali (2021) has not been executed here.
+recipe `recipes/methods/fastsinksource.yaml`. **No published benchmark match is claimed**: the sequence-only network recovered the published evaluation population.
+The full combined-network evaluation remains open.
 
 ## Algorithm implemented
 

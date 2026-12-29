@@ -18,9 +18,9 @@ All seven core areas have implementations and tests. The [recipe guide](../docs/
 
 ## Verification
 
-The latest regular suite passed all 684 tests, including the [model registry and inference checks](../tests/recipes/test_pretrained.py). The latest regular run excluded 47 slow or GPU checks. The previous separate run passed 47 slow checks. The latter covered real datasets, upstream releases, cached recipe runs, embedding checks and five small training workflows on IBEX. After installing missing dependencies and updating the shuffled DeepGOPlus regression for the corrected zero threshold, the affected tests passed on rerun. All 46 Rust tests passed. These counts do not establish that every GPU training run reproduces its target.
+The latest regular suite passed all 692 tests, including the [model registry and inference checks](../tests/recipes/test_pretrained.py). The latest regular run excluded 47 slow or GPU checks. The previous separate run passed 47 slow checks. The latter covered real datasets, upstream releases, cached recipe runs, embedding checks and five small training workflows on IBEX. After installing missing dependencies and updating the shuffled DeepGOPlus regression for the corrected zero threshold, the affected tests passed on rerun. All 46 Rust tests passed. These counts do not establish that every GPU training run reproduces its target.
 
-All ten new methods passed their small worked examples in Python and through the recipe runner. The [additional checks](../docs/reference-methods.md#checks-on-real-inputs-from-deepgraphgo) cover two sequence-transfer recipes on 490 validation proteins and four network computations on 512 proteins. GOLabeler, NetGO and DeepEC still need validation on historical data. None of the ten adds weights to the public model registry.
+All ten new methods passed their small worked examples in Python and through the recipe runner. The [additional checks](../docs/reference-methods.md#checks-on-real-inputs-from-deepgraphgo) cover two sequence-transfer recipes on 490 validation proteins and four network computations on 512 proteins. The [archive benchmarks](../docs/archive-benchmarks.md) cover DeepGO retraining, yeast network validation, the published FastSinkSource test population, the NetGO frequency baseline, DeepEC example inference and the Wei2GO curve replay. The two complete rankers remain open. None of the ten adds weights to the public model registry.
 
 ## What the experiments establish
 
@@ -28,7 +28,11 @@ Counts use each study’s own metrics and the tolerances in the [reproduction au
 
 | Method | Result | Outstanding issue |
 |---|---|---|
-| [Original DeepGO](deepgo-table3.json) | 15 of 15 Table 3 measures from archived predictions | [Score rounding](score-discrepancies.md#original-deepgo-and-score-rounding) explains four differences. Retraining remains unverified |
+| [Original DeepGO](deepgo-table3.json) | 15 of 15 Table 3 measures from archived predictions | [Score rounding](score-discrepancies.md#original-deepgo-and-score-rounding) explains four differences. [Fresh Table 1 training](deepgo-swiss.json) approaches the three main scores at the released learning rate |
+| [Wei2GO](wei2go-tables.json) | 9 of 9 values from archived curves | Historical database rebuild |
+| [NetGO](netgo-naive.json) | 3 of 3 frequency baseline Fmax values on a 0.01 grid | Full ranker and precision–recall area |
+| [deepNF](yeast-mips.json) | 30.0% yeast level 1 exact accuracy versus 31.3% | Original random splits |
+| [FastSinkSource](fastsinksource-core.json) | 355 of 355 species–term pairs, median Fmax 0.514 | Figure gives no exact numerical target for this condition |
 | DeepGOPlus | 17, 16 and 15 of 18 across seeds | Shuffled baseline 5 of 18 |
 | PU-GO | 3 of 3 ensemble Fmax targets | Ordinary training scored slightly higher on all three |
 | TALE | 4 of 6 released, 1 of 6 retrained | Original training split |

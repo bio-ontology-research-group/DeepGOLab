@@ -1,5 +1,7 @@
 # GeneMANIA
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#yeast-network-benchmarks)
+
 ## Sources and references
 
 * **Primary algorithm paper**: Mostafavi, S., Ray, D., Warde-Farley, D., Grouios, C. & Morris, Q. (2008).

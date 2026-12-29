@@ -1,12 +1,14 @@
 # Mashup (Cho, Berger & Peng 2016)
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#yeast-network-benchmarks)
+
 ## Sources
 
 - **Primary paper**: Hyunghoon Cho, Bonnie Berger, Jian Peng (2016). "Compact Integration of Multi-Network Topology for Functional Analysis of Genes." *Cell Systems*, 3(6), 540–548.e5. DOI: [10.1016/j.cels.2016.10.017](https://doi.org/10.1016/j.cels.2016.10.017)
 - **Single-network DCA precursor**: Hyunghoon Cho, Bonnie Berger, Jian Peng (2015). "Diffusion Component Analysis: Unraveling Functional Topology in Biological Networks." *RECOMB 2015*, LNCS 9029, 62–64. DOI: [10.1007/978-3-319-16706-0_9](https://doi.org/10.1007/978-3-319-16706-0_9)
 - **Upstream reference site and MATLAB archive**: [https://groups.csail.mit.edu/cb/mashup/](https://groups.csail.mit.edu/cb/mashup/) (`https://cb.csail.mit.edu/mashup/mashup.tar.gz`)
 
-**Benchmark status**: This module (`deepgolab.mashup`) and recipe (`recipes/methods/mashup.yaml`) implement the full Mashup multi-network diffusion fusion and One-vs-Rest LIBSVM pipeline verified numerically against the upstream mathematical equations on deterministic fixtures. Full yeast MIPS and human STRING v9.1 benchmark tables have **not** been executed in this checkout; no claim of matching published benchmark scores is made.
+The yeast MIPS trials use the six published networks. The human evaluation and exact publication matches remain open.
 
 ## Algorithm and upstream parity
 

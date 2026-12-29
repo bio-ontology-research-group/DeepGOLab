@@ -6,6 +6,8 @@ Three questions need separate answers. Can we score saved predictions the same w
 
 ## Original DeepGO and score rounding
 
+The [Swiss-Prot Table 1 experiment](../docs/archive-benchmarks.md#deepgo-on-swiss-prot) isolates a separate learning rate discrepancy. With fixed initialization and training order across rates, the three fresh networks had flat validation losses at the article's 0.01. At 0.001, the rate saved in each released model, all three Fmax scores for seed 1 were within 0.004 of the article. The archived checkpoints themselves score substantially lower. The Table 3 replay below uses a different dataset.
+
 All 15 entries in [Table 3](https://academic.oup.com/bioinformatics/article/34/4/660/4265461) match to two decimal places on the [released predictions](deepgo-table3.json) with the [earlier evaluator's rounding rule](https://github.com/bio-ontology-research-group/deepgo/blob/da81f9528/evaluation.py#L79-L87). Using the [later evaluator](https://github.com/bio-ontology-research-group/deepgo/blob/7bf22d73fd2ee6210512a0e359b63d0911e26f22/evaluation.py#L141-L178) leaves four discrepancies on the same proteins.
 
 | Branch | Proteins | Matches with rounding | Mismatches without rounding |

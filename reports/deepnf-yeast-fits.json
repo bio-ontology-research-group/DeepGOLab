@@ -1,0 +1,24 @@
+{
+  "deepnf": {
+    "epochs_trained": 80,
+    "initial_train_loss": 3.8356320172548295,
+    "final_train_loss": 0.2665330745279789,
+    "best_monitored_loss": 0.2691074013710022,
+    "autoencoder_train_nodes": 5120,
+    "autoencoder_valid_nodes": 1280,
+    "seconds": 72.53209781646729,
+    "hardware": "NVIDIA H100 80GB HBM3",
+    "torch": "2.14.1+cu126"
+  },
+  "deepnf_s4": {
+    "epochs_trained": 10,
+    "initial_train_loss": 1.608140825563007,
+    "final_train_loss": 0.2531483809153239,
+    "best_monitored_loss": 0.2559548616409302,
+    "autoencoder_train_nodes": 5760,
+    "autoencoder_valid_nodes": 640,
+    "seconds": 15.883015155792236,
+    "hardware": "NVIDIA H100 80GB HBM3",
+    "torch": "2.14.1+cu126"
+  }
+}

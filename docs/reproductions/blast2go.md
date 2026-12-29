@@ -1,5 +1,7 @@
 # Blast2GO (Conesa et al. 2005; Götz et al. 2008)
 
+[Benchmark results, limitations and commands](../archive-benchmarks.md#deepec-and-blast2go)
+
 ## Sources and citations
 
 * **Original application note**: Conesa A, Götz S, García-Gómez JM, Terol J, Talón M, Robles M (2005). "Blast2GO: a universal tool for annotation, visualization and analysis in functional genomics research." *Bioinformatics* 21(18):3674–3676. DOI: [`10.1093/bioinformatics/bti610`](https://doi.org/10.1093/bioinformatics/bti610).

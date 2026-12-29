@@ -1,0 +1,92 @@
+{
+  "table3_bp": {
+    "source": "supplementary/fig1/plotfiles/wei2go.bp.tab",
+    "points": 1000,
+    "metrics": {
+      "fmax": {
+        "target": 0.52,
+        "value": 0.5220109717894573,
+        "match": true,
+        "threshold": 0.681
+      },
+      "smin": {
+        "target": 53.08,
+        "value": 53.076595201054694,
+        "match": true,
+        "threshold": 0.78
+      }
+    }
+  },
+  "table4_bp": {
+    "source": "supplementary/table4/plotfiles_cafa/wei2go.bp.tab",
+    "points": 1000,
+    "metrics": {
+      "fmax": {
+        "target": 0.39,
+        "value": 0.38934491982695246,
+        "match": true,
+        "threshold": 0.571
+      }
+    }
+  },
+  "table3_mf": {
+    "source": "supplementary/fig1/plotfiles/wei2go.mf.tab",
+    "points": 1000,
+    "metrics": {
+      "fmax": {
+        "target": 0.58,
+        "value": 0.5781199563143055,
+        "match": true,
+        "threshold": 0.589
+      },
+      "smin": {
+        "target": 8.87,
+        "value": 8.873278009411257,
+        "match": true,
+        "threshold": 0.769
+      }
+    }
+  },
+  "table4_mf": {
+    "source": "supplementary/table4/plotfiles_cafa/wei2go.mf.tab",
+    "points": 1000,
+    "metrics": {
+      "fmax": {
+        "target": 0.52,
+        "value": 0.5183807697583961,
+        "match": true,
+        "threshold": 0.54
+      }
+    }
+  },
+  "table3_cc": {
+    "source": "supplementary/fig1/plotfiles/wei2go.cc.tab",
+    "points": 1000,
+    "metrics": {
+      "fmax": {
+        "target": 0.39,
+        "value": 0.3892769789210459,
+        "match": true,
+        "threshold": 0.208
+      },
+      "smin": {
+        "target": 23.03,
+        "value": 23.025837524902958,
+        "match": true,
+        "threshold": 0.626
+      }
+    }
+  },
+  "table4_cc": {
+    "source": "supplementary/table4/plotfiles_cafa/wei2go.cc.tab",
+    "points": 1000,
+    "metrics": {
+      "fmax": {
+        "target": 0.57,
+        "value": 0.5662407590569085,
+        "match": true,
+        "threshold": 0.0
+      }
+    }
+  }
+}
