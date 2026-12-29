@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 torch = pytest.importorskip("torch")
-from protfunc.nn.tale import TALE  # noqa: E402
+from deepgolab.nn.tale import TALE  # noqa: E402
 
 
 def test_tale_joint_attention_and_gradient():

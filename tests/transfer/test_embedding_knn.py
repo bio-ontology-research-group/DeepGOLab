@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc.predictors import EmbeddingKNN
-from protfunc.predictors.knn import knn_search
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.predictors import EmbeddingKNN
+from deepgolab.predictors.knn import knn_search
+from deepgolab.types import ProteinTermMatrix, TermSpace
 from transfer_standin import RELEASE, ArrayView, dense, pset, read_labels
 
 # hand example. Query q=(0,1); training embeddings and Euclidean distances to q:

@@ -10,10 +10,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from protfunc.axioms import read_axioms
-from protfunc.recipe import Recipe
-from protfunc.run import run_recipe
-from protfunc.types import TermSpace
+from deepgolab.axioms import read_axioms
+from deepgolab.recipe import Recipe
+from deepgolab.run import run_recipe
+from deepgolab.types import TermSpace
 
 pytestmark = pytest.mark.slow
 ROOT = Path(__file__).resolve().parents[2]

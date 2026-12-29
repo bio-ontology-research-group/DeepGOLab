@@ -24,8 +24,8 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
 import mini_neural  # noqa: E402,F401  (registers the `mini_neural` dataset builder)
-from protfunc.recipe import Recipe  # noqa: E402
-from protfunc.run import RecipeError, run_recipe  # noqa: E402
+from deepgolab.recipe import Recipe  # noqa: E402
+from deepgolab.run import RecipeError, run_recipe  # noqa: E402
 
 BASE = """
 name: mini_neural_test

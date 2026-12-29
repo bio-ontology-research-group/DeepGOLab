@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "data"))
 
-from protfunc.datasets.base import Dataset  # noqa: E402
+from deepgolab.datasets.base import Dataset  # noqa: E402
 from test_dataset import make_dataset  # noqa: E402
 
 

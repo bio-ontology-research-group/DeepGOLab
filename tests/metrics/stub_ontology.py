@@ -1,4 +1,4 @@
-"""A small pure-Python stand-in for ``protfunc.ontology.Ontology``.
+"""A small pure-Python stand-in for ``deepgolab.ontology.Ontology``.
 
 The real Ontology class belongs to another work package and is not in this worktree.  The metric
 code only uses ``propagate``, ``namespaces``, ``namespace``, ``release_id`` and
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import scipy.sparse as sp
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 
 class StubOntology:

@@ -17,5 +17,5 @@ if [[ ${2-} != --check ]]; then
     trap 'kill "$monitor" 2>/dev/null || true' EXIT
 fi
 stage=${STAGE:-sequence}
-srun "$PYTHON" -u -m protfunc.methods "recipes/methods/deepfri2-$stage.yaml" train \
+srun "$PYTHON" -u -m deepgolab.methods "recipes/methods/deepfri2-$stage.yaml" train \
     --root fri2 --out "fri2/branches/$stage" --aspect "$@"

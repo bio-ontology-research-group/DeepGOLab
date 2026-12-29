@@ -14,10 +14,10 @@ import scipy.sparse as sp
 import torch
 
 sys.path.insert(0, "python")
-from protfunc.nn.predictor import NeuralPredictor  # noqa: E402
-from protfunc.recipe import Recipe  # noqa: E402
-from protfunc.run import run_recipe  # noqa: E402
-from protfunc.types import ProteinTermMatrix  # noqa: E402
+from deepgolab.nn.predictor import NeuralPredictor  # noqa: E402
+from deepgolab.recipe import Recipe  # noqa: E402
+from deepgolab.run import run_recipe  # noqa: E402
+from deepgolab.types import ProteinTermMatrix  # noqa: E402
 
 aspect, root = sys.argv[1], Path(sys.argv[2])
 preds_df = pd.read_pickle(root / aspect / "predictions_deepgozero.pkl")

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 import scipy.sparse as sp
-from protfunc.datasets._convert import sets_to_matrix
-from protfunc.replay import ScoreRecipe
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.datasets._convert import sets_to_matrix
+from deepgolab.replay import ScoreRecipe
+from deepgolab.types import ProteinTermMatrix, TermSpace
 from score_matrix import RECIPES
 
 ROOTS = {"GO:0003674", "GO:0008150", "GO:0005575"}

@@ -14,7 +14,7 @@ from __future__ import annotations
 import datetime as dt
 
 import pytest
-from protfunc.annotations import AnnotationSet, ProteinTable, match_proteins
+from deepgolab.annotations import AnnotationSet, ProteinTable, match_proteins
 
 ENTRIES = [
     # accession, entry_name, n_secondary, taxon, len(seq), sha1(seq), n_GO_rows
@@ -92,7 +92,7 @@ def test_annotations(swissprot):
 
 
 def test_filtering_experimental_codes(swissprot):
-    from protfunc.annotations import EXPERIMENTAL
+    from deepgolab.annotations import EXPERIMENTAL
 
     a, _ = swissprot
     exp = a.filter(evidence=EXPERIMENTAL)

@@ -1,7 +1,7 @@
 # Snapshots
 
 A snapshot is a YAML lockfile (`snapshots/<name>.yaml`) listing the files a dataset or experiment is built from.
-`protfunc.snapshot.Snapshot` fetches them into a content-addressed store and refuses anything that differs
+`deepgolab.snapshot.Snapshot` fetches them into a content-addressed store and refuses anything that differs
 from what was pinned.
 
 ```yaml
@@ -25,7 +25,7 @@ s.fetch()                       # all resources (or fetch(["data_cafa"]))
 s.path("data_cafa")             # file, or the directory of extracted members if `unpack` is set
 s.archive_path("data_cafa")     # the downloaded archive
 s.assert_not_after(date(2017, 11, 15))   # LeakError if a resource has a later (or no) as_of
-s.ontology("go")                # protfunc.ontology.Ontology.load(path, relations=("is_a","part_of")), imported lazily
+s.ontology("go")                # deepgolab.ontology.Ontology.load(path, relations=("is_a","part_of")), imported lazily
 ```
 
 * **Store:** `$PROTFUNC_DATA/resources/<sha256[:2]>/<sha256>/<filename>` (default root `~/.cache/protfunc`).

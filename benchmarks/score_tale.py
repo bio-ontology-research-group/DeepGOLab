@@ -8,8 +8,8 @@ import numpy as np
 import scipy.sparse as sp
 import yaml
 from check import HERE, QUEUE
-from protfunc.registry import resolve
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.registry import resolve
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 # Cao et al. journal Table 3, same label space as the TALE+ targets in next.yaml.
 TARGETS = {

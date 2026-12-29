@@ -1,4 +1,4 @@
-"""A hand-made stand-in for `protfunc.ontology.Ontology`.
+"""A hand-made stand-in for `deepgolab.ontology.Ontology`.
 
 The real class is owned by another work package and is not in this worktree. The annotations
 package uses exactly five members of it, so only those are implemented here:
@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import numpy as np
 import scipy.sparse as sp
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 PARENTS: dict[str, list[str]] = {
     "GO:0003674": [],
@@ -59,7 +59,7 @@ OBSOLETE = {"GO:0006917"}
 
 
 class StubOntology:
-    """Only the members `protfunc.annotations` is allowed to use (see docs/DESIGN.md)."""
+    """Only the members `deepgolab.annotations` is allowed to use (see docs/DESIGN.md)."""
 
     release_id = "go:2016-06-01:deadbeef"
 

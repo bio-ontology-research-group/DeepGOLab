@@ -11,8 +11,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from metrics_conftest import hand_matrices
-from protfunc.metrics import cafa_eval, deepgo_eval
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.metrics import cafa_eval, deepgo_eval
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 T = [None, "GO:0000001", "GO:0000002", "GO:0000003", "GO:0000004", "GO:0000005", "GO:0000006"]
 
@@ -53,7 +53,7 @@ def test_term_centric_with_a_narrower_prediction(tiny_ont):
     pred, truth = hand_matrices(
         tiny_ont, {"P1": [T[2]], "P2": [T[4]]}, {"P1": {T[4]: 0.1}, "P2": {T[4]: 0.9}})
     narrow = _drop_columns(pred, [T[1], T[3], T[4], T[5], T[6]])
-    from protfunc.metrics import term_centric, term_centric_macro
+    from deepgolab.metrics import term_centric, term_centric_macro
 
     df = term_centric(narrow, truth)
     auroc = dict(zip(df["term"].to_list(), df["auroc"].to_list()))

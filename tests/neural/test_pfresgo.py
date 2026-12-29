@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
-from protfunc.nn.pfresgo import FunctionDecoder  # noqa: E402
+from deepgolab.nn.pfresgo import FunctionDecoder  # noqa: E402
 
 
 def test_padding_does_not_change_decoding():

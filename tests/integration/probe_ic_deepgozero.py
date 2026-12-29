@@ -10,12 +10,12 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, "python")
-from protfunc.datasets import build_dataset
-from protfunc.datasets._convert import frame_columns
-from protfunc.metrics import deepgo_eval
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS
-from protfunc.types import ProteinTermMatrix
+from deepgolab.datasets import build_dataset
+from deepgolab.datasets._convert import frame_columns
+from deepgolab.metrics import deepgo_eval
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS
+from deepgolab.types import ProteinTermMatrix
 
 RESOURCES = Path('/mnt/data2/leechuck/protfunc-data/resources/1b')
 R = RESOURCES / ('1ba1b70547b3ed5f620a001145f3bbe3cc5a9117935216a678'

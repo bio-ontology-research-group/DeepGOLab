@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 import scipy.sparse as sp
-from protfunc.hits import HitTable
-from protfunc.types import ProteinSet, ProteinTermMatrix, TermSpace
+from deepgolab.hits import HitTable
+from deepgolab.types import ProteinSet, ProteinTermMatrix, TermSpace
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "transfer"
 RELEASE = "go:2026-01-01:deadbeef"

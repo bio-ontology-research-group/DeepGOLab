@@ -25,7 +25,7 @@ REN and REP gain nothing: a renamed or re-parented term is not new.
 from __future__ import annotations
 
 import numpy as np
-from protfunc.annotations import (
+from deepgolab.annotations import (
     AnnotationSet,
     time_split_ground_truth,
     time_split_targets,
@@ -120,7 +120,7 @@ def test_empty_split(fixtures, ontology):
 
 def test_targets_match_a_direct_recomputation(fixtures, ontology):
     """Recompute the F targets with plain python sets, independently of the matrix code."""
-    from protfunc.annotations import EXPERIMENTAL
+    from deepgolab.annotations import EXPERIMENTAL
 
     def propagated(name):
         a = AnnotationSet.read_gaf(fixtures / name).filter(evidence=EXPERIMENTAL)

@@ -3,8 +3,8 @@
 See [DeepFRI 1 and deepFRI2](../../benchmarks/DeepFRI.md) for the model checks and shared test targets. The baselines below use the older split.
 
 Branch `wp/deepfri`. Datasets `deepfri_go` and `deepfri_ec` (`docs/datasets.md`), recipes
-`recipes/deepfri/deepfri_go_identity{30,40,50,70,95}.yaml` (GO, through `protfunc run`), the flat driver
-`python -m protfunc._recipe.flat deepfri_ec` (EC: no ontology, so no runner), leak report
+`recipes/deepfri/deepfri_go_identity{30,40,50,70,95}.yaml` (GO, through `deepgolab run`), the flat driver
+`python -m deepgolab._recipe.flat deepfri_ec` (EC: no ontology, so no runner), leak report
 `tests/integration/probe_deepfri_leak.py`, tables `tests/integration/collect_deepfri_tables.py`.
 All numbers below were produced by these commands on 2026-12-26 (DIAMOND 2.1.11, MMseqs2 15-6f452); nothing was
 trained and nothing was tuned.
@@ -36,7 +36,7 @@ CNN rows (Table 6) are the published numbers for it.
 
 ## Baselines
 
-Predictors (`protfunc list predictors`), all fitted on the published train+valid chains that have a label in the
+Predictors (`deepgolab list predictors`), all fitted on the published train+valid chains that have a label in the
 aspect, scored on the labelled chains of the test subset, **flat labels, no propagation, no ontology**:
 
 * `Naive (N_f/N)`: `S(f) = N_f / N_train` (Eq. 1 of the DeepGOPlus paper); `Naive (N_f/max N)`: `evaluate_naive.py`'s
@@ -155,7 +155,7 @@ only adds hits), nor of the tool (two tools agree), nor of train+valid vs train 
 out: the authors computed the flags with a different alignment/identity definition or with sequences (e.g. SEQRES vs
 resolved residues) that differ from the FASTA files in the repository; the paper gives no code for the flags.
 Practical consequence: Fmax of the `<30%` subset is not a measure of remote-homology generalisation; a leak-free
-subset has to be built by us (`protfunc split` is the tool for that).
+subset has to be built by us (`deepgolab split` is the tool for that).
 
 GO, diamond, identity over the shorter sequence (cd-hit style), against train+valid
 

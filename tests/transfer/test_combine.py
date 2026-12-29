@@ -1,10 +1,10 @@
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc.combine import DEEPGOPLUS_GRID, GBDTStack, LogisticStack, WeightedSum
-from protfunc.predictors_base import Predictor
-from protfunc.registry import resolve
-from protfunc.types import ProteinTermMatrix
+from deepgolab.combine import DEEPGOPLUS_GRID, GBDTStack, LogisticStack, WeightedSum
+from deepgolab.predictors_base import Predictor
+from deepgolab.registry import resolve
+from deepgolab.types import ProteinTermMatrix
 from transfer_standin import StandInOntology, dense, pset, space
 
 ONT = StandInOntology()

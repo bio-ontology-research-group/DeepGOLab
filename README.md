@@ -1,13 +1,25 @@
-# protfunc (working name)
+# DeepGO Lab
 
-Composable protein function prediction: rebuild published methods from parts (snapshot, ontology,
-labels, inputs, split, features, encoder, label scorer, loss, transfer predictors, combiner, scoring)
-and score any method under any split and metric. See `docs/LIBRARY_OUTLINE.md` and `docs/DESIGN.md`.
+DeepGO Lab is a Python library for building and evaluating protein function prediction methods. Each recipe specifies the data, train and test split, model and evaluation procedure. You can reproduce a published experiment or change one component while keeping the rest fixed.
 
-    export UV_CACHE_DIR=/mnt/data2/leechuck/cache/uv
-    uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[dev]"   # builds the Rust core
-    .venv/bin/maturin develop --release && .venv/bin/python -m pytest -q
+- [Build a predictor](docs/methods.md) with sequence, structure, domain or interaction data.
+- [Compare results](reports/library-status.md) from fresh training, released weights and saved predictions.
+- [Investigate score differences](reports/score-discrepancies.md) involving data releases, model settings and evaluation code.
+
+## Install from source
+
+Use Python 3.12, Rust and uv. Run these commands in the repository root.
+
+```bash
+uv venv --python 3.12 .venv
+source .venv/bin/activate
+uv pip install -e '.[dev,nn,ml,replay]'
+deepgolab --version
+deepgolab list encoders
+```
+
+The Python package and command are both named `deepgolab`. If you used the working name `protfunc`, update Python imports to `deepgolab` and reinstall from this checkout. The old command remains an alias. Existing caches, `PROTFUNC_DATA` and downloaded datasets still work.
 
 ## Reproduce a method
 
-Start with the [method guide](docs/methods.md) for input layouts, training stages, examples and score checks. The [library status](reports/library-status.md) distinguishes released predictions, fresh training and component tests. See the [discrepancy analysis](reports/score-discrepancies.md) before interpreting a missed target.
+Start with the [DeepGO-SE example](docs/methods.md#deepgo-se) for a comparison against published Swiss-Prot scores. The [recipe guide](docs/recipes.md) explains how to build new experiments. The [test instructions](docs/methods.md#install-and-test) cover optional tools and data requirements.

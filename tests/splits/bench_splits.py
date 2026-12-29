@@ -10,7 +10,7 @@ import sys
 import time
 
 import numpy as np
-from protfunc._core import split as core
+from deepgolab._core import split as core
 
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 500_000
 m = int(sys.argv[2]) if len(sys.argv) > 2 else 50_000_000

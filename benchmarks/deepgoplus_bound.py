@@ -5,12 +5,12 @@ import json
 from pathlib import Path
 
 import numpy as np
-from protfunc.combine import WeightedSum
-from protfunc.datasets import Dataset
-from protfunc.metrics import deepgo_eval
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS
-from protfunc.types import ProteinTermMatrix
+from deepgolab.combine import WeightedSum
+from deepgolab.datasets import Dataset
+from deepgolab.metrics import deepgo_eval
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS
+from deepgolab.types import ProteinTermMatrix
 
 
 def bound(ds, go, run, a):

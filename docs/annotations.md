@@ -1,11 +1,11 @@
 # Annotations, protein tables and CAFA time splits
 
-`protfunc.annotations` reads GO annotation files, turns them into label matrices, and builds the
+`deepgolab.annotations` reads GO annotation files, turns them into label matrices, and builds the
 CAFA benchmark sets of a time split. The parsers are in Rust (`crates/pf-annot`); the Python layer
 adds filtering, propagation and storage.
 
 ```python
-from protfunc.annotations import AnnotationSet, ProteinTable, time_split_targets
+from deepgolab.annotations import AnnotationSet, ProteinTable, time_split_targets
 
 a = AnnotationSet.read_gaf("goa_human.gaf.gz")             # gz is detected by magic number
 exp = a.filter(evidence=("EXP", "IDA", "IPI", "IMP", "IGI", "IEP", "TAS", "IC"))
@@ -141,7 +141,7 @@ minus propagated t0) and `known` (the terms already implied at t0). For NK and L
 is known in that aspect, so `truth` is simply the whole propagated t1 annotation — the same matrix
 the classical CAFA evaluation uses. For PK targets `truth` holds only the new part, which is
 exactly the CAFA partial-knowledge ground truth; `known` is what you hand to
-`protfunc.metrics.cafa_eval(..., known=...)`.
+`deepgolab.metrics.cafa_eval(..., known=...)`.
 
 Both matrices use a `TermSpace` restricted to the terms of that aspect, in the order of
 `ontology.term_space()`. `exclude_roots=True` drops the three aspect roots from both; the default

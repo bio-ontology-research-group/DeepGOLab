@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "benchmarks"))
 
 import protnote  # noqa: E402
-from protfunc.types import ProteinTermMatrix, TermSpace  # noqa: E402
+from deepgolab.types import ProteinTermMatrix, TermSpace  # noqa: E402
 
 
 def test_pinned_protnote_readme_and_recipe():

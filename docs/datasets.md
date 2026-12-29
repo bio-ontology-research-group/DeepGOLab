@@ -1,8 +1,8 @@
 # Datasets
 
-`python -m protfunc.datasets build <name> --out <dir>` fetches the snapshot of `<name>` (to `$PROTFUNC_DATA`),
-converts it and writes a `Dataset` to `<dir>`; `python -m protfunc.datasets list` lists the names.
-In Python: `protfunc.datasets.build_dataset("cafa3_deepgoplus")` or `resolve("dataset", name)(snapshot)`.
+`python -m deepgolab.datasets build <name> --out <dir>` fetches the snapshot of `<name>` (to `$PROTFUNC_DATA`),
+converts it and writes a `Dataset` to `<dir>`; `python -m deepgolab.datasets list` lists the names.
+In Python: `deepgolab.datasets.build_dataset("cafa3_deepgoplus")` or `resolve("dataset", name)(snapshot)`.
 Needs `pandas` for reading the published pickles (see "Pickles" below); it is not a library dependency otherwise.
 
 ## Dataset
@@ -24,7 +24,7 @@ id, obsolete and unknown ids are dropped; the counts are in `meta["direct_label_
 
 ## Pickles from the internet
 
-The DeepGO datasets are pandas pickles, and `pickle.load` runs code. `protfunc.datasets._unpickle` loads them with
+The DeepGO datasets are pandas pickles, and `pickle.load` runs code. `deepgolab.datasets._unpickle` loads them with
 a restricted unpickler: a global is resolved only if it is on an allow-list of numpy/pandas reconstruction
 functions and plain value types; anything else (`os.system`, `builtins.eval`, `subprocess.Popen`, `numpy.load`,
 ...) raises `UnsafePickleError` before it is called. The list was derived by scanning the real files with
@@ -171,7 +171,7 @@ be checked: the group file is not in the archive. The text says 77,647 proteins;
 ## cafa3_official
 
 The official CAFA3 release of Zhou et al. 2019 (Genome Biology 20:244): `snapshots/cafa3_official.yaml`, builder
-`protfunc.datasets.cafa3_official`.  Nothing is a pickle; every input is plain text (FASTA, TSV, OBO).
+`deepgolab.datasets.cafa3_official`.  Nothing is a pickle; every input is plain text (FASTA, TSV, OBO).
 
 | resource | what | sha256 (first 12) |
 |---|---|---|
@@ -229,8 +229,8 @@ the GO release below. No coordinate files are downloaded; the `structure` view h
 (`PDBID-CHAIN`, e.g. `1ABC-A`) of every chain and nothing else. GO: `nrPDB-GO_2019.06.18` (SIFTS 2019/06/18, PDB
 release 24.19, UniProtKB 2019.06; EXP-type and IEA labels together, as the paper says). EC: `nrPDB-EC_2020.04`
 (the date is the file name's; the paper does not describe the EC set in the text we have). `deepfri_ec` has no
-ontology (`ontology_path` is None, term-space release id `ec:nrPDB-EC_2020.04`), so `protfunc run` cannot run it;
-`python -m protfunc._recipe.flat deepfri_ec --out DIR` does the same fit/predict/score for flat labels.
+ontology (`ontology_path` is None, term-space release id `ec:nrPDB-EC_2020.04`), so `deepgolab run` cannot run it;
+`python -m deepgolab._recipe.flat deepfri_ec --out DIR` does the same fit/predict/score for flat labels.
 
 * Views: `sequence`, `structure` (chain ids), `hits:diamond` = the valid and test chains (queries) against the
   train+valid chains, DIAMOND 2.1.11 `--ultra-sensitive -e 10 -k0`, self hits removed. This table is **computed by

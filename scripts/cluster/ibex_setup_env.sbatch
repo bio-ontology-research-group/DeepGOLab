@@ -6,7 +6,7 @@
 #SBATCH --mem=16G
 #SBATCH --time=00:40:00
 #SBATCH --output=%x-%j.log
-# Create the Python environment for protfunc on IBEX (once).  protfunc itself is not installed: the job
+# Create the Python environment for deepgolab on IBEX (once).  deepgolab itself is not installed: the job
 # scripts put <root>/code/python on PYTHONPATH (rsync of the worktree's python/ directory, with the
 # _core extension built on the workstation; it needs glibc <= 2.34, which IBEX's RHEL 9 has).
 # usage: sbatch ibex_setup_env.sbatch /ibex/scratch/projects/c2014/protfunc/<area>

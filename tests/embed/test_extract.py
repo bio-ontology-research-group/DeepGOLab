@@ -1,4 +1,4 @@
-"""`protfunc.features.extract`: FASTA reading, the sequence selection, resumability and the stats.
+"""`deepgolab.features.extract`: FASTA reading, the sequence selection, resumability and the stats.
 
 Expected values are counted by hand from the eight sequences of `RECORDS` (lengths 10, 20, ..., 80)
 below; the embeddings come from the randomly initialised 32-dimensional ESM-2 of `conftest.py`.
@@ -9,9 +9,9 @@ import json
 
 import numpy as np
 import pytest
-from protfunc.features import PLMEmbedding
-from protfunc.features.extract import extract, read_fasta, write_fasta
-from protfunc.features.store import seq_key
+from deepgolab.features import PLMEmbedding
+from deepgolab.features.extract import extract, read_fasta, write_fasta
+from deepgolab.features.store import seq_key
 
 #: eight distinct sequences of length 10, 20, ..., 80 residues
 RECORDS = {f"s{i}": ("ACDEFGHIKL" * i)[: 10 * i] for i in range(1, 9)}

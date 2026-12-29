@@ -31,10 +31,10 @@ echo "host $(hostname)  job ${SLURM_JOB_ID:-none}  $(date -Is)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 ARGS=(run "$RECIPE" --out "$OUT")
 [ -n "$ONLY" ] && ARGS+=(--only "$ONLY")
-# `protfunc run` exits 1 when a target misses its tolerance; the predictions are written either way
+# `deepgolab run` exits 1 when a target misses its tolerance; the predictions are written either way
 set +e
-.venv/bin/python -m protfunc.cli "${ARGS[@]}"
+.venv/bin/python -m deepgolab.cli "${ARGS[@]}"
 rc=$?
 set -e
-echo "protfunc exit $rc  $(date -Is)"
+echo "deepgolab exit $rc  $(date -Is)"
 du -sh "$PROTFUNC_DATA/cache/prediction" 2>/dev/null || true

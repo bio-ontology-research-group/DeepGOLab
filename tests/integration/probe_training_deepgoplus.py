@@ -11,7 +11,7 @@ import h5py
 import numpy as np
 import torch
 from probe_keras_weights_deepgoplus import SNAP, OneHot, build_model, frame_columns, keras_weights
-from protfunc.datasets._convert import sets_to_matrix
+from deepgolab.datasets._convert import sets_to_matrix
 
 
 def check():

@@ -16,7 +16,7 @@ not two classes.
 
 | column | meaning |
 |---|---|
-| name + parameters | what to write in a recipe (`protfunc list predictors`) |
+| name + parameters | what to write in a recipe (`deepgolab list predictors`) |
 | formula | the score of one (query, term) pair, in one line |
 | papers | card keys of the papers that use this definition, with the sentence that defines it |
 | view | the `ProteinSet` view the predictor reads |
@@ -53,7 +53,7 @@ instead of passing a `NaN` to the transfer kernel.
 
 All of these read a `hits:<tool>` view: a `HitTable` of the queries against the **training**
 proteins.  The tool (BLAST+, DIAMOND, MMseqs2) is a property of the view, not of the predictor;
-`python/protfunc/tools/{blast,diamond,mmseqs}.py` build them, and `docs/reproductions/baselines.md`
+`python/deepgolab/tools/{blast,diamond,mmseqs}.py` build them, and `docs/reproductions/baselines.md`
 records where the choice of tool changes a number.
 
 | name + parameters | formula | papers (quoted definition) | view | status |
@@ -93,7 +93,7 @@ records where the choice of tool changes a number.
 |---|---|---|---|---|
 | `mapping_transfer(mapping=<interpro2go file>)` | the union of the curated GO terms of a protein's signatures, score 1 | `burge2012_interpro2go`: "curators annotate an InterPro entry, and not to the individual sequence"; "GO terms assigned to InterPro entries must apply to the majority of proteins in the entry". The mapping file itself is the definition. Used as a baseline by `ibtehaz2023_domainpfp`, `reijnders2022_wei2go` (pfam2go), `tang2019_treegrafter`. | `domains` | **implemented, needs data not on disk**: the reader (`read_mapping`) and the predictor are implemented and unit-tested; the `interpro2go` file (~1 MB) is not in any snapshot lockfile of this branch, and adding one is a change in `snapshots/`, which this work package may not edit (see `reports/baselines.md`). |
 | `mapping_transfer(mapping=learned, combine=max)` | `p(f | d) = |train proteins with d and f| / |train proteins with d|`, maximum over the protein's signatures | `das2015_funfams`: "The GO term annotations of that FunFam are then transferred to the query sequence in a probabilistic manner which is calculated as the annotation frequency of a particular GO term among the seed sequences of the FunFam". FunFams is a baseline in `zhu2022_atgo`, `pan2023_pfresgo`, `boadu2024_transfew`. | `domains` | implemented; the *FunFam* families themselves need the CATH-Gene3D HMM library (not on disk), so the row runs on the InterPro membership the DeepGOZero data ships |
-| `mapping_transfer(..., combine=noisy_or)` | `1 - prod_d (1 - p(f|d))` | The independent-evidence combination; `ibtehaz2023_domainpfp` combines domain-level probabilities, `chitale2009_esg` combines over multiple search rounds. No paper of the library states exactly this formula, so it is marked as a protfunc variant. | `domains` | implemented (protfunc variant, not a published baseline) |
+| `mapping_transfer(..., combine=noisy_or)` | `1 - prod_d (1 - p(f|d))` | The independent-evidence combination; `ibtehaz2023_domainpfp` combines domain-level probabilities, `chitale2009_esg` combines over multiple search rounds. No paper of the library states exactly this formula, so it is marked as a deepgolab variant. | `domains` | implemented (deepgolab variant, not a published baseline) |
 | `vector_knn(view=domains)` | cosine-similarity k-NN vote in the binary signature space | the non-regression half of `makrodimitris2019_goat`'s MS-kNN baseline ("the sequence-based part of MS-kNN"). The MS-kNN formula itself is in that paper's Supplementary Material SM1, not in the text. | `domains` | implemented (the k-NN; MS-kNN's exact weighting is §8) |
 | FunFHMMer / CATH FunFams | HMM scan against the FunFam library with a model-specific inclusion threshold, then the frequency transfer above | `das2015_funfams`: "A model-specific inclusion threshold score is then determined for each family model by choosing the lowest HMM bit score obtained by scanning all the [seed sequences]"; "Uncharacterized protein sequences are scanned against a library of HMMs of CATH superfamilies". | – | **implemented, needs data not on disk**: `tools.hmmer` can run the scan, but the FunFam HMM library is not downloadable within the budget of this work package. |
 
@@ -113,7 +113,7 @@ records where the choice of tool changes a number.
 | name + parameters | formula | papers (quoted definition) | view | status |
 |---|---|---|---|---|
 | `embedding_knn` (goPredSim, `k=1`, Euclidean, ties included) | `RI(f) = (1/k) sum_{i: f in T_{n_i}} 0.5/(0.5 + d(q,n_i))` | `littmann2021_gopredsim`, Methods Eqs. (4) and (5); "To avoid overprediction and given that k hardly affected Fmax, we chose k=1". | `embedding:<id>` | implemented (already in the library) |
-| `embedding_knn(weighting=uniform|similarity|max)` | vote fraction / similarity-weighted / maximum | protfunc variants of the above; `heinzinger2022_prottucker` uses the plain nearest neighbour in a learned space ("ProtTucker"), `villegas2021_embeddings` the plain embedding distance. | `embedding:<id>` | implemented |
+| `embedding_knn(weighting=uniform|similarity|max)` | vote fraction / similarity-weighted / maximum | deepgolab variants of the above; `heinzinger2022_prottucker` uses the plain nearest neighbour in a learned space ("ProtTucker"), `villegas2021_embeddings` the plain embedding distance. | `embedding:<id>` | implemented |
 | `vector_knn(view=embedding:<id>)` | cosine k-NN vote | the cosine variant used when the space is not Euclidean-calibrated. | `embedding:<id>` | implemented |
 
 ## 7. Simple learned baselines on fixed features
@@ -124,7 +124,7 @@ job; see `reports/baselines.md`.
 | name + parameters | formula | papers (quoted definition) | view | status |
 |---|---|---|---|---|
 | `linear_probe(view=domains)` (LR-InterPro) | one logistic regression per GO term on the binary InterPro vector | `you2019_netgo` Sec. 3.3: "LR-InterPro: we run InterProScan to get 33,879 binary features that represent the occurrence of a large number of motifs, protein families and domains in InterPro". `yuan2022_sprofgo` Supplementary Note 3: "This vector is used as an instance to train a logistic regression (LR) classifier for each GO term." Reported as a baseline in `yao2021_netgo2` Table 1, `you2021_deepgraphgo` Table 2, `yuan2022_sprofgo`. | `domains` | implemented; **not run on real data on this workstation** (training), see `reports/baselines.md` |
-| `linear_probe(view=kmer:3)` (LR-3mer) | one logistic regression per GO term on the 8,000 trigram frequencies | `you2019_netgo` Sec. 3.3: "LR-3mer: we count the frequency of amino acid trigram (3mer) in each protein resulting in 8,000(= 20^3) features". | `kmer:3` | implemented, **needs a view no dataset exposes**: `protfunc.predictors.linear.KmerCounts` builds the feature matrix from a sequence view and is unit-tested, but a recipe cannot name it until a dataset builder registers a k-mer view (`reports/baselines.md` lists the change). |
+| `linear_probe(view=kmer:3)` (LR-3mer) | one logistic regression per GO term on the 8,000 trigram frequencies | `you2019_netgo` Sec. 3.3: "LR-3mer: we count the frequency of amino acid trigram (3mer) in each protein resulting in 8,000(= 20^3) features". | `kmer:3` | implemented, **needs a view no dataset exposes**: `deepgolab.predictors.linear.KmerCounts` builds the feature matrix from a sequence view and is unit-tested, but a recipe cannot name it until a dataset builder registers a k-mer view (`reports/baselines.md` lists the change). |
 | `linear_probe(view=embedding:<id>)` | logistic regression on a frozen PLM embedding | the standard "linear probe" control of `bikias2025_plmfit`, `villegas2021_embeddings`; `yuan2022_sprofgo`'s SPROF-GO_base is the MLP version ("the baseline method that employs ProtTrans and MLP with mean pooling"). | `embedding:<id>` | implemented; training, so cluster only |
 | LR-ProFET | logistic regression on the 1,170 ProFET features | `you2018_golabeler`, `you2019_netgo` Sec. 3.3: "LR-ProFET: ProFET has been used in various function prediction task, which consists of 1170 features including elementary biophysical properties and local potential features". | – | **not implementable from the public information**: ProFET's feature list is a separate package, not defined in the paper text. |
 | LR-Text / Seq-RNN | logistic regression on TF-IDF + Doc2Vec of the protein's PubMed abstracts / a BiLSTM over the sequence | `yao2021_netgo2`: "we first obtain the corresponding text data from PubMed ... we then combine its sparse TF-IDF representation and dense semantic representation generated by Doc2Vec". | `text` | **not implemented**: needs a text view and a PubMed download; out of scope for a training-free baseline catalogue. |
@@ -135,7 +135,7 @@ job; see `reports/baselines.md`.
 |---|---|---|
 | ATGO's SAGP ("sequence alignment-based GO predictor") | `zhu2022_atgo`: "we implemented three GO prediction methods from different biology views as baselines, including a sequence alignment-based GO prediction method (SAGP, see S1 Text)"; "SAGP is different from the BLAST baseline method used in CAFA ... the former deduces consensus functional patterns from multiple homology templates (see Eq S1 in S1 Text)" | Eq. S1 is in the supplementary text, which is not part of the PDF in this library. The family (multi-template consensus) is `diamond_score` / `gotcha_iscore`. |
 | ATGO's PPIGP and NGP | same paper, S2/S3 Text | same reason |
-| Argot2 / Wei2GO Total Score | `reijnders2022_wei2go` Eq. (7): `TS(v,i) = IC(i) · InC(v,i)/GS(v,i) · W(v,i)` | `W` and `InC` are implemented (`argot_weight`); `GS` needs Lin semantic similarity over the ontology with a 0.7 cut-off, and `IC` the term frequency of the whole GOA database. Both are ontology services this work package does not own; implementing them here would duplicate `protfunc.ontology`. Listed as a change to request in `reports/baselines.md`. |
+| Argot2 / Wei2GO Total Score | `reijnders2022_wei2go` Eq. (7): `TS(v,i) = IC(i) · InC(v,i)/GS(v,i) · W(v,i)` | `W` and `InC` are implemented (`argot_weight`); `GS` needs Lin semantic similarity over the ontology with a 0.7 cut-off, and `IC` the term frequency of the whole GOA database. Both are ontology services this work package does not own; implementing them here would duplicate `deepgolab.ontology`. Listed as a change to request in `reports/baselines.md`. |
 | GOtcha C-score and P-score table | `martin2004_gotcha`: "A confidence measure is calculated as loge of the root node score (the C-score)"; the P-score needs "A background set of 518226 annotated sequences" searched against seven genome datasets | The I-score is implemented; the P-score calibration needs the seven genome databases of 2004. |
 | Blast2GO | `conesa2005_blast2go` | an annotation *pipeline* with an interactive evidence-code and annotation-rule stage, not a score formula. |
 | INGA, FFPred, GoFDR, ESG, PANDA | `zhao2021_panda2`, `chitale2009_esg`, `you2018_golabeler` (GoFDR) | published methods with their own training or their own services; they are competing methods in the cards, not training-free baselines. |
@@ -144,7 +144,7 @@ job; see `reports/baselines.md`.
 
 ## 9. External binaries
 
-`protfunc.tools.require` looks on `PATH` and then under `$PROTFUNC_DATA/tools/<package>/bin`.
+`deepgolab.tools.require` looks on `PATH` and then under `$PROTFUNC_DATA/tools/<package>/bin`.
 Nothing is installed system-wide.  On this machine:
 
 ```

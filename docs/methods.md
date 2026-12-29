@@ -6,8 +6,8 @@ Start with the [results and limitations](../reports/library-status.md). To repro
 
 | Task | Command | What runs |
 |---|---|---|
-| Change one component in a standard experiment | `protfunc run` | Dataset, split, model, evaluation and target report |
-| Run an original protocol with special inputs | `protfunc method` | One named stage at a time |
+| Change one component in a standard experiment | `deepgolab run` | Dataset, split, model, evaluation and target report |
+| Run an original protocol with special inputs | `deepgolab method` | One named stage at a time |
 | Check predictions supplied by another program | `python benchmarks/score_matrix.py` | Evaluation only |
 
 Use the source checkout for the method command. Its Python adapters call scripts in this tree. Set `--source` to the checkout if working elsewhere. The first two commands share the library's neural and evaluation components. Method recipes keep the original data formats, training environments and member numbering. Their stages intentionally run in different jobs.
@@ -20,8 +20,8 @@ Use Python 3.12, Rust and a writable data disk. Install the package in an enviro
 uv venv --python 3.12 .venv
 . .venv/bin/activate
 uv pip install -e '.[dev,nn,ml,replay]'
-protfunc list encoders
-protfunc method --help
+deepgolab list encoders
+deepgolab method --help
 python -m pytest -q -rs -m 'not slow and not gpu'
 cargo test --workspace --locked
 ```
@@ -33,7 +33,7 @@ To forbid fitting on an evaluation machine, export `PROTFUNC_NO_TRAIN=1`. A fres
 [DeepGOPlus](../recipes/deepgoplus_cafa3_keras_adam.yaml) and [DeepGOZero](../recipes/deepgozero_swissprot.yaml) are examples of the standard [recipe format](recipes.md). The [residue comparison](../recipes/comparisons/residue_models_deepfri.yaml) changes just the encoder on the same DeepFRI split. Run this on a training node.
 
 ```sh
-protfunc run recipes/comparisons/residue_models_deepfri.yaml --aspect mf --out runs/residues
+deepgolab run recipes/comparisons/residue_models_deepfri.yaml --aspect mf --out runs/residues
 ```
 
 The `proteinfer` featurizer encodes 20 amino acids and a final validity channel. It substitutes cysteine for U, represents B and Z as equal mixtures, and maps O and X to uniform probabilities. A gap is a zero vector at a valid position. Empty, overlength or unsupported sequences fail explicitly. Both encoders ignore padding in pooling. The dilated residual encoder follows the released ProteInfer layer widths and dilation schedule. The Transformer uses sinusoidal position features and a padding mask. The comparison uses the same training budget for both. ProteInfer's original random enzyme split, bucketed batches, learning schedule and 650,000 training steps are outside this comparison.
@@ -45,15 +45,15 @@ Use separate output directories for released weights, training runs and protocol
 ```sh
 recipe=recipes/methods/deepgraphgo.yaml
 # ROOT contains the unpacked benchmark data. OUT is a new run directory.
-protfunc method "$recipe" prepare --root "$ROOT" --out "$OUT" --aspect mf
-protfunc method "$recipe" train --check --root "$ROOT" --out "$OUT" --aspect mf
+deepgolab method "$recipe" prepare --root "$ROOT" --out "$OUT" --aspect mf
+deepgolab method "$recipe" train --check --root "$ROOT" --out "$OUT" --aspect mf
 # In a GPU allocation, train all three members or select --member 1, 2 or 3.
-protfunc method "$recipe" train --root "$ROOT" --out "$OUT" --aspect mf
+deepgolab method "$recipe" train --root "$ROOT" --out "$OUT" --aspect mf
 # Back on a CPU machine with the original test labels and saved outputs.
-protfunc method "$recipe" score --root "$ROOT" --out "$OUT" --aspect mf
+deepgolab method "$recipe" score --root "$ROOT" --out "$OUT" --aspect mf
 ```
 
-For a training environment without the compiled core, use `python -m protfunc.methods` with the same arguments and the checkout's `python` directory on `PYTHONPATH`. Use the full installation for scoring. The [source inventory](../benchmarks/next.yaml) pins upstream revisions and target values. The filename stems below refer to [method recipes](../recipes/methods).
+For a training environment without the compiled core, use `python -m deepgolab.methods` with the same arguments and the checkout's `python` directory on `PYTHONPATH`. Use the full installation for scoring. The [source inventory](../benchmarks/next.yaml) pins upstream revisions and target values. The filename stems below refer to [method recipes](../recipes/methods).
 
 | Recipe | Inputs under ROOT | Stage order |
 |---|---|---|
@@ -78,9 +78,9 @@ Use the published-order recipe for a new comparison. It uses the historical Adam
 ```sh
 recipe=recipes/deepgoplus_cafa3_keras_adam.yaml
 # GPU. Train on the fixed split, restoring the minimum validation loss.
-protfunc run "$recipe" --out "$OUT"
+deepgolab run "$recipe" --out "$OUT"
 # CPU. Read the saved predictions for the same seed into a separate scoring directory.
-PROTFUNC_NO_TRAIN=1 protfunc run "$recipe" --out "$SCORED" --predictions-from "$OUT"
+PROTFUNC_NO_TRAIN=1 deepgolab run "$recipe" --out "$SCORED" --predictions-from "$OUT"
 ```
 
 The 18 targets are three metrics for two predictors on three branches. The [seed comparison](../reports/deepgoplus-zero-corrected.json) documents each target. The original seed 0 retraining matches 17. Keep the remaining discrepancy in the report. Running without `--predictions-from` can also use the local cache. For a fresh independent fit, use a separate data cache or `--force`.
@@ -93,7 +93,7 @@ The [ensemble recipe](../recipes/methods/deepgose.yaml) runs the six released ne
 set -eu
 root="$PROTFUNC_DATA/deepgose-journal"
 mkdir -p "$root"
-python -m protfunc.datasets build deepgo_se --out "$root/dataset"
+python -m deepgolab.datasets build deepgo_se --out "$root/dataset"
 (
   cd "$root"
   base=https://bio2vec.net/data/deepgo/deepgo2
@@ -107,7 +107,7 @@ python -m protfunc.datasets build deepgo_se --out "$root/dataset"
     --transform='s,^\(.*/\)\?\(deepgozero_esm_plus_[0-9]*\.th\)$,data/cc/\2,' '*deepgozero_esm_plus_*.th'
 )
 for aspect in mf bp cc; do
-  OMP_NUM_THREADS=6 protfunc method recipes/methods/deepgose.yaml score --released \
+  OMP_NUM_THREADS=6 deepgolab method recipes/methods/deepgose.yaml score --released \
     --aspect "$aspect" --root "$root" --out "$root/results"
 done
 ```
@@ -128,7 +128,7 @@ tar -xzf "$ARCHIVE" --no-same-owner -C "$ROOT" --wildcards \
   'data/*/terms.pkl' 'data/*/terms_zero.pkl' 'data/*/zero_GO:*_auc*.pkl' \
   'data/*/predictions_deepgozero.pkl' 'data/*/predictions_mlp.pkl'
 for aspect in mf bp cc; do
-  protfunc method recipes/methods/deepgozero-table8.yaml score --released \
+  deepgolab method recipes/methods/deepgozero-table8.yaml score --released \
     --aspect "$aspect" --root "$ROOT/data" --out "$ROOT/table8"
 done
 ```
@@ -166,7 +166,7 @@ The [replay](../reports/clean-split100.json) reached 0.496681. The pinned maximu
 For the supervised GO 2019 comparison, extract selected entries of `outputs.zip` from [the original deposit](https://zenodo.org/records/13897920). Its MD5 is `da3cbe3e9d0a8367109a872e90017d06`. ROOT is the resulting `outputs/results` folder. The needed files occupy about 17 GB. Use the five `test_1_logits_TEST_DATA_PATH_seed_replicates_v9_<seed>_sum_last_epoch.h5` files for seeds 12, 22, 32, 42 and 52, the corresponding seed 12 labels file with `labels` in place of `logits`, and `supervised_metrics_df.parquet`. Exclude zero-shot and enzyme classification files.
 
 ```sh
-protfunc method recipes/methods/protnote.yaml score --released --aspect go --root "$ROOT" --out "$OUT"
+deepgolab method recipes/methods/protnote.yaml score --released --aspect go --root "$ROOT" --out "$OUT"
 ```
 
 Each matrix has 43,575 proteins by 21,898 GO terms. The loader checks both axes against the shared label table and reads one group of columns at a time. It converts the half-precision logits to single-precision sigmoid probabilities and groups equal scores before computing average precision. Macro averages over terms, including zero for terms without positive labels. Micro ranks all protein–term pairs together. Both measures are averaged across five models. Use fewer workers for a smaller machine.
@@ -182,12 +182,12 @@ Install h5py for prediction. Regeneration also uses transformers and sentencepie
 ```sh
 recipe=recipes/methods/pfresgo.yaml
 for a in mf bp cc; do
-    protfunc method "$recipe" prepare --root "$ROOT" --out "$OUT" --aspect "$a"
+    deepgolab method "$recipe" prepare --root "$ROOT" --out "$OUT" --aspect "$a"
 done
 python benchmarks/pfresgo_embed.py "$OUT/mf/inputs.npz" "$SNAPSHOT" "$ROOT/per_residue_embeddings.h5"
 for a in mf bp cc; do
-    protfunc method "$recipe" predict --released --root "$ROOT" --out "$OUT" --aspect "$a"
-    protfunc method "$recipe" score --released --root "$ROOT" --out "$OUT" --aspect "$a"
+    deepgolab method "$recipe" predict --released --root "$ROOT" --out "$OUT" --aspect "$a"
+    deepgolab method "$recipe" score --released --root "$ROOT" --out "$OUT" --aspect "$a"
 done
 # Optional independent CPU check, requiring obonet and networkx.
 python benchmarks/pfresgo_compare.py "$ROOT" "$OUT" "$OUT/checked.json"
@@ -228,7 +228,7 @@ python benchmarks/fri2_distances.py "$ROOT/fridata" "${files[0]}" "$ROOT/v4.bin"
 python benchmarks/fri2_embed.py "$ROOT/fridata" "${files[@]}" --model "$ESM_DIR"
 # CPU. Rebuild absolute paths after moving the store.
 python benchmarks/fri2_embed.py "$ROOT/fridata" "${files[@]}" --index
-protfunc method recipes/methods/deepfri2-sequence.yaml train --check --root "$ROOT" --out "$ROOT/branches/sequence" --aspect mf
+deepgolab method recipes/methods/deepfri2-sequence.yaml train --check --root "$ROOT" --out "$ROOT/branches/sequence" --aspect mf
 ```
 
 The released training examples have usable AlphaFold v4 distances. Original AF3 test distances and CAZy structure inputs are missing. Structure and fusion runs can save fitted models without making a test claim. Substituting training-release coordinates would change the experiment.

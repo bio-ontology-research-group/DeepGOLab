@@ -7,11 +7,11 @@ from pathlib import Path
 
 import numpy as np
 import yaml
-from protfunc.axioms import read_axioms
-from protfunc.datasets import Dataset
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS
-from protfunc.types import TermSpace
+from deepgolab.axioms import read_axioms
+from deepgolab.datasets import Dataset
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS
+from deepgolab.types import TermSpace
 
 METHODS = {
     "held": ("deepgozero_swissprot_zeroshot", "deepgozero_zero"),

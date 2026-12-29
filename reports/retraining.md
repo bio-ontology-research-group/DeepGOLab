@@ -1,6 +1,6 @@
 # Why retrained protein function predictors differ
 
-27 December 2026 · protfunc
+27 December 2026 · deepgolab
 
 [Latest reproduction results and outstanding tests](reproduction-status.md)
 
@@ -121,7 +121,7 @@ All three recovery steps completed successfully. After local collection and appr
 The first DeepGOZero run (58565060) finished in 3 hours 34 minutes. Its original partial run omitted the combination. The new dataset options changed the cache key, so the comparison imported the exported matrices explicitly with training disabled. The combined and standalone molecular-function results match 3 of 6 protein-level scores, including both Fmax values. The term-specific comparison matches 1 of 5. The largest gap is GO:0003735, at 0.823 against 0.940. The other five jobs remain queued. Use the explicit import for them too.
 
 ```sh
-PROTFUNC_NO_TRAIN=1 protfunc run recipes/deepgozero_swissprot.yaml --aspect mf \
+PROTFUNC_NO_TRAIN=1 deepgolab run recipes/deepgozero_swissprot.yaml --aspect mf \
   --predictions-from runs/ibex-dgz/deepgozero_swissprot-mf --out runs/dgz-mf-checked
 ```
 

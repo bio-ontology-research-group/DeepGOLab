@@ -1,11 +1,11 @@
 # Neural part: embeddings, encoders, scorers, losses, NeuralPredictor
 
-Install: `pip install protfunc[nn]` (torch, transformers, safetensors). Everything runs on CPU; CUDA is used
+Install: `pip install deepgolab[nn]` (torch, transformers, safetensors). Everything runs on CPU; CUDA is used
 when present (`device="auto"`), nothing calls `.cuda()` explicitly.
 
 ```python
-from protfunc.features import PLMEmbedding
-from protfunc.nn import NeuralPredictor, TrainerConfig
+from deepgolab.features import PLMEmbedding
+from deepgolab.nn import NeuralPredictor, TrainerConfig
 
 pred = NeuralPredictor(
     featurizer=PLMEmbedding("esm2_t36_3B_UR50D", layer=-1, pooling="mean"),
@@ -25,7 +25,7 @@ pred.save("model_dir");  NeuralPredictor.load("model_dir")
 | one-hot | `features/onehot.py` | `featurizer:onehot` |
 | language-model embeddings | `features/plm.py` | `featurizer:plm` |
 | features supplied by the caller | `features/store.py` | `featurizer:precomputed` |
-| bulk extraction from a FASTA | `features/extract.py` | (module, `python -m protfunc.features.extract`) |
+| bulk extraction from a FASTA | `features/extract.py` | (module, `python -m deepgolab.features.extract`) |
 | encoders | `nn/encoders.py` | `encoder:mlp`, `encoder:deepgocnn` |
 | scorers | `nn/scorers.py` | `scorer:flat` |
 | losses | `nn/losses.py` | `loss:bce`, `weighted_bce`, `focal`, `asl` |
@@ -57,9 +57,9 @@ writer runs). A crashed `put` leaves unreferenced rows at the end of the file, w
   Only ESM-2 was tested against a real checkpoint (esm2_t6_8M_UR50D); ProtT5 and ProtBERT code paths are
   exercised only through the shared code, not against their checkpoints.
 
-### Bulk extraction (`protfunc.features.extract`)
+### Bulk extraction (`deepgolab.features.extract`)
 
-`python -m protfunc.features.extract --fasta F --model M --store-root R` fills an `EmbeddingStore`
+`python -m deepgolab.features.extract --fasta F --model M --store-root R` fills an `EmbeddingStore`
 with the embeddings of every sequence of a FASTA file.  The FASTA ids are used as store keys, so
 write the file with `seq_key(sequence)` as the id and one record per distinct sequence; the store is
 then shared by every dataset that contains that sequence.  The module imports only
@@ -78,7 +78,7 @@ cluster is enough.
 * `--stats FILE` writes a JSON record (model, hub revision, dtype, device, truncation, wall time,
   proteins/s, residues/s) while the job runs, so progress can be read without parsing the log.
 
-### Packaged embeddings (`protfunc.features.package`)
+### Packaged embeddings (`deepgolab.features.package`)
 
 An `EmbeddingStore` becomes a downloadable part of the library as **three files** -- no thousands
 of small ones:
@@ -91,9 +91,9 @@ of small ones:
 
 packed into one `<encoder-id>.tar.gz`.
 
-    python -m protfunc.features.package pack --store $PROTFUNC_DATA/embeddings/<id> --out dist \
+    python -m deepgolab.features.package pack --store $PROTFUNC_DATA/embeddings/<id> --out dist \
         --fasta all.fasta --stats stats.json
-    python -m protfunc.features.package install dist/<id>          # or the unpacked archive
+    python -m deepgolab.features.package install dist/<id>          # or the unpacked archive
 
 `install` verifies both files against the manifest's sha256 and writes a normal, writable store
 under `$PROTFUNC_DATA/embeddings/<encoder-id>/`, so a featurizer afterwards computes only the
@@ -114,7 +114,7 @@ deepfri_ec, cafa3_official), mean-pooled, truncated at 1,022 residues:
 
 ESM-2 3B is float32 because DeepGO-SE ships its vectors in that dtype and they are reused
 unchanged for the 76,548 sequences it covers (checked by recomputation, see
-`docs/reproductions/embed.md`).  `protfunc.features.package.fetch_store(name)` -- and `fetch: <name>` in a recipe's
+`docs/reproductions/embed.md`).  `deepgolab.features.package.fetch_store(name)` -- and `fetch: <name>` in a recipe's
 `features:` -- fetches, verifies and installs it.  The archives are hosted at
 `https://bio2vec.net/data/deepgo/protfunc/embeddings/` (since 2026-12-26; sha256 in `snapshots/embeddings.yaml`).
 

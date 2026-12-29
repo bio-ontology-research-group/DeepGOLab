@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from protfunc.annotations import AnnotationSet
+from deepgolab.annotations import AnnotationSet
 
 
 def test_gpad11(fixtures):

@@ -12,8 +12,8 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from protfunc.nn.tale import TALE
-from protfunc.nn.trainer import KerasAdam
+from deepgolab.nn.tale import TALE
+from deepgolab.nn.trainer import KerasAdam
 
 
 def batch_tokens(tokens, offsets, rows, positions, train):

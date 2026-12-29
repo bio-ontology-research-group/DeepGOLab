@@ -24,7 +24,7 @@ Bindings and Python:
   `match_proteins`. Columns cross as numpy arrays; the `Vec`s are *moved* into numpy
   (`into_pyarray`) and wrapped with `pyarrow.Array.from_buffers`, so no Python object is created
   per value and no buffer is copied. The GIL is released during parsing (`py.detach`).
-* `python/protfunc/annotations.py` — `AnnotationSet`, `ProteinTable`, `match_proteins`,
+* `python/deepgolab/annotations.py` — `AnnotationSet`, `ProteinTable`, `match_proteins`,
   `time_split_targets`, `time_split_ground_truth`, `EXPERIMENTAL`, `CAFA_EXPERIMENTAL`.
 * `docs/annotations.md` — user documentation, incl. the paper comparison for NK/LK/PK.
 * `tests/annot/` (39 tests) and `tests/fixtures/annot/` (84 kB).
@@ -39,7 +39,7 @@ $ .venv/bin/python -m pytest -q tests
 [benchmark] goa_human.gaf.gz: 831848 rows in 0.43 s = 1.92 M rows/s; peak RSS 402 MiB (+113 MiB)
 43 passed in 4.80s          # 39 of them tests/annot, 4 the pre-existing tests/test_types.py
 
-$ .venv/bin/ruff check python/protfunc/annotations.py tests/annot
+$ .venv/bin/ruff check python/deepgolab/annotations.py tests/annot
 All checks passed!
 
 $ cargo clippy -p pf-annot -p pf-py --all-targets

@@ -2,7 +2,7 @@ from contextlib import nullcontext
 
 import numpy as np
 import pytest
-from protfunc.protnote import SEEDS, combine, evaluate
+from deepgolab.protnote import SEEDS, combine, evaluate
 
 
 def test_histogram_agrees_with_sklearn_including_ties():

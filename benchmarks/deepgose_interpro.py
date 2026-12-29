@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from protfunc.datasets import Dataset
+from deepgolab.datasets import Dataset
 
 HISTORICAL = "c5401de8b45a94ced5c267898dd56171c0bb3e1bb0fe8dc7a997d5c56db98ac4"
 REPAIRED = "345bd0e0cb6edfabf921b4b9b1e9ada28751ae9cdc1e6f2dd492b31816e8b0d6"

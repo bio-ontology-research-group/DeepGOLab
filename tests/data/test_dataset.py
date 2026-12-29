@@ -1,9 +1,9 @@
 import numpy as np
 import polars as pl
 import scipy.sparse as sp
-from protfunc.datasets.base import Dataset, SparseView
-from protfunc.hits import HitTable
-from protfunc.types import ProteinSet, ProteinTermMatrix, Split, TermSpace
+from deepgolab.datasets.base import Dataset, SparseView
+from deepgolab.hits import HitTable
+from deepgolab.types import ProteinSet, ProteinTermMatrix, Split, TermSpace
 
 
 def make_dataset():

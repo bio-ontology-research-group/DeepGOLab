@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
-from protfunc.features import OneHot, PLMEmbedding
-from protfunc.features.plm import window_layout
-from protfunc.types import ProteinSet
+from deepgolab.features import OneHot, PLMEmbedding
+from deepgolab.features.plm import window_layout
+from deepgolab.types import ProteinSet
 
 
 def ps(seqs):

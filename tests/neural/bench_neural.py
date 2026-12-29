@@ -11,9 +11,9 @@ import time
 import numpy as np
 import scipy.sparse as sp
 import torch
-from protfunc.features import PLMEmbedding, Precomputed
-from protfunc.nn import NeuralPredictor, TrainerConfig
-from protfunc.types import ProteinSet, ProteinTermMatrix, TermSpace
+from deepgolab.features import PLMEmbedding, Precomputed
+from deepgolab.nn import NeuralPredictor, TrainerConfig
+from deepgolab.types import ProteinSet, ProteinTermMatrix, TermSpace
 
 
 def extract():

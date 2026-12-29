@@ -5,7 +5,7 @@ Status: done, with the gaps listed under "Not done / not verified". 46 neural te
 Environment tested: Python 3.12, torch 2.16.0+cpu, transformers 5.27.1, CPU only (56 cores, torch uses 28 threads).
 
 ## Files
-`python/protfunc/features/{__init__,store,onehot,plm}.py`, `python/protfunc/nn/{__init__,encoders,scorers,losses,trainer,predictor,data}.py`,
+`python/deepgolab/features/{__init__,store,onehot,plm}.py`, `python/deepgolab/nn/{__init__,encoders,scorers,losses,trainer,predictor,data}.py`,
 `tests/neural/{conftest,test_store,test_features,test_encoders_losses,test_predictor}.py`, `tests/neural/bench_neural.py` (not collected),
 `tests/fixtures/neural/esm_vocab.txt` (the 33-token ESM-2 vocabulary, checked equal to the tokenizer of facebook/esm2_t6_8M_UR50D),
 `docs/neural.md`, this report.

@@ -1,5 +1,5 @@
 //! Python bindings for the `pf-split` crate. Owned by the "split" work package.
-//! Submodule `protfunc._core.split`; every function takes numpy arrays (no per-element Python objects).
+//! Submodule `deepgolab._core.split`; every function takes numpy arrays (no per-element Python objects).
 #![allow(clippy::too_many_arguments)]
 use numpy::{IntoPyArray, PyArray1, PyReadonlyArray1};
 use pf_split::Edges;
@@ -134,7 +134,7 @@ fn max_identity_between<'py>(
     Ok(out.into_pyarray(py))
 }
 
-/// Add this area's functions and classes to the submodule `protfunc._core.split`.
+/// Add this area's functions and classes to the submodule `deepgolab._core.split`.
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(components, m)?)?;
     m.add_function(wrap_pyfunction!(capped_single_linkage, m)?)?;

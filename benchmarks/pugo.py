@@ -1,4 +1,4 @@
-"""Run the PU-GO release through protfunc's neural recipe components."""
+"""Run the PU-GO release through deepgolab's neural recipe components."""
 
 import argparse
 import hashlib
@@ -10,13 +10,13 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from protfunc.datasets._convert import frame_columns, sets_to_matrix
-from protfunc.datasets._unpickle import Unpickler
-from protfunc.metrics import deepgo_eval
-from protfunc.nn.predictor import NeuralPredictor
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.datasets._convert import frame_columns, sets_to_matrix
+from deepgolab.datasets._unpickle import Unpickler
+from deepgolab.metrics import deepgo_eval
+from deepgolab.nn.predictor import NeuralPredictor
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 HERE = Path(__file__).resolve().parent
 

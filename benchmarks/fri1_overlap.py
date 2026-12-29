@@ -8,7 +8,7 @@ from pathlib import Path
 
 import tensorflow as tf
 from Bio import SeqIO
-from protfunc.fri1 import shards
+from deepgolab.fri1 import shards
 
 ALPHABET = "-DGULNTKHYWCPVSOIEFXQABZRM"
 

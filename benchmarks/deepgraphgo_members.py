@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from protfunc.interaction import labels, tensor_fmax
+from deepgolab.interaction import labels, tensor_fmax
 
 
 def controls(root, folder, aspect):

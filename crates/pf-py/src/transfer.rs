@@ -64,7 +64,7 @@ fn aggregate<'py>(
         .into_any())
 }
 
-/// Add this area's functions and classes to the submodule `protfunc._core.transfer`.
+/// Add this area's functions and classes to the submodule `deepgolab._core.transfer`.
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(aggregate, m)?)?;
     Ok(())

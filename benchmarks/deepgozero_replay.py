@@ -7,13 +7,13 @@ from pathlib import Path
 
 import numpy as np
 import scipy.sparse as sp
-from protfunc._recipe.weights import deepgo_ic_from_counts
-from protfunc.datasets import Dataset
-from protfunc.datasets._convert import frame_columns
-from protfunc.metrics import deepgo_eval
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS, Recipe
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab._recipe.weights import deepgo_ic_from_counts
+from deepgolab.datasets import Dataset
+from deepgolab.datasets._convert import frame_columns
+from deepgolab.metrics import deepgo_eval
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS, Recipe
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 
 def replay(dataset, root):

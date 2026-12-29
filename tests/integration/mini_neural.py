@@ -26,11 +26,11 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 import scipy.sparse as sp
-from protfunc._release import obo_release_id
-from protfunc.datasets.base import Dataset, SparseView
-from protfunc.hits import HitTable
-from protfunc.registry import register
-from protfunc.types import ProteinSet, ProteinTermMatrix, Split, TermSpace
+from deepgolab._release import obo_release_id
+from deepgolab.datasets.base import Dataset, SparseView
+from deepgolab.hits import HitTable
+from deepgolab.registry import register
+from deepgolab.types import ProteinSet, ProteinTermMatrix, Split, TermSpace
 
 OLD = Path(__file__).resolve().parents[1] / "fixtures" / "ontology" / "old.obo"
 PROTEINS = [f"Q{i:02d}" for i in range(60)]

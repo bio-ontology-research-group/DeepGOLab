@@ -18,7 +18,7 @@ if [[ ${1-} != --check ]]; then
 fi
 pids=()
 for aspect in mf cc; do
-    "$PYTHON" -u -m protfunc.methods recipes/methods/deepfri2-structure.yaml train \
+    "$PYTHON" -u -m deepgolab.methods recipes/methods/deepfri2-structure.yaml train \
         --root fri2 --out fri2/branches/structure --aspect "$aspect" "$@" \
         > "logs/pair-$SLURM_JOB_ID-$aspect.log" 2>&1 &
     pids+=("$!")

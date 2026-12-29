@@ -1,12 +1,12 @@
 # Splits and external tools
 
-`protfunc.splits` builds train/valid/test splits of a protein set; `protfunc.tools` runs DIAMOND and
+`deepgolab.splits` builds train/valid/test splits of a protein set; `deepgolab.tools` runs DIAMOND and
 MMseqs2 and returns alignment hits as a `HitTable`. Graph work (components, group-to-fold assignment,
 GraphPart-style pruning, leak statistics) is Rust (`crates/pf-split`, 5e5 nodes / 5e7 edges in about 15 s).
 
 ```python
-from protfunc.tools import diamond, mmseqs
-from protfunc.splits import identity_split, leak_report
+from deepgolab.tools import diamond, mmseqs
+from deepgolab.splits import identity_split, leak_report
 
 hits = diamond.search("sp.fasta", "sp.fasta", "work/sp_vs_sp")         # all-vs-all, Parquet + meta
 split = identity_split(ids, hits, 50.0, {"train": .81, "valid": .09, "test": .10}, seed=0)
@@ -27,7 +27,7 @@ leak_report(split, hits)["max_identity"]                                # < 50 b
   `fractions_actual`. Fractions are of *proteins*; whole groups move together, so a giant group makes them
   unreachable (look at `largest_group`).
 * Tools write to a work directory below `$TMPDIR` (never `/tmp` unless `$TMPDIR` points there). A missing
-  binary raises `protfunc.tools.ToolNotFound` with an install hint.
+  binary raises `deepgolab.tools.ToolNotFound` with an install hint.
 
 ## Which call reproduces which published recipe
 

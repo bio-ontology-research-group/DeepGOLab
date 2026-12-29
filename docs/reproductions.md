@@ -10,12 +10,12 @@ much of a reported value is the method and how much is the protocol.
 The historical comparisons below started from the bioRxiv preprints. The [DeepGOZero journal replay](../reports/deepgozero-journal.json) and [DeepGO-SE ensemble](reproductions/deepgose.md) use the final tables. The original texts are in
 `/mnt/data2/leechuck/gspa/literature/pfp_library_2026_12/txt/`.  See the [version comparison](../reports/score-discrepancies.md) before comparing a preprint target with a journal score.
 
-* "paper metric" = `protfunc.metrics.deepgo_eval`, which follows `evaluate*.py` of DeepGOPlus /
+* "paper metric" = `deepgolab.metrics.deepgo_eval`, which follows `evaluate*.py` of DeepGOPlus /
   DeepGOZero: threshold grid `t/100` for `t` in `0..100`, the aspect root always removed, only
   proteins with a non-empty ground truth counted, Smin weighted by `ic(t) = log2(min over parents
   of count(parent) / count(t))` computed from the training **and** test annotations, and
   `AUPR = trapz(precision, recall)` over the threshold curve.
-* "CAFA metric" = `protfunc.metrics.cafa_eval`, which follows CAFA-evaluator: grid
+* "CAFA metric" = `deepgolab.metrics.cafa_eval`, which follows CAFA-evaluator: grid
   `0.01 .. 0.99`, roots excluded, proteins without a prediction counted in the recall but not in
   the precision, and information accretion from the **training** labels only.  `cafa_eval` has no
   AUPR, so the weighted Fmax is given on the AUPR rows instead, marked `(wFmax)`.
@@ -23,8 +23,8 @@ The historical comparisons below started from the bioRxiv preprints. The [DeepGO
 Reproduce with:
 
     export PROTFUNC_DATA=...
-    protfunc run recipes/deepgoplus_cafa3_baselines.yaml
-    protfunc run recipes/deepgozero_swissprot_baselines.yaml
+    deepgolab run recipes/deepgoplus_cafa3_baselines.yaml
+    deepgolab run recipes/deepgozero_swissprot_baselines.yaml
 
 ## CAFA3 (DeepGOPlus, Kulmanov & Hoehndorf 2020)
 
@@ -126,7 +126,7 @@ between papers that use the same weighting.
 
 `recipes/deepgozero_swissprot.yaml` (Tables 3-5, "DeepGOZero" and "DeepGOZero + DiamondScore", and the
 "AUC (trained)" column of Table 8) and `recipes/deepgozero_swissprot_zeroshot.yaml` (the "AUC (test)" column
-of Table 8).  The model is the `neural` predictor with the `el_embedding` scorer (`python/protfunc/nn/el.py`);
+of Table 8).  The model is the `neural` predictor with the `el_embedding` scorer (`python/deepgolab/nn/el.py`);
 it trains on a GPU of a cluster and the recipe is then run on the workstation against the cache
 (docs/recipes.md, "Running on a cluster").
 
@@ -151,7 +151,7 @@ the three aspects (the code has no per-aspect settings):
 | DeepGOZero + DiamondScore | "combined" | `evaluate.py --combine`: `blast * 0.5 + preds * 0.5` | `weighted_sum`, fixed `alpha: 0.5` |
 
 Where the code is not what the equations say (all reproduced as coded, because the published numbers come
-from the code; `python/protfunc/nn/el.py` documents each):
+from the code; `python/deepgolab/nn/el.py` documents each):
 
 * **Normalisation.**  The preprint's Eq. 2 says BatchNorm, the code at that time `nn.LayerNorm`.  The code
   was changed to `nn.BatchNorm` on 2022-08-26 (`4e4ae9b`), and that line does not run (`torch.nn.BatchNorm` does
@@ -169,7 +169,7 @@ from the code; `python/protfunc/nn/el.py` documents each):
 normaliser of their `Normalizer.groovy` (jcel 0.24.1 on OWLAPI 4).  It is not in the snapshot lockfile (a
 changed member list would re-extract the 8 GB archive that other recipes share); it was extracted once to
 `$PROTFUNC_DATA/axioms/deepgozero_2021-11-16/go.norm` (sha256 `870f2caa...`, checked against the archive member)
-and the recipe pins that hash.  `protfunc.axioms.read_axioms` reads it into integer arrays; for all three
+and the recipe pins that hash.  `deepgolab.axioms.read_axioms` reads it into integer arrays; for all three
 aspects the arrays are **identical to those of the authors' `load_normal_forms`**
 (`tests/deepgozero/probe_authors_normal_forms.py`): 80,942 NF1, 11,841 NF2, 11,810 NF3, 19,594 NF4, 8 relations,
 45,264 classes for MF (6,868 term-space classes plus 38,396 classes that exist only through the axioms).  Nine
@@ -229,7 +229,7 @@ The evaluation changes above then brought it to six. All three Fmax targets matc
 ### Their predictions under our metric: exact on all nine numbers
 
 Before training anything, `tests/integration/probe_published_deepgoplus.py` scores the authors'
-own `predictions.pkl` (shipped inside `data-cafa.tar.gz`) with `protfunc.metrics.deepgo_eval`.
+own `predictions.pkl` (shipped inside `data-cafa.tar.gz`) with `deepgolab.metrics.deepgo_eval`.
 Nothing of our dataset builder, our featurisers, our models or our training code takes part; only
 the ontology reader and the metric do.  The result is Table 2 line 349 **to three decimals in all
 nine cells** (n = 1137 MF / 2392 BP / 1265 CC test proteins):

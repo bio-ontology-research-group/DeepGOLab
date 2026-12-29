@@ -1,6 +1,6 @@
 # metrics
 
-`protfunc.metrics` scores a prediction (`ProteinTermMatrix`, `kind="scores"`) against a ground
+`deepgolab.metrics` scores a prediction (`ProteinTermMatrix`, `kind="scores"`) against a ground
 truth (`kind="labels"`) of the same ontology release.  Three protocols that are often all called
 "Fmax" live side by side, because they give **different numbers on the same data**:
 
@@ -178,7 +178,7 @@ returns one row per replicate; it delegates to the fast path when `fn is cafa_ev
 
 ## Performance
 
-The sweep lives in `crates/pf-metrics` and is called through `protfunc._core.metrics`.  Per
+The sweep lives in `crates/pf-metrics` and is called through `deepgolab._core.metrics`.  Per
 protein the predicted scores are bucketed once by binary search over the threshold grid and the
 buckets are turned into cumulative counts with one suffix sum, so the cost is
 `O(nnz(pred) + nnz(truth) + n_proteins * n_aspects * n_thresholds)`; rayon parallelises over

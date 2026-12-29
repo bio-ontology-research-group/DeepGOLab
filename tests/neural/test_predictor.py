@@ -4,10 +4,10 @@ import time
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc.features import OneHot, Precomputed
-from protfunc.nn import NeuralPredictor, TrainerConfig
-from protfunc.registry import build
-from protfunc.types import OntologyMismatch, ProteinSet, ProteinTermMatrix, TermSpace
+from deepgolab.features import OneHot, Precomputed
+from deepgolab.nn import NeuralPredictor, TrainerConfig
+from deepgolab.registry import build
+from deepgolab.types import OntologyMismatch, ProteinSet, ProteinTermMatrix, TermSpace
 
 AA = "ACDEFGHIKLMNPQRSTVWY"
 MOTIFS = ["WQWHC", "KPYYM", "DRCNFT"]  # planted motifs, one per term
@@ -70,9 +70,9 @@ def test_early_stopping_restores_best_validation_state(trained_cnn):
     va, yva = planted(150, 2)
     # re-evaluating the restored net on the validation set gives the minimum recorded validation loss
     import torch
-    from protfunc.nn.data import make_loader
-    from protfunc.nn.losses import BCE
-    from protfunc.nn.trainer import Trainer
+    from deepgolab.nn.data import make_loader
+    from deepgolab.nn.losses import BCE
+    from deepgolab.nn.trainer import Trainer
 
     dl, _ = make_loader(pred._view(va), va.ids, yva.matrix, 64, False)
     got = Trainer(pred.trainer_cfg).evaluate_loss(pred.net.to("cpu"), BCE(), dl)
@@ -193,7 +193,7 @@ def test_adam_epsilon_is_configurable_and_defaults_to_torch():
     value is recorded in the authors' own model.h5.  `TrainerConfig.eps` carries it, and the
     default stays torch's so that no existing recipe changes."""
     import torch
-    from protfunc.nn.trainer import make_optimizer
+    from deepgolab.nn.trainer import make_optimizer
 
     w = [torch.nn.Parameter(torch.zeros(2))]
     assert make_optimizer(w, TrainerConfig()).param_groups[0]["eps"] == pytest.approx(1e-8)

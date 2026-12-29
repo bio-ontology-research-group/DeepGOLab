@@ -8,7 +8,7 @@ Branch `wp/metrics`, worktree `/mnt/data2/leechuck/protfunc-wt/metrics`.
 |---|---|
 | `crates/pf-metrics/src/lib.rs` | the threshold sweep: per-protein bucketing + suffix sums, rayon over proteins, per-protein sufficient statistics and the bootstrap row sum. 5 unit tests. |
 | `crates/pf-py/src/metrics.rs` | pyo3 bindings `sweep_py`, `sweep_per_protein_py`, `resample_sum_py` (GIL released via `py.detach`). |
-| `python/protfunc/metrics.py` | `cafa_eval`, `cafa_curves`, `deepgo_eval`, `term_centric`, `term_centric_macro`, `flat_fmax`, `pair_aupr`, `macro_aupr`, `bootstrap`, and the ten registered metric names. |
+| `python/deepgolab/metrics.py` | `cafa_eval`, `cafa_curves`, `deepgo_eval`, `term_centric`, `term_centric_macro`, `flat_fmax`, `pair_aupr`, `macro_aupr`, `bootstrap`, and the ten registered metric names. |
 | `tests/metrics/stub_ontology.py` | pure-Python stand-in for `Ontology` (OBO parse, ancestor closure, `propagate`, `namespace(s)`, `release_id`, `information_accretion`). Test-only. |
 | `tests/metrics/conftest.py` | fixtures: the two fixture ontologies, go-basic, synthetic benchmarks, writers for the reference implementations' input files. |
 | `tests/metrics/test_hand.py` | 12 hand-computed tests on 3 proteins x 6 terms, every expected value derived in a comment. |
@@ -127,14 +127,14 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 $ cargo clippy -p pf-metrics -p pf-py
     Finished `dev` profile [optimized] target(s) in 7.25s          (no warnings)
 
-$ .venv/bin/ruff check python/protfunc/metrics.py tests/metrics
+$ .venv/bin/ruff check python/deepgolab/metrics.py tests/metrics
 All checks passed!
 
 $ .venv/bin/python -m pytest -q tests
 45 passed, 17 warnings in 238.68s (0:03:58)
 ```
 
-(`ruff check python tests` also reports 22 pre-existing findings in `python/protfunc/types.py`,
+(`ruff check python tests` also reports 22 pre-existing findings in `python/deepgolab/types.py`,
 `hits.py`, `registry.py`, `predictors_base.py` and `tests/test_types.py` — files this package may
 not edit. They are all `UP035`/`UP037`/`F401` style findings from a ruff rule set wider than the
 one `pyproject.toml` configures.)

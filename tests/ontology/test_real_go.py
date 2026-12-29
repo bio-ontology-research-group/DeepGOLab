@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from protfunc.ontology import Ontology, rebase_map
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.ontology import Ontology, rebase_map
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 pytestmark = pytest.mark.slow
 

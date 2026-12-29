@@ -11,10 +11,10 @@ import numpy as np
 import pytest
 import scipy.sparse as sp
 import torch
-from protfunc.features import Precomputed
-from protfunc.nn import NeuralPredictor
-from protfunc.nn.el_zero import ZeroShotNeural
-from protfunc.types import ProteinSet, ProteinTermMatrix, TermSpace
+from deepgolab.features import Precomputed
+from deepgolab.nn import NeuralPredictor
+from deepgolab.nn.el_zero import ZeroShotNeural
+from deepgolab.types import ProteinSet, ProteinTermMatrix, TermSpace
 from torch import nn
 
 REL = "toy:2021-11-16:abcd1234"

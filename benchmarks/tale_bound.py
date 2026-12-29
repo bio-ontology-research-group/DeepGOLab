@@ -140,8 +140,8 @@ def area_bound(
 
 
 def diagnostic(scores, truth):
-    from protfunc.registry import resolve
-    from protfunc.types import ProteinTermMatrix, TermSpace
+    from deepgolab.registry import resolve
+    from deepgolab.types import ProteinTermMatrix, TermSpace
 
     ids = list(map(str, range(len(scores))))
     space = TermSpace("bp", list(map(str, range(scores.shape[1]))))

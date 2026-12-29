@@ -27,11 +27,11 @@ snapshot_download("facebook/esm2_t33_650M_UR50D", revision="08e4846e537177426273
     ;;
   index)
     "$py" -u benchmarks/fri2_embed.py fridata "${files[@]}" --index
-    "$py" -u -m protfunc.methods recipes/methods/deepfri2-sequence.yaml train --root . --out runs/fri2 --aspect mf --check
+    "$py" -u -m deepgolab.methods recipes/methods/deepfri2-sequence.yaml train --root . --out runs/fri2 --aspect mf --check
     ;;
   train)
     nvidia-smi --query-gpu=name,memory.total --format=csv
-    "$py" -u -m protfunc.methods recipes/methods/deepfri2-sequence.yaml train --root . --out runs/fri2 --aspect "$2"
+    "$py" -u -m deepgolab.methods recipes/methods/deepfri2-sequence.yaml train --root . --out runs/fri2 --aspect "$2"
     ;;
   *) exit 2 ;;
 esac

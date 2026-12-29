@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from protfunc.metrics import DEEPGO_THRESHOLDS, deepgo_eval
+from deepgolab.metrics import DEEPGO_THRESHOLDS, deepgo_eval
 
 WORK = Path(__file__).resolve().parents[2] / "work"
 
@@ -165,7 +165,7 @@ def test_matches_deepgoplus_threshold_grid(synth_ont, small_data, ref_evaluate_a
 
 def test_deepgo_differs_from_cafa(synth_ont, small_data):
     """The two protocols genuinely give different numbers on the same input."""
-    from protfunc.metrics import cafa_eval
+    from deepgolab.metrics import cafa_eval
 
     d = deepgo_eval(small_data.pred, small_data.truth, synth_ont).sort("aspect")
     c = cafa_eval(small_data.pred, small_data.truth, synth_ont).sort("aspect")

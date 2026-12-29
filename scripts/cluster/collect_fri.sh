@@ -26,7 +26,7 @@ if [[ -s "$out/fri1/mf/final.h5" && ! -s "$out/fri1/done" ]]; then
         "${TF_PYTHON:?}" -u benchmarks/fri_gearnet.py "${DEEPFRI_REPO:?}" "${FRI_MODELS:?}" \
             "$audit/../GeneOntology.zip" "$dir" --aspects mf --weights "$dir/best.h5"
     )
-    .venv/bin/protfunc method recipes/methods/deepfri-merged-relu.yaml score \
+    .venv/bin/deepgolab method recipes/methods/deepfri-merged-relu.yaml score \
         --aspect mf --root "$audit/gear" --out "$out/fri1"
     cp "$dir/scores.json" "$out/fri1/done"
 fi
@@ -48,7 +48,7 @@ with np.load(path / "predictions.npz") as predictions:
     if json.loads(str(predictions["recipe"])) != meta["recipe"]:
         raise ValueError("Predictions belong to another run")
 PY
-        .venv/bin/protfunc method recipes/methods/deepfri2-sequence.yaml score \
+        .venv/bin/deepgolab method recipes/methods/deepfri2-sequence.yaml score \
             --aspect "$a" --root "$audit/fri2" --out "$out/sequence"
         cp "$dir/scores.json" "$dir/done"
     fi

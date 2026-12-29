@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import yaml
-from protfunc.datasets._convert import frame_columns, sets_to_matrix
+from deepgolab.datasets._convert import frame_columns, sets_to_matrix
 from pugo import HERE, read_frame
 
 

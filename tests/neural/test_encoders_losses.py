@@ -5,11 +5,11 @@ import pytest
 import scipy.sparse as sp
 import torch
 import torch.nn.functional as F
-from protfunc.nn.encoders import DeepGOCNN, MLPBlock, MLPEncoder, Residual
-from protfunc.nn.losses import ASL, BCE, Focal, WeightedBCE
-from protfunc.nn.scorers import FlatScorer
-from protfunc.registry import available, build
-from protfunc.types import TermSpace
+from deepgolab.nn.encoders import DeepGOCNN, MLPBlock, MLPEncoder, Residual
+from deepgolab.nn.losses import ASL, BCE, Focal, WeightedBCE
+from deepgolab.nn.scorers import FlatScorer
+from deepgolab.registry import available, build
+from deepgolab.types import TermSpace
 
 # ---------------------------------------------------------------- encoders
 

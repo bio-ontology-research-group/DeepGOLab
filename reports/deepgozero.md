@@ -14,9 +14,9 @@ reproduce the published numbers (Fmax exactly, Smin within 0.06), and Table 8 MF
 
 | file | content |
 |---|---|
-| `python/protfunc/axioms.py` | `read_axioms(path, terms, release, ontology, ...)`: the authors' `go.norm` (one axiom per line) into integer arrays `nf1..nf4` tied to the TermSpace's ontology release (`OntologyMismatch` otherwise); `$VAR` expansion and sha256 pin. |
-| `python/protfunc/nn/el.py` | scorer `el_embedding`: n-ball classes (centre, radius), relation vectors, `hasFunction`, the score `sigmoid(f(p).(f(hF)+f(c)) + r(c))`, the four normal-form losses as `regularizer()`, `score_classes` for classes outside the term space. |
-| `python/protfunc/nn/el_zero.py` | predictor `neural_zero_shot`: trains without `hold_out` classes and scores them from their embeddings. |
+| `python/deepgolab/axioms.py` | `read_axioms(path, terms, release, ontology, ...)`: the authors' `go.norm` (one axiom per line) into integer arrays `nf1..nf4` tied to the TermSpace's ontology release (`OntologyMismatch` otherwise); `$VAR` expansion and sha256 pin. |
+| `python/deepgolab/nn/el.py` | scorer `el_embedding`: n-ball classes (centre, radius), relation vectors, `hasFunction`, the score `sigmoid(f(p).(f(hF)+f(c)) + r(c))`, the four normal-form losses as `regularizer()`, `score_classes` for classes outside the term space. |
+| `python/deepgolab/nn/el_zero.py` | predictor `neural_zero_shot`: trains without `hold_out` classes and scores them from their embeddings. |
 | `recipes/deepgozero_swissprot.yaml` | DeepGOZero and DeepGOZero + DiamondScore, three aspects, 34 targets (18 from Tables 3-5, 16 from Table 8 "AUC (trained)"). |
 | `recipes/deepgozero_swissprot_zeroshot.yaml` | Table 8 "AUC (test)": 16 targets. |
 | `scripts/cluster/*` | IBEX scripts: environment, torch fix, run one predictor/aspect, collect, finish, reference run of the authors' script. |
@@ -36,7 +36,7 @@ reproduce the published numbers (Fmax exactly, Smin within 0.06), and Table 8 MF
 * **Against the authors' training script** (`work/deepgozero/deepgozero.py` with three edits: no `dgl` import,
   `nn.LayerNorm` for the broken `nn.BatchNorm`, `terms.pkl`), MF, same data, V100, one run each, no seed control:
 
-| epoch | authors' validation BCE | protfunc validation BCE |
+| epoch | authors' validation BCE | deepgolab validation BCE |
 |---|---|---|
 | 0 | 0.01261 | 0.01208 |
 | 3 | 0.01135 | 0.01103 |
@@ -45,7 +45,7 @@ reproduce the published numbers (Fmax exactly, Smin within 0.06), and Table 8 MF
 | 11 | 0.00825 | 0.00815 |
 
   Same curve, differences of the size of a seed (the learning rate drops 10x after epoch 5 in both).  The first
-  12 epochs are slow by construction, so the 12-epoch protfunc model scores Fmax 0.268 on MF (published 0.657 for
+  12 epochs are slow by construction, so the 12-epoch deepgolab model scores Fmax 0.268 on MF (published 0.657 for
   the full run); a 40-epoch check is described under "Results".
 * **Against the authors' shipped model (MF), nothing trained.**  Their archive contains the trained weights
   (`data/mf/deepgozero.th`) and their test predictions (`predictions_deepgozero.pkl`).
@@ -101,7 +101,7 @@ reproduce the published numbers (Fmax exactly, Smin within 0.06), and Table 8 MF
 | `nn/trainer.py` | `scheduler: multistep` (`milestones`, `gamma`); DeepGOZero needs `[5, 20]`.  The MLP baseline needs `[1, 3]` (see `tasks/notes-mlp.md`) and can use it. |
 | `nn/predictor.py` | `PROTFUNC_NO_TRAIN=1` makes `fit` raise instead of training (workstation guard). |
 | `run.py` | a combiner with a fixed `alpha` needs no validation fold and no validation scores. |
-| `cli.py` | `protfunc run --aspect mf` (one aspect, targets of the others dropped). |
+| `cli.py` | `deepgolab run --aspect mf` (one aspect, targets of the others dropped). |
 | `datasets/base.py` | `Dataset.load` finds the ontology file under the local `$PROTFUNC_DATA` when the recorded absolute path does not exist (a dataset directory copied to a cluster). |
 | `metrics.py` | metric `term.auroc` (`terms: [...]`): one column per term id; `tests/metrics/test_conventions.py` exempts it from the "term.* returns `all`" rule. |
 
@@ -125,7 +125,7 @@ with `R` the object properties of go-plus (`BFO_0000050`, `RO_0002211`, `RO_0002
 `RO_0002093`, `BFO_0000051`, `BFO_0000066`), disjointness as `GO_a and GO_b SubClassOf Nothing`, and no
 `owl:Thing`/`owl:Nothing` on either side of the other forms.  The normal form must be that of ELEmbeddings
 (every axiom of EL++ reduced to NF1-NF4; auxiliary classes introduced by jcel appear as extra classes).  The
-reader in `protfunc.axioms` accepts exactly this text, so a new normaliser only has to write the file and its
+reader in `deepgolab.axioms` accepts exactly this text, so a new normaliser only has to write the file and its
 release id; it also tolerates the property-chain lines (`R o R SubPropertyOf: R`, 9 in this file) by skipping them.
 
 ## Results
@@ -190,6 +190,6 @@ IBEX, account `pi-hohndor`, one GPU (V100 or A100) per job, results under
 `runs/deepgozero_swissprot/reproduction.md` and `runs/deepgozero_swissprot_zeroshot/reproduction.md` then hold
 published vs obtained for all 50 targets.  Every miss needs its cause investigated (docs/reproductions.md says
 how the DiamondScore AUPR was handled), and the results table has to be added to `docs/reproductions.md` and
-this report.  To run only one aspect before the others are ready use `protfunc run ... --aspect mf` (the other
+this report.  To run only one aspect before the others are ready use `deepgolab run ... --aspect mf` (the other
 aspects of the full recipe would abort on the missing cache entry).
 

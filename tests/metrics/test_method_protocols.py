@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from protfunc.registry import resolve
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.registry import resolve
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 
 def pair(scores, labels):

@@ -7,15 +7,15 @@ from pathlib import Path
 
 import pytest
 import yaml
-from protfunc.datasets import SNAPSHOT_DIR, build_dataset
-from protfunc.datasets.deepfri import (
+from deepgolab.datasets import SNAPSHOT_DIR, build_dataset
+from deepgolab.datasets.deepfri import (
     build_ec,
     build_go,
     read_annotations,
     read_fasta,
     read_identity_flags,
 )
-from protfunc.snapshot import Snapshot
+from deepgolab.snapshot import Snapshot
 
 OBO = Path(__file__).resolve().parents[1] / "fixtures" / "data" / "mini.obo"
 
@@ -156,7 +156,7 @@ def test_go_builder(tmp_path, server, store):
 def test_go_dataset_save_load_keeps_structure_view(tmp_path, server, store):
     ds = build_go(_snapshot(tmp_path, server, "go"), hits=False)
     ds.save(tmp_path / "out")
-    from protfunc.datasets.base import Dataset
+    from deepgolab.datasets.base import Dataset
 
     back = Dataset.load(tmp_path / "out")
     assert back.proteins.views["structure"] == {p: p for p in ds.proteins.ids.tolist()}
@@ -187,7 +187,7 @@ def _real():
     if not os.environ.get("PROTFUNC_DATA") or not all(
         r.sha256 and s.archive_path(r.name).exists() for r in s.spec.resources
     ):
-        pytest.skip("data not downloaded (protfunc data fetch deepfri)")
+        pytest.skip("data not downloaded (deepgolab data fetch deepfri)")
     return s
 
 

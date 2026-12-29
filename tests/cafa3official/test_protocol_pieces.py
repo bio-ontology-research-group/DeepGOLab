@@ -12,9 +12,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc._recipe.weights import cafa2_eia
-from protfunc.run import _covered_only
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab._recipe.weights import cafa2_eia
+from deepgolab.run import _covered_only
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 
 class TinyOntology:
@@ -100,7 +100,7 @@ def test_blast_wrapper_identity_of_a_point_mutant(tmp_path):
     """blastp of a 60-residue protein against itself and a copy with 3 substitutions: identity 100 and 95
     percent
     (57/60 identical positions in an ungapped alignment of the whole length)."""
-    from protfunc.tools import blast_bindir as blast
+    from deepgolab.tools import blast_bindir as blast
 
     s = "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTGQQDLSGQVALYEAAAHQ"[:60]
     mut = list(s)

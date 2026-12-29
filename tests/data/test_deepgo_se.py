@@ -9,11 +9,11 @@ import pytest
 
 pd = pytest.importorskip("pandas")
 
-from protfunc.datasets.base import Dataset
-from protfunc.datasets.deepgozero import ESM2_VIEW, build_se
-from protfunc.features.store import seq_key
+from deepgolab.datasets.base import Dataset
+from deepgolab.datasets.deepgozero import ESM2_VIEW, build_se
+from deepgolab.features.store import seq_key
 import yaml
-from protfunc.snapshot import Snapshot
+from deepgolab.snapshot import Snapshot
 from test_builders import OBO, pkl  # noqa: E402
 
 
@@ -122,7 +122,7 @@ def test_without_esm2_column_there_is_no_embedding_view(tmp_path, server, store)
 
 def test_wrong_embedding_dimension_is_refused(tmp_path, server, store, monkeypatch):
     url, www, _ = server
-    monkeypatch.setattr("protfunc.datasets.deepgozero.ESM2_DIM", 5)
+    monkeypatch.setattr("deepgolab.datasets.deepgozero.ESM2_DIM", 5)
     pack(make_archive(tmp_path), www / "a.tar.gz")
     with pytest.raises(ValueError, match="dimension"):
         build_se(lock(tmp_path / "l.yaml", "deepgo_se", "training_data", url + "/a.tar.gz"))
@@ -136,7 +136,7 @@ def test_diamond_hits_test_vs_train_and_valid(tmp_path, monkeypatch):
 
     if shutil.which("diamond") is None:
         pytest.skip("diamond not installed")
-    from protfunc.datasets.deepgozero import _diamond_hits
+    from deepgolab.datasets.deepgozero import _diamond_hits
 
     monkeypatch.setenv("TMPDIR", str(tmp_path))
     s1 = "MKVLAAGIVGLLLAQPSFAEEKTYHIDGSNPLRRTQWYFCDNMKVLAAGIVGLLLAQ"

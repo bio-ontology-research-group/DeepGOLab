@@ -13,7 +13,7 @@ description: >
 
   Training needs a GPU, which the workstation does not have: the two `neural` predictors are
   fitted on a Slurm cluster with this same recipe and the run directory is copied back
-  (`protfunc run ... --predictions-from`, see "Running on a cluster" in docs/recipes.md).
+  (`deepgolab run ... --predictions-from`, see "Running on a cluster" in docs/recipes.md).
 
 snapshot: cafa3_deepgoplus.yaml
 dataset: cafa3_deepgoplus

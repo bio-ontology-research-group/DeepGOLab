@@ -8,9 +8,9 @@ Hits (query target pident bitscore evalue):
 """
 import numpy as np
 import pytest
-from protfunc.predictors import AlignmentTransfer, DiamondScore, NaivePredictor
-from protfunc.registry import resolve
-from protfunc.types import OntologyMismatch  # noqa: F401
+from deepgolab.predictors import AlignmentTransfer, DiamondScore, NaivePredictor
+from deepgolab.registry import resolve
+from deepgolab.types import OntologyMismatch  # noqa: F401
 from transfer_standin import dense, pset, read_hits, read_labels
 
 
@@ -88,7 +88,7 @@ def test_knn_vote_variants(data):
 def test_exclude_self_and_registry(data):
     train, labels, _ = data
     import polars as pl
-    from protfunc.hits import HitTable
+    from deepgolab.hits import HitTable
 
     hits = HitTable(pl.DataFrame({"query": ["t1", "t1"], "target": ["t1", "t2"], "pident": [100.0, 50.0],
                                   "bitscore": [500.0, 100.0], "evalue": [0.0, 1e-20]}))

@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import scipy.sparse as sp
-from protfunc.replay import ScoreRecipe, maximum_separation
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.replay import ScoreRecipe, maximum_separation
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 try:
     from benchmarks import check
@@ -76,7 +76,7 @@ def replay_distances(
     truth: ProteinTermMatrix | None = None,
     clean_root: Path | None = None,
 ) -> dict:
-    """Replay distances -> calls via protfunc.replay.maximum_separation and verify/score."""
+    """Replay distances -> calls via deepgolab.replay.maximum_separation and verify/score."""
     x = np.asarray(distances, dtype=float)
     if x.shape != (len(proteins), len(ec_terms)):
         raise ValueError(f"Expected distance matrix shape {(len(proteins), len(ec_terms))}, got {x.shape}")

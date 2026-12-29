@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 import numpy as np
-from protfunc.datasets._convert import frame_columns
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS, Recipe
+from deepgolab.datasets._convert import frame_columns
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS, Recipe
 from sklearn.metrics import roc_auc_score
 
 

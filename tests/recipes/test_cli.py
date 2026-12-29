@@ -1,4 +1,4 @@
-"""The ``protfunc`` command line, driven through click's CliRunner.
+"""The ``deepgolab`` command line, driven through click's CliRunner.
 
 Expected values are hand-computed on the fixture ontology ``tests/fixtures/ontology`` (see the
 docstring of each test), not read back from the code under test.
@@ -12,8 +12,8 @@ import numpy as np
 import polars as pl
 import pytest
 from click.testing import CliRunner
-from protfunc.cli import main
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.cli import main
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "ontology"
 OLD, NEW = FIXTURES / "old.obo", FIXTURES / "new.obo"
@@ -27,7 +27,7 @@ def runner() -> CliRunner:
 
 def _matrices(tmp_path: Path) -> tuple[Path, Path]:
     """One protein; truth GO:0000003, prediction GO:0000003 at 0.9 and GO:0000005 at 0.4."""
-    from protfunc._release import obo_release_id
+    from deepgolab._release import obo_release_id
 
     space = TermSpace(obo_release_id(OLD, name="go"), np.asarray(MF, dtype=object))
     truth = ProteinTermMatrix.from_triples(["A"], space, [("A", "GO:0000003", 1.0)], kind="labels")
@@ -103,7 +103,7 @@ def test_rebase_report(runner, tmp_path):
 def test_rebase_moves_an_annotation_matrix(runner, tmp_path):
     """GO:0000003 is an alt_id of GO:0000002 in the new release, so the two columns merge with max:
     one protein with both terms keeps one non-zero entry."""
-    from protfunc._release import obo_release_id
+    from deepgolab._release import obo_release_id
 
     space = TermSpace(obo_release_id(OLD, name="go"), np.asarray(["GO:0000002", "GO:0000003"], dtype=object))
     m = ProteinTermMatrix.from_triples(["A"], space, [("A", "GO:0000002", 1.0), ("A", "GO:0000003", 1.0)],
@@ -132,7 +132,7 @@ def test_split_with_diamond_and_leak_report(runner, tmp_path):
     report = json.loads((tmp_path / "s" / "leak_report.json").read_text())
     assert report["max_identity"] < 50.0
     assert report["hits_tool"] == "diamond" and report["hits_version"]
-    from protfunc.types import Split
+    from deepgolab.types import Split
 
     split = Split.load(tmp_path / "s" / "split.parquet")
     folds = dict(zip(split.proteins.tolist(), split.fold.tolist()))

@@ -2,7 +2,7 @@
 import numpy as np
 import scipy.sparse as sp
 
-from protfunc.datasets.base import SparseView
+from deepgolab.datasets.base import SparseView
 
 
 def test_get_keeps_order_duplicates_and_gives_empty_rows_for_unknown_ids():

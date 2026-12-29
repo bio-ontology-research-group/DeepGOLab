@@ -1,7 +1,7 @@
 """BLAST+, HMMER and Foldseek wrappers on the 215 Swiss-Prot sequences of tests/fixtures/splits.
 
 The binaries are not bundled; every test that needs one is skipped when it is missing (and
-`protfunc.tools.require` also looks under `$PROTFUNC_DATA/tools/<package>/bin`).  The parser tests
+`deepgolab.tools.require` also looks under `$PROTFUNC_DATA/tools/<package>/bin`).  The parser tests
 need no binary at all: they read hand-written tool output whose expected values are in the comment.
 """
 import shutil
@@ -9,9 +9,9 @@ from pathlib import Path
 
 import polars as pl
 import pytest
-from protfunc import tools
-from protfunc.hits import HitTable
-from protfunc.tools import blast, foldseek, hmmer
+from deepgolab import tools
+from deepgolab.hits import HitTable
+from deepgolab.tools import blast, foldseek, hmmer
 
 pytestmark = pytest.mark.tools
 FASTA = Path(__file__).parents[1] / "fixtures" / "splits" / "swissprot_215.fasta"
@@ -69,7 +69,7 @@ def test_blastp_records_its_version_and_command(tmp_path):
 @needs_blast
 def test_blastp_and_diamond_agree_on_the_self_hits(tmp_path):
     """Both tools must find every sequence against itself at 100 % identity."""
-    from protfunc.tools import diamond
+    from deepgolab.tools import diamond
 
     b = blast.search(FASTA, FASTA, tmp_path / "b", max_target_seqs=5).table
     d = diamond.search(FASTA, FASTA, tmp_path / "d", max_target_seqs=5).table
@@ -154,7 +154,7 @@ def test_foldseek_version_is_recorded():
 
 
 def test_foldseek_parser_scales_fident_to_a_percentage(tmp_path):
-    """Foldseek's `fident` is a fraction; every protfunc hit table carries `pident` in percent."""
+    """Foldseek's `fident` is a fraction; every deepgolab hit table carries `pident` in percent."""
     f = tmp_path / "hits.tsv"
     f.write_text(
         "1abc_A.pdb\t2xyz_B.pdb\t0.42\t120\t1e-12\t180.5\t150\t200\t11\t130\t21\t140\t0.78\n"

@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from protfunc.recipe import Recipe
+from deepgolab.recipe import Recipe
 
 RECIPES = Path(__file__).resolve().parents[2] / "recipes"
 

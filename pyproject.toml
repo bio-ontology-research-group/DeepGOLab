@@ -3,9 +3,10 @@ requires = ["maturin>=1.7,<2"]
 build-backend = "maturin"
 
 [project]
-name = "protfunc"
+name = "deepgolab"
 version = "0.1.0"
-description = "Composable protein function prediction: ontology, snapshots, splits, encoders, predictors, combiners, metrics, recipes"
+description = "DeepGO Lab builds and evaluates protein function prediction methods from reproducible recipes."
+readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 dependencies = [
@@ -19,6 +20,10 @@ dependencies = [
   "tqdm",
 ]
 
+[project.urls]
+Repository = "https://github.com/bio-ontology-research-group/DeepGOLab"
+Documentation = "https://github.com/bio-ontology-research-group/DeepGOLab/blob/main/docs/methods.md"
+
 [project.optional-dependencies]
 nn = ["torch>=2.3", "transformers>=4.44", "safetensors", "sentencepiece", "protobuf"]
 replay = ["h5py", "obonet", "networkx", "biopython", "fair-esm==2.0.1", "requests"]
@@ -29,12 +34,13 @@ data = ["pandas>=1.5"]
 dev = ["pytest>=8", "pytest-xdist", "ruff", "maturin>=1.7,<2", "cafaeval", "pandas"]
 
 [project.scripts]
-protfunc = "protfunc.cli:main"
+deepgolab = "deepgolab.cli:main"
+protfunc = "deepgolab.cli:main"
 
 [tool.maturin]
 manifest-path = "crates/pf-py/Cargo.toml"
 python-source = "python"
-module-name = "protfunc._core"
+module-name = "deepgolab._core"
 features = ["pyo3/extension-module"]
 
 [tool.pytest.ini_options]

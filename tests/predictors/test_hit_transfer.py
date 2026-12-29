@@ -13,8 +13,8 @@ assertion is the arithmetic.
 """
 import numpy as np
 import pytest
-from protfunc.predictors import HitTransfer
-from protfunc.registry import resolve
+from deepgolab.predictors import HitTransfer
+from deepgolab.registry import resolve
 from transfer_standin import dense, pset, read_hits, read_labels
 
 L10_HALF = 0.3010299956639812  # -log10(0.5)
@@ -156,8 +156,8 @@ def test_missing_identity_column_is_a_clear_error(data):
     and >= 0"; both the general predictor and the AlignmentTransfer presets now name the column.
     """
     import polars as pl
-    from protfunc.hits import HitTable
-    from protfunc.predictors import BlastBaseline
+    from deepgolab.hits import HitTable
+    from deepgolab.predictors import BlastBaseline
 
     train, labels, _ = data
     bare = HitTable(pl.DataFrame({"query": ["q1"], "target": ["t1"], "bitscore": [100.0],

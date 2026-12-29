@@ -39,9 +39,9 @@ Five differences, each of which alone moves Fmax by more than any reasonable tol
    (`go.obo` with `data-version 2016-01-16` in the tarball).
 3. **The embeddings.**  SeqVec (ELMo, 1024-d, mean over residues) and ProtBert (1024-d).  We use
    ESM-2 650M (1280-d) and ProtT5-XL-U50 (1024-d).  Neither of the two published language models is
-   in the protfunc featurizer set, and the paper gives no number for ESM-2 or ProtT5.
+   in the deepgolab featurizer set, and the paper gives no number for ESM-2 or ProtT5.
 4. **The evaluation.**  CAFA3's assessment tool with 10,000 bootstrap samples and 95 % confidence
-   intervals, against `protfunc.metrics.deepgo_eval` (the DeepGO scripts' conventions) and
+   intervals, against `deepgolab.metrics.deepgo_eval` (the DeepGO scripts' conventions) and
    `cafa_eval` (the cafaeval conventions) here.  The paper's own discussion (lines 227-235) says
    that its difference to the official CAFA3 NK numbers "most likely" comes from how Fmax is
    computed.
@@ -56,7 +56,7 @@ What *is* reproduced exactly is the method, not a number: the reliability index
 with `d` the Euclidean distance between mean-pooled embeddings (Eqn. 4, line 726), `k` the number
 of hits (ties at the k-th distance included, lines 727-729: "When multiple pairs reached the same distance, all were considered"), `l` the number of hits annotated with
 `p`, and *all* terms of *all* hits transferred ("instead of only the most frequent one", line 727).
-`protfunc.predictors.knn.EmbeddingKNN(weighting="gopredsim")` implements exactly this and is tested
+`deepgolab.predictors.knn.EmbeddingKNN(weighting="gopredsim")` implements exactly this and is tested
 against hand-computed values in `tests/transfer/test_embedding_knn.py`; the whole path from the
 featurizer through the store to the scored matrix is checked against an independent numpy
 computation in `tests/embed/test_recipe_features.py`.

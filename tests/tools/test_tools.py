@@ -4,9 +4,9 @@ from pathlib import Path
 
 import polars as pl
 import pytest
-from protfunc import tools
-from protfunc.splits import DROPPED, identity_split, leak_report
-from protfunc.tools import diamond, mmseqs
+from deepgolab import tools
+from deepgolab.splits import DROPPED, identity_split, leak_report
+from deepgolab.tools import diamond, mmseqs
 
 pytestmark = pytest.mark.tools
 FASTA = Path(__file__).parents[1] / "fixtures" / "splits" / "swissprot_215.fasta"

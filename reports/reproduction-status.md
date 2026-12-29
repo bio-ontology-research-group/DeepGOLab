@@ -44,7 +44,7 @@ Both validation rules select the same epoch in all four runs, which rules out th
 
 ## 3. Which parts of the 11 methods are reusable?
 
-[Shared score recipes](../recipes/benchmarks/scores.yaml) run through [one loader](../python/protfunc/replay.py). A prediction file must contain every test identifier. An explicit empty row represents abstention. Protein order may differ. The scorer checks the ontology release, finite probabilities and binary truth. The loader does not verify the biological split, model weights or provenance by itself. The full model training interfaces for these methods are still incomplete.
+[Shared score recipes](../recipes/benchmarks/scores.yaml) run through [one loader](../python/deepgolab/replay.py). A prediction file must contain every test identifier. An explicit empty row represents abstention. Protein order may differ. The scorer checks the ontology release, finite probabilities and binary truth. The loader does not verify the biological split, model weights or provenance by itself. The full model training interfaces for these methods are still incomplete.
 
 | Method | Evidence | Outstanding work |
 |---|---|---|

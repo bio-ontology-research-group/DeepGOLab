@@ -2,9 +2,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from protfunc.recipe import Recipe
-from protfunc.registry import build
-from protfunc.types import TermSpace
+from deepgolab.recipe import Recipe
+from deepgolab.registry import build
+from deepgolab.types import TermSpace
 
 torch = pytest.importorskip("torch")
 
@@ -50,7 +50,7 @@ def test_comparison_builds_both_models():
 
 
 def test_clean_projection_matches_published_layer_order():
-    from protfunc.clean import project
+    from deepgolab.clean import project
 
     net = torch.nn.Sequential()
     for i, (a, b) in enumerate([(8, 6), (6, 6), (6, 3)], 1):

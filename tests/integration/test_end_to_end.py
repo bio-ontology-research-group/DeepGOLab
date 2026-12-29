@@ -29,8 +29,8 @@ import numpy as np
 import polars as pl
 import pytest
 from mini_dataset import TEST, TRAIN, VALID
-from protfunc.recipe import Recipe
-from protfunc.run import run_recipe
+from deepgolab.recipe import Recipe
+from deepgolab.run import run_recipe
 
 RECIPE = """
 name: mini
@@ -108,7 +108,7 @@ def test_run_directory_contents(report):
 
 
 def test_predictions_are_the_hand_computed_scores(report):
-    from protfunc.types import ProteinTermMatrix
+    from deepgolab.types import ProteinTermMatrix
 
     m = ProteinTermMatrix.load(report.out_dir / "predictions" / "diamond_score__mf__test.npz")
     scores = dict(zip(m.terms.terms.tolist(), np.asarray(m.matrix[0].todense()).ravel().tolist()))
@@ -124,7 +124,7 @@ def test_manifest_is_complete(report):
     assert man["ontology"]["release_id"].startswith("go:2020-01-01:")
     assert man["ontology"]["relations"] == ["is_a"]
     assert man["dataset"]["ontology_release"] == man["ontology"]["release_id"]
-    assert man["library"]["protfunc"] and man["library"]["python"]
+    assert man["library"]["deepgolab"] and man["library"]["python"]
     assert "commit" in man["library"] and "dirty" in man["library"]
     assert set(man["tools"]) == {"diamond", "mmseqs"}
     assert man["seeds"] == {"recipe": 0}

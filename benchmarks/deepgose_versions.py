@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 
 import numpy as np
-from protfunc.metrics import deepgo_eval
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.metrics import deepgo_eval
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 REPORTS = Path(__file__).resolve().parents[1] / "reports"
 JOURNAL = "https://www.nature.com/articles/s42256-024-00795-w/tables/"

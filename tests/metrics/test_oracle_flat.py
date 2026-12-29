@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from protfunc.metrics import flat_fmax, macro_aupr, pair_aupr, term_centric
+from deepgolab.metrics import flat_fmax, macro_aupr, pair_aupr, term_centric
 
 sklearn_metrics = pytest.importorskip("sklearn.metrics")
 
@@ -119,7 +119,7 @@ def distinct(synth_ont):
     no sparse implementation can reproduce; with distinct scores the question does not arise.
     """
     import scipy.sparse as sp
-    from protfunc.types import ProteinTermMatrix, TermSpace
+    from deepgolab.types import ProteinTermMatrix, TermSpace
 
     rng = np.random.default_rng(99)
     n_prot, n_term = 20, 30

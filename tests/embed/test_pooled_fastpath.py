@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from protfunc.features.plm import PLMEmbedding
+from deepgolab.features.plm import PLMEmbedding
 
 SEQS = ["MKV", "MKVALITER" * 3, "ACDEFGHIKLMNPQRSTVWY", "M" * 40, "MKWVTFISLLFLFSSAYSRGV"]
 

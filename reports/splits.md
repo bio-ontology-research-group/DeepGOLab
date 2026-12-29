@@ -5,11 +5,11 @@
   (GraphPart step ii), size-aware seeded group-to-fold assignment, CSR builder (symmetric, deduplicated),
   `prune` (GraphPart step iv, move + drop, counts moved/dropped), parallel per-node max identity between two
   folds (leak report). Rayon pool honours `PROTFUNC_THREADS`. 10 Rust tests.
-* `crates/pf-py/src/split.rs`: bindings `protfunc._core.split.{components, capped_single_linkage, assign_groups,
+* `crates/pf-py/src/split.rs`: bindings `deepgolab._core.split.{components, capped_single_linkage, assign_groups,
   prune, max_identity_between, DROPPED}` on numpy arrays, GIL released (`py.detach`).
-* `python/protfunc/splits.py`: `random_split, group_split, identity_groups, identity_split, time_split,
+* `python/deepgolab/splits.py`: `random_split, group_split, identity_groups, identity_split, time_split,
   species_split, fixed_split, term_holdout, leak_report` (+ `max_identity_to_fold`, `TermHoldout`), all
-  `@register("split", name)`. `python/protfunc/tools/{__init__,diamond,mmseqs}.py`.
+  `@register("split", name)`. `python/deepgolab/tools/{__init__,diamond,mmseqs}.py`.
 * `docs/splits.md`, tests in `tests/splits`, `tests/tools`, fixture `tests/fixtures/splits/swissprot_215.fasta`
   (47 kB, 215 Swiss-Prot sequences, fetched 2026-12-25 from the UniProt REST stream endpoint; queries and
   sha256 in the README next to it), `tests/splits/bench_splits.py`.

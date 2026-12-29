@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from protfunc.recipe import DEFAULT_TOLERANCE, Recipe
+from deepgolab.recipe import DEFAULT_TOLERANCE, Recipe
 
 RECIPES = Path(__file__).resolve().parents[2] / "recipes"
 
@@ -142,7 +142,7 @@ def test_the_committed_recipes_validate(path):
 
 
 def test_published_counts_require_propagated_deepgo_labels():
-    from protfunc.recipe import WeightSpec
+    from deepgolab.recipe import WeightSpec
 
     WeightSpec(kind="deepgo_ic", scope="published")
     with pytest.raises(ValueError, match="published counts"):
@@ -152,8 +152,8 @@ def test_published_counts_require_propagated_deepgo_labels():
 
 
 def test_published_counts_retain_parents_outside_the_eval_vocabulary():
-    from protfunc._recipe.weights import deepgo_ic_from_counts
-    from protfunc.types import TermSpace
+    from deepgolab._recipe.weights import deepgo_ic_from_counts
+    from deepgolab.types import TermSpace
 
     class Ontology:
         relations = ["is_a", "part_of"]

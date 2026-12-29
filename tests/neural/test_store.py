@@ -3,7 +3,7 @@ import time
 
 import numpy as np
 import pytest
-from protfunc.features import EmbeddingStore, encoder_id, seq_key
+from deepgolab.features import EmbeddingStore, encoder_id, seq_key
 
 
 def val(key: str, dim: int = 8) -> np.ndarray:

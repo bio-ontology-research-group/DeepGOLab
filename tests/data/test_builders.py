@@ -9,11 +9,11 @@ import yaml
 
 pd = pytest.importorskip("pandas")
 
-from protfunc._release import file_sha256
-from protfunc.datasets.cafa3 import build as build_cafa3
-from protfunc.datasets.deepgozero import _union_find_groups
-from protfunc.datasets.deepgozero import build as build_dgz
-from protfunc.snapshot import Snapshot
+from deepgolab._release import file_sha256
+from deepgolab.datasets.cafa3 import build as build_cafa3
+from deepgolab.datasets.deepgozero import _union_find_groups
+from deepgolab.datasets.deepgozero import build as build_dgz
+from deepgolab.snapshot import Snapshot
 
 OBO = Path(__file__).resolve().parents[1] / "fixtures" / "data" / "mini.obo"
 RELEASE = "go:2016-01-16:" + file_sha256(OBO)[:8]
@@ -92,7 +92,7 @@ def test_cafa3_builder(tmp_path, server, store):
     assert h.table["pident"].null_count() == 2 and h.table.filter(h.table["query"] == "T1")["bitscore"].to_list() == [50.5]
     assert ds.meta["source"]["files"]["go.obo"] == file_sha256(OBO)
     # save/load keeps all of it
-    from protfunc.datasets import Dataset
+    from deepgolab.datasets import Dataset
 
     ds.save(tmp_path / "out")
     e = Dataset.load(tmp_path / "out")
@@ -160,7 +160,7 @@ def test_deepgozero_builder(tmp_path, server, store):
     assert h.table["pident"].to_list() == [pytest.approx(41.2, abs=1e-4)] and h.table["bitscore"].to_list() == [pytest.approx(55.5)]
     assert set(ds.proteins.views) == {"sequence", "taxon", "domains", "hits:diamond_mf", "hits:diamond_bp", "hits:diamond_cc"}
     # DeepGO-SE uses the same layout; the root directory (the one holding go.obo) is found automatically
-    from protfunc.datasets.deepgozero import build_se
+    from deepgolab.datasets.deepgozero import build_se
 
     se = build_se(lock(tmp_path / "l2.yaml", "deepgo_se", "training_data", url + "/a.tar.gz"))
     assert se.name == "deepgo_se" and "nohit_mf" in se.splits

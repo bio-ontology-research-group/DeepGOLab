@@ -123,7 +123,7 @@ def _diamond_homology(
     branch_sets: dict[str, tuple[set[str], set[str], set[str]]],
     threads: int,
 ) -> dict:
-    from protfunc.tools import diamond, workdir
+    from deepgolab.tools import diamond, workdir
 
     with workdir("fri_coverage") as wd:
         q_fa, db_fa = wd / "queries.fa", wd / "pool.fa"

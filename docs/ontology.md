@@ -1,7 +1,7 @@
-# Ontology (`protfunc.ontology`)
+# Ontology (`deepgolab.ontology`)
 
 ```python
-from protfunc.ontology import Ontology, rebase_map
+from deepgolab.ontology import Ontology, rebase_map
 
 go = Ontology.load("go-basic.obo")                 # is_a + part_of; .gz works
 go.release_id                                      # 'go:2026-07-26:<8 hex of the file's sha256>'

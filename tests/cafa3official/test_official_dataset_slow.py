@@ -7,9 +7,9 @@ from __future__ import annotations
 import os
 
 import pytest
-from protfunc._release import file_sha256
-from protfunc.datasets import SNAPSHOT_DIR, build_dataset
-from protfunc.snapshot import Snapshot
+from deepgolab._release import file_sha256
+from deepgolab.datasets import SNAPSHOT_DIR, build_dataset
+from deepgolab.snapshot import Snapshot
 
 pytestmark = pytest.mark.slow
 
@@ -64,7 +64,7 @@ def test_benchmark_ground_truth_is_identical_to_the_deepgoplus_copy(ds):
     import tarfile
     from hashlib import sha256
 
-    from protfunc.datasets.cafa3_official import official_paths
+    from deepgolab.datasets.cafa3_official import official_paths
 
     P = official_paths(Snapshot.load(SNAPSHOT_DIR / "cafa3_official.yaml"))
     with tarfile.open(P["benchmark_tar"]) as tf:
@@ -80,7 +80,7 @@ def test_benchmark_ground_truth_is_identical_to_the_deepgoplus_copy(ds):
     # their test set (3,328 targets) is exactly the union of the proteins of our ground truth ...
     targets = dg.path("data_cafa") / "benchmark20171115" / "groundtruth" / "targets.txt"
     test_ids = set(targets.read_text().split())
-    from protfunc.datasets.cafa3_official import read_tar_members
+    from deepgolab.datasets.cafa3_official import read_tar_members
 
     raw = read_tar_members(P["benchmark_tar"])
     gt = {

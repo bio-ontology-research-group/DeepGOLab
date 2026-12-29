@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc.postprocess import Calibrate, Propagate, TaxonConstraints, Threshold, TopK, _fit_isotonic
-from protfunc.registry import resolve
-from protfunc.types import ProteinTermMatrix
+from deepgolab.postprocess import Calibrate, Propagate, TaxonConstraints, Threshold, TopK, _fit_isotonic
+from deepgolab.registry import resolve
+from deepgolab.types import ProteinTermMatrix
 from transfer_standin import StandInOntology, dense, space
 
 ONT = StandInOntology()

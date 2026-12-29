@@ -10,8 +10,8 @@ import os
 from pathlib import Path
 
 import pytest
-from protfunc.recipe import Recipe
-from protfunc.run import RecipeError, run_recipe
+from deepgolab.recipe import Recipe
+from deepgolab.run import RecipeError, run_recipe
 
 pytestmark = pytest.mark.slow
 

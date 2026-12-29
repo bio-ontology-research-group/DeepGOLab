@@ -6,7 +6,7 @@
   used instead of fitting the predictor.
 
 The expected goPredSim scores are recomputed here from the embeddings with plain numpy
-(``_expected_scores``), independently of ``protfunc.predictors.knn``: nearest training protein by
+(``_expected_scores``), independently of ``deepgolab.predictors.knn``: nearest training protein by
 Euclidean distance, RI(p) = (1/k) sum_{i<=l} 0.5/(0.5 + d) over the hits (ties at the k-th distance
 count, so k is the number of hits, not the requested 1), Eqn. 5 of Littmann et al. 2021.
 """
@@ -18,8 +18,8 @@ import numpy as np
 import pytest
 from mini_dataset import PROPAGATED, TEST, TRAIN
 from mini_seq_dataset import sequences  # noqa: F401  (registers the `mini_go_seq` dataset)
-from protfunc.recipe import Recipe
-from protfunc.run import RecipeError, run_recipe
+from deepgolab.recipe import Recipe
+from deepgolab.run import RecipeError, run_recipe
 
 MF_TERMS = ["GO:0000001", "GO:0000002", "GO:0000003", "GO:0000004", "GO:0000005"]
 
@@ -54,7 +54,7 @@ def _recipe(model: str, store, precomputed: bool = False) -> Recipe:
 
 def _expected_scores(model: str, store) -> dict[str, dict[str, float]]:
     """goPredSim k=1 scores of every test protein, computed with numpy from the raw embeddings."""
-    from protfunc.features import PLMEmbedding
+    from deepgolab.features import PLMEmbedding
 
     feat = PLMEmbedding(model, pooling="mean", dtype="float32", local_files_only=True,
                         store_root=str(store))

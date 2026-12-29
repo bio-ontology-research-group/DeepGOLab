@@ -14,8 +14,8 @@ import tarfile
 import numpy as np
 import pyarrow.parquet as pq
 import pytest
-from protfunc.features import package
-from protfunc.features.store import EmbeddingStore, seq_key
+from deepgolab.features import package
+from deepgolab.features.store import EmbeddingStore, seq_key
 
 SEQS = ["MKV", "ACDEFGHIKLMNPQRSTVWY", "M" * 30, "MKWVTFISLLFLFSSAYS", "GG"]
 MAX_LEN = 20
@@ -172,7 +172,7 @@ def test_the_committed_embeddings_lockfile_is_valid_and_has_no_real_url_yet():
     """
     from pathlib import Path
 
-    from protfunc.snapshot import Snapshot
+    from deepgolab.snapshot import Snapshot
 
     snap = Snapshot.load(Path(__file__).resolve().parents[2] / "snapshots" / "embeddings.yaml")
     assert set(snap.resources) == {"esm2_t33_650M", "prot_t5_xl_u50", "esm1b_t33_650M", "esm2_t36_3B"}

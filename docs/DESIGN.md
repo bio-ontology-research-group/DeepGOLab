@@ -1,6 +1,6 @@
-# protfunc design contract
+# DeepGO Lab design contract
 
-protfunc rebuilds published protein function prediction methods from interchangeable parts and scores
+DeepGO Lab rebuilds published protein function prediction methods from interchangeable parts and scores
 any method under any split and metric. Background and literature: `docs/LIBRARY_OUTLINE.md`.
 This file fixes the interfaces. If you implement a part, the Python-facing signatures here are binding;
 internal Rust design is yours. If a signature turns out to be wrong, do not silently change it: implement
@@ -10,12 +10,12 @@ the nearest working thing and write the problem into your REPORT.md.
 
 ```
 crates/pf-<area>/            pure Rust (no pyo3 types), unit tests with `cargo test -p pf-<area>`
-crates/pf-py/src/<area>.rs   pyo3 bindings of that area -> Python submodule protfunc._core.<area>
+crates/pf-py/src/<area>.rs   pyo3 bindings of that area -> Python submodule deepgolab._core.<area>
 crates/pf-py/src/lib.rs      registration only; DO NOT EDIT (all five areas are already registered)
-python/protfunc/types.py     shared types (TermSpace, ProteinTermMatrix, Split, ProteinSet); DO NOT EDIT
-python/protfunc/registry.py  @register(kind, name) / resolve / build; DO NOT EDIT
-python/protfunc/predictors_base.py   Predictor ABC; DO NOT EDIT
-python/protfunc/<module>     the Python API of a part
+python/deepgolab/types.py     shared types (TermSpace, ProteinTermMatrix, Split, ProteinSet); DO NOT EDIT
+python/deepgolab/registry.py  @register(kind, name) / resolve / build; DO NOT EDIT
+python/deepgolab/predictors_base.py   Predictor ABC; DO NOT EDIT
+python/deepgolab/<module>     the Python API of a part
 tests/<area>/                pytest; tests/fixtures/<area>/ small hand-made data (< 200 kB per area)
 docs/<area>.md               short user documentation of the part (what, how, which paper conventions)
 ```
@@ -36,10 +36,10 @@ embeddings. Data root: env `PROTFUNC_DATA` (default `~/.cache/protfunc`). Nothin
   prefix removed; if absent, the `date:` header as YYYY-MM-DD; if absent, `unknown`.
 * `TermSpace.ontology` holds that id. Functions taking two term-carrying objects call
   `TermSpace.check_same_release` and raise `OntologyMismatch` if they differ. The only way across
-  releases is `protfunc.ontology.rebase` (explicit, reported).
+  releases is `deepgolab.ontology.rebase` (explicit, reported).
 * Annotation sets carry `meta["ontology"]` (release id they are valid for) and `meta["date"]`.
 
-## Part: ontology  (crate pf-ontology, python/protfunc/ontology.py)
+## Part: ontology  (crate pf-ontology, python/deepgolab/ontology.py)
 
 ```python
 class Ontology:
@@ -87,7 +87,7 @@ primary; obsolete in `new` with exactly one `replaced_by` that resolves → that
 the set of their nearest ancestors in `old` (along old.relations) that map by the earlier rules; rule
 `lifted`. A term split into several is never guessed.
 
-## Part: annotations and snapshots  (crate pf-annot, python/protfunc/annotations.py, snapshot.py, datasets/)
+## Part: annotations and snapshots  (crate pf-annot, python/deepgolab/annotations.py, snapshot.py, datasets/)
 
 ```python
 EXPERIMENTAL = ("EXP","IDA","IPI","IMP","IGI","IEP","TAS","IC")   # the DeepGO/CAFA3 convention
@@ -134,12 +134,12 @@ class Snapshot:
     def assert_not_after(self, cutoff: date, names=None) -> None   # raises LeakError if any used resource has as_of > cutoff
     def ontology(self, name="go", relations=("is_a","part_of")) -> Ontology
 ```
-`python/protfunc/datasets/` holds dataset builders registered as `@register("dataset", name)`; each returns
+`python/deepgolab/datasets/` holds dataset builders registered as `@register("dataset", name)`; each returns
 a `Dataset` (proteins: ProteinSet, annotations or labels per aspect, ontology, split(s), meta) built only
 from a Snapshot. First builders: `cafa3` (DeepGOPlus's published CAFA3 files), `deepgozero_swissprot`
 (DeepGOZero's published 50 %-identity split files), `netgo2`.
 
-## Part: metrics  (crate pf-metrics, python/protfunc/metrics.py)
+## Part: metrics  (crate pf-metrics, python/deepgolab/metrics.py)
 
 All take `pred` (kind="scores") and `truth` (kind="labels") with the same ontology release; rows are
 aligned by protein id inside the function (proteins in truth but not in pred count as "no prediction").
@@ -170,7 +170,7 @@ Every metric is also registered (`@register("metric", "cafa.fmax")` ...) under a
 `cafa.fmax`, `cafa.wfmax`, `cafa.smin`, `deepgo.fmax`, `deepgo.smin`, `deepgo.aupr`, `term.auroc_macro`,
 `term.aupr_macro`, `flat.fmax`, `pair.aupr_micro`. A bare "Fmax" does not exist.
 
-## Part: splits  (crate pf-split, python/protfunc/splits.py, python/protfunc/tools/)
+## Part: splits  (crate pf-split, python/deepgolab/splits.py, python/deepgolab/tools/)
 
 ```python
 # tools: thin, version-recording wrappers around external binaries
@@ -197,7 +197,7 @@ def leak_report(split, hits: HitTable, bins=(30, 40, 50, 70, 90, 95)) -> dict
     # the max, the fraction of test proteins above each bin, and the hit-table tool/version; also stored in split.leak_report
 ```
 
-## Part: transfer predictors and baselines  (crate pf-transfer, python/protfunc/predictors/)
+## Part: transfer predictors and baselines  (crate pf-transfer, python/deepgolab/predictors/)
 
 ```python
 @register("predictor","naive")        NaivePredictor()                 # term frequency in training labels (CAFA naive)
@@ -209,11 +209,11 @@ The hits view gives, for a list of query ids, the HitTable rows of those queries
 proteins; `fit` stores the propagated-or-not training labels as given; hits to non-training proteins are
 ignored (and counted). Score transfer over millions of hits runs in Rust.
 
-`protfunc.postprocess`: `@register("postprocess","propagate")`, `"taxon_constraints"`, `"calibrate"`.
-`protfunc.combine`: `@register("combiner","weighted_sum")` (alpha per aspect tuned on validation, DeepGOPlus),
+`deepgolab.postprocess`: `@register("postprocess","propagate")`, `"taxon_constraints"`, `"calibrate"`.
+`deepgolab.combine`: `@register("combiner","weighted_sum")` (alpha per aspect tuned on validation, DeepGOPlus),
 `"logistic_stack"`, `"gbdt_stack"`, `"ltr"`; a combiner is itself a `Predictor` built from predictors.
 
-## Part: neural  (python/protfunc/features/, python/protfunc/nn/, extra `nn`)
+## Part: neural  (python/deepgolab/features/, python/deepgolab/nn/, extra `nn`)
 
 ```python
 class Featurizer: id: str ; def compute(self, proteins: ProteinSet) -> view     # cached in EmbeddingStore by content hash
@@ -228,11 +228,11 @@ class TrainerConfig(pydantic): epochs, batch_size, lr, weight_decay, optimizer, 
 ```
 Device "auto" = cuda if available else cpu. Everything must run on CPU for tests.
 
-## Part: recipes and CLI  (python/protfunc/recipe.py, cli.py, recipes/*.yaml)
+## Part: recipes and CLI  (python/deepgolab/recipe.py, cli.py, recipes/*.yaml)
 
 A recipe is YAML validated by pydantic: `snapshot`, `dataset`, `ontology{relations}`, `labels{evidence,
 propagate, min_count}`, `split`, `predictors[]`, `combiner`, `postprocess[]`, `metrics[]`,
-`targets[{metric, aspect, value, tolerance, source}]`. `protfunc run recipe.yaml --out runs/<name>` writes
+`targets[{metric, aspect, value, tolerance, source}]`. `deepgolab run recipe.yaml --out runs/<name>` writes
 predictions, a metrics table, `manifest.json` (every release id, sha256, tool version, parameter, seed,
 git commit) and `reproduction.md` (published vs obtained, pass/fail per target).
 
@@ -246,6 +246,6 @@ git commit) and `reproduction.md` (published vs obtained, pass/fail per target).
 
 ## Shared helpers already written (use, do not re-implement)
 
-* `protfunc._release.obo_release_id(path, name=None)` and `file_sha256(path)`.
-* `protfunc.hits.HitTable` (polars table: query, target, pident, length, evalue, bitscore, qlen, tlen, qcov, tcov).
-* `protfunc.types`, `protfunc.registry`, `protfunc.predictors_base`.
+* `deepgolab._release.obo_release_id(path, name=None)` and `file_sha256(path)`.
+* `deepgolab.hits.HitTable` (polars table: query, target, pident, length, evalue, bitscore, qlen, tlen, qcov, tcov).
+* `deepgolab.types`, `deepgolab.registry`, `deepgolab.predictors_base`.

@@ -11,9 +11,9 @@ import numpy as np
 import torch
 import yaml
 from check import pinned
-from protfunc.nn.losses import PURankingMulti
-from protfunc.nn.predictor import NeuralPredictor
-from protfunc.types import TermSpace
+from deepgolab.nn.losses import PURankingMulti
+from deepgolab.nn.predictor import NeuralPredictor
+from deepgolab.types import TermSpace
 from pugo import HERE, convert
 
 

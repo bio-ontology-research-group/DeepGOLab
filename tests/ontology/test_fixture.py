@@ -8,8 +8,8 @@ import polars as pl
 import pyarrow as pa
 import pytest
 from ontology_conftest import FIX, as_dict, g, matrix
-from protfunc.ontology import Ontology, rebase_map
-from protfunc.types import OntologyMismatch, ProteinTermMatrix, TermSpace
+from deepgolab.ontology import Ontology, rebase_map
+from deepgolab.types import OntologyMismatch, ProteinTermMatrix, TermSpace
 
 
 def ids(*n):
@@ -183,7 +183,7 @@ def test_rebase_apply_merges_with_max(old, new):
 
 
 class FakeAnnotations:
-    """Stand-in for protfunc.annotations.AnnotationSet (another work package)."""
+    """Stand-in for deepgolab.annotations.AnnotationSet (another work package)."""
 
     def __init__(self, table, meta):
         self.table, self.meta = table, meta

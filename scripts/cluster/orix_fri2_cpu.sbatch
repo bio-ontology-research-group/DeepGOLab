@@ -13,5 +13,5 @@ PYTHON=${PYTHON:-/mnt/data/u/hohndor/protfunc-embed/env/bin/python}
 out=fri2/branches/sequence
 if [[ ${2-} == --pilot ]]; then out="fri2/cpu-pilot-$SLURM_JOB_ID"; fi
 lscpu | grep 'Model name'
-time srun "$PYTHON" -u -m protfunc.methods recipes/methods/deepfri2-sequence.yaml train \
+time srun "$PYTHON" -u -m deepgolab.methods recipes/methods/deepfri2-sequence.yaml train \
     --root fri2 --out "$out" --aspect "$@"

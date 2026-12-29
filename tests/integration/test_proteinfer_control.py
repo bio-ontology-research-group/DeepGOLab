@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "benchmarks"

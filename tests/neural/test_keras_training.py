@@ -4,9 +4,9 @@ import math
 import numpy as np
 import pytest
 import torch
-from protfunc.nn.data import EpochBatches
-from protfunc.nn.encoders import DeepGOCNN
-from protfunc.nn.trainer import TrainerConfig, make_optimizer
+from deepgolab.nn.data import EpochBatches
+from deepgolab.nn.encoders import DeepGOCNN
+from deepgolab.nn.trainer import TrainerConfig, make_optimizer
 
 
 def test_keras_adam_matches_uncorrected_denominator():

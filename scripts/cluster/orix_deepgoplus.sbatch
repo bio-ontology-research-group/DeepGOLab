@@ -22,8 +22,8 @@ import sys
 from pathlib import Path
 
 import torch
-from protfunc.recipe import Recipe
-from protfunc.run import run_recipe
+from deepgolab.recipe import Recipe
+from deepgolab.run import run_recipe
 
 logging.basicConfig(level=logging.INFO)
 assert torch.cuda.is_available()

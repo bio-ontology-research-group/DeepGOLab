@@ -5,8 +5,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from protfunc.ontology import Ontology
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.ontology import Ontology
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 FIX = Path(__file__).parents[1] / "fixtures" / "ontology"
 

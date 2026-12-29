@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
-from protfunc.cli import main
-from protfunc.methods import execute, load_method, plan
+from deepgolab.cli import main
+from deepgolab.methods import execute, load_method, plan
 from pydantic import ValidationError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -106,7 +106,7 @@ def test_graph_activation_and_label_contract(tmp_path, monkeypatch):
 
 
 def test_trainer_digest(tmp_path):
-    from protfunc.fri2 import trainer_digest
+    from deepgolab.fri2 import trainer_digest
 
     (tmp_path / "configs").mkdir()
     cfg = tmp_path / "configs/sequence.yaml"
@@ -117,7 +117,7 @@ def test_trainer_digest(tmp_path):
 
 
 def test_merged_requires_both_complete_splits(tmp_path):
-    from protfunc.fri1 import shards
+    from deepgolab.fri1 import shards
 
     for name, n in [("packed", 3), ("swiss-packed", 2)]:
         folder = tmp_path / name
@@ -138,7 +138,7 @@ def test_merged_requires_both_complete_splits(tmp_path):
 
 
 def test_clean_release_only_and_integrity(tmp_path):
-    from protfunc.clean import verify
+    from deepgolab.clean import verify
 
     spec = load_method(RECIPES / "clean.yaml")
     with pytest.raises(ValueError):
@@ -160,21 +160,21 @@ def test_clean_release_only_and_integrity(tmp_path):
     ],
 )
 def test_target_counts(method, path, aspect, matched):
-    from protfunc.comparison import comparisons
+    from deepgolab.comparison import comparisons
 
     rows = comparisons(method, aspect, json.loads((ROOT / path).read_text()))
     assert sum(r["within_tolerance"] for r in rows) == matched
 
 
 def test_undefined_metric_is_not_a_match():
-    from protfunc.comparison import comparisons
+    from deepgolab.comparison import comparisons
 
     row = comparisons("deepfri", "bp", {"bp": dict(published=0.399, fmax=None, grouped_ties=0.399)})[0]
     assert row["within_tolerance"] is None
 
 
 def test_pfresgo_requires_release(tmp_path):
-    from protfunc.pfresgo import checked
+    from deepgolab.pfresgo import checked
 
     spec = load_method(RECIPES / "pfresgo.yaml")
     with pytest.raises(ValueError, match="released"):
@@ -207,7 +207,7 @@ def test_published_evaluator_checks():
 
 def test_deepfri_rejects_wrong_split_and_trial(tmp_path):
     import numpy as np
-    from protfunc.fri1 import check_prediction
+    from deepgolab.fri1 import check_prediction
 
     path = tmp_path / "mf.npz"
     np.savez(path, training_source="PDB-GO", pilot=False)
@@ -226,7 +226,7 @@ def test_deepfri_rejects_wrong_split_and_trial(tmp_path):
 def test_cafa3_historical_recipe_preserves_comparison(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     from deepgoplus_controls import controls
-    from protfunc.recipe import Recipe
+    from deepgolab.recipe import Recipe
 
     recipe = Recipe.load(ROOT / "recipes/deepgoplus_cafa3_keras_adam.yaml")
     expected = Recipe.model_validate(dict(controls())["keras_adam"])
@@ -235,7 +235,7 @@ def test_cafa3_historical_recipe_preserves_comparison(monkeypatch):
 
 
 def test_released_protnote_reference():
-    from protfunc.comparison import comparisons
+    from deepgolab.comparison import comparisons
 
     result = json.loads((ROOT / "reports/protnote-released.json").read_text())
     assert [r["seed"] for r in result["members"]] == [12, 22, 32, 42, 52]
@@ -246,7 +246,7 @@ def test_released_protnote_reference():
 
 @pytest.mark.parametrize("aspect,expected", [("mf", True), ("bp", False), ("cc", True)])
 def test_retrained_graph_against_original(aspect, expected):
-    from protfunc.comparison import comparisons
+    from deepgolab.comparison import comparisons
 
     result = json.loads((ROOT / f"reports/deepgraphgo-{aspect}.json").read_text())
     assert result["original"] == pytest.approx(result["fmax"], abs=1e-7)
@@ -254,7 +254,7 @@ def test_retrained_graph_against_original(aspect, expected):
 
 
 def test_fri2_cpu_opt_in(monkeypatch):
-    from protfunc.fri2 import training_device
+    from deepgolab.fri2 import training_device
 
     monkeypatch.delenv("PROTFUNC_FRI2_DEVICE", raising=False)
     assert training_device("sequence", False) == "cuda"
@@ -267,7 +267,7 @@ def test_fri2_cpu_opt_in(monkeypatch):
 
 def test_fri1_control_roundtrip(tmp_path):
     import numpy as np
-    from protfunc.fri1 import check_prediction
+    from deepgolab.fri1 import check_prediction
 
     spec = load_method(RECIPES / "deepfri-merged-relu.yaml")
     (cmd,) = plan(spec, "train", tmp_path, tmp_path, "mf", ROOT, pilot=True)
@@ -306,7 +306,7 @@ def test_tale_weight_bound(monkeypatch):
 
 def test_journal_table_targets_match_training_recipes():
     import yaml
-    from protfunc.recipe import Recipe
+    from deepgolab.recipe import Recipe
 
     journal = yaml.safe_load((ROOT / "benchmarks/deepgozero-table8.yaml").read_text())
     for suffix, metric, index in [("", "table8_auc", 2), ("_zeroshot", "zero_auc", 0)]:
@@ -317,7 +317,7 @@ def test_journal_table_targets_match_training_recipes():
 
 
 def test_roc_replay():
-    from protfunc.deepgozero_table import curve_auc
+    from deepgolab.deepgozero_table import curve_auc
 
     assert curve_auc({"fpr": [0, 0, 1], "tpr": [0, 0.5, 1]}) == 0.75
     for bad in ([0, 1, 0], [0, 2, 1], [0, 0.2], [0, float("nan"), 1]):
@@ -347,7 +347,7 @@ def test_tale_area_bound_covers_tied_scores(monkeypatch):
 
 
 def test_deepgozero_released_table_reproduces_journal_rounding():
-    from protfunc.comparison import comparisons
+    from deepgolab.comparison import comparisons
 
     data = json.loads((ROOT / "reports/deepgozero-journal.json").read_text())
     assert set(data) == {"mf", "bp", "cc"}
@@ -360,7 +360,7 @@ def test_deepgozero_released_table_reproduces_journal_rounding():
 
 
 def test_deepfri_undefined_diagnostic_is_separate(tmp_path):
-    from protfunc.comparison import write_comparison
+    from deepgolab.comparison import write_comparison
 
     spec = load_method(RECIPES / "deepfri-merged.yaml")
     report = json.loads((ROOT / "reports/deepfri-merged-mf.json").read_text())
@@ -384,10 +384,10 @@ def test_tale_weight_intervals_rule_out_joint_match():
 
 def test_deepgose_import_selects_supervised_classes_and_final_relation():
     import torch
-    from protfunc.deepgose import fingerprint, load_network
-    from protfunc.nn.el import ELEmbeddingScorer
-    from protfunc.nn.encoders import MLPEncoder
-    from protfunc.types import TermSpace
+    from deepgolab.deepgose import fingerprint, load_network
+    from deepgolab.nn.el import ELEmbeddingScorer
+    from deepgolab.nn.encoders import MLPEncoder
+    from deepgolab.types import TermSpace
 
     terms = TermSpace("go:test", ["GO:0000001", "GO:0000002"])
     net = MLPEncoder([3], hidden=3).eval()
@@ -409,7 +409,7 @@ def test_deepgose_import_selects_supervised_classes_and_final_relation():
 
 def test_deepgose_propagates_each_member_before_averaging():
     import numpy as np
-    from protfunc.deepgose import propagate
+    from deepgolab.deepgose import propagate
 
     a = np.array([[0.8, 0.1, 0.001]])
     b = np.array([[0.2, 0.7, 0.003]])
@@ -427,7 +427,7 @@ def test_deepgose_rejects_member_substitution(tmp_path):
 
 
 def test_deepgose_distance_and_probability_tolerances():
-    from protfunc.comparison import comparisons
+    from deepgolab.comparison import comparisons
 
     reference = dict(fmax=0.5, smin=12.0, aupr=0.5, auc=0.5)
     scores = dict(fmax=0.506, smin=12.04, aupr=0.501, auc=0.49)
@@ -436,7 +436,7 @@ def test_deepgose_distance_and_probability_tolerances():
 
 
 def test_deepgose_release_distinguishes_mislabeled_archive():
-    from protfunc.deepgose import MEMBERS, TEST_SIZE
+    from deepgolab.deepgose import MEMBERS, TEST_SIZE
 
     audit = json.loads((ROOT / "reports/deepgose-archive.json").read_text())
     weights = json.loads((ROOT / "benchmarks/deepgose-weights.json").read_text())
@@ -454,8 +454,8 @@ def test_deepgose_release_distinguishes_mislabeled_archive():
 
 def test_deepgose_journal_replay():
     import yaml
-    from protfunc.comparison import comparisons
-    from protfunc.deepgose import MEMBERS, TEST_SIZE
+    from deepgolab.comparison import comparisons
+    from deepgolab.deepgose import MEMBERS, TEST_SIZE
 
     targets = yaml.safe_load((ROOT / "benchmarks/deepgose-journal.yaml").read_text())
     results = json.loads((ROOT / "reports/deepgose-ensemble.json").read_text())

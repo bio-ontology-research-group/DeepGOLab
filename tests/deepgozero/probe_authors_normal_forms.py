@@ -15,8 +15,8 @@ ns = {}
 exec(m.group(0), ns)
 U="/mnt/data2/leechuck/protfunc-data/resources/1b/1ba1b70547b3ed5f620a001145f3bbe3cc5a9117935216a678a8dc78baecf9eb/unpacked/data"
 sys.path.insert(0,"python")
-from protfunc.axioms import read_axioms  # noqa: E402
-from protfunc.types import TermSpace  # noqa: E402
+from deepgolab.axioms import read_axioms  # noqa: E402
+from deepgolab.types import TermSpace  # noqa: E402
 
 for a in ("mf","bp","cc"):
     t=list(pd.read_pickle(f"{U}/{a}/terms.pkl")["gos"].values.flatten())

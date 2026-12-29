@@ -1,7 +1,7 @@
 name: deepgoplus_cafa3_baselines
 description: >
   Naive, DiamondBLAST and DiamondScore on the CAFA3 dataset of DeepGOPlus (Kulmanov & Hoehndorf),
-  evaluated with their own evaluate_*.py conventions (protfunc.metrics.deepgo_eval) and, as a new
+  evaluated with their own evaluate_*.py conventions (deepgolab.metrics.deepgo_eval) and, as a new
   result without targets, with the official CAFA conventions (cafa_eval, information accretion from
   the training labels).  The published numbers in `targets` come from Table 2 of the bioRxiv
   PREPRINT text (txt/kulmanov2020_deepgoplus.txt); the peer-reviewed Bioinformatics version may

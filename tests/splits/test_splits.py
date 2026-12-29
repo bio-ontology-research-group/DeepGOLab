@@ -3,10 +3,10 @@ import numpy as np
 import polars as pl
 import pytest
 import scipy.sparse as sp
-from protfunc._core import split as core
-from protfunc.hits import HitTable
-from protfunc.registry import resolve
-from protfunc.splits import (
+from deepgolab._core import split as core
+from deepgolab.hits import HitTable
+from deepgolab.registry import resolve
+from deepgolab.splits import (
     DROPPED,
     fixed_split,
     group_split,
@@ -19,7 +19,7 @@ from protfunc.splits import (
     term_holdout,
     time_split,
 )
-from protfunc.types import ProteinTermMatrix, Split, TermSpace
+from deepgolab.types import ProteinTermMatrix, Split, TermSpace
 
 
 def hits(rows, meta=None):

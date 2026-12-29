@@ -15,8 +15,8 @@ Learned mapping p(f | d) = |proteins with d and f| / |proteins with d|:
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc.predictors import MappingTransfer, read_mapping
-from protfunc.types import ProteinSet
+from deepgolab.predictors import MappingTransfer, read_mapping
+from deepgolab.types import ProteinSet
 from transfer_standin import dense, read_labels
 
 SIGS = ["D1", "D2", "D3"]

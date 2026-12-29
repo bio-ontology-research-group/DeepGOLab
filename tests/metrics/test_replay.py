@@ -5,9 +5,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from protfunc.ontology import Ontology
-from protfunc.replay import ScoreRecipe, check_out_of_fold, maximum_separation
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.ontology import Ontology
+from deepgolab.replay import ScoreRecipe, check_out_of_fold, maximum_separation
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 ROOT = Path(__file__).resolve().parents[2]
 RECIPES = ROOT / "recipes/benchmarks/scores.yaml"
@@ -76,7 +76,7 @@ def test_deepgraphgo_missing_protein_differs_from_missing_prediction():
 def test_deepfri_tie_control_matches_threshold_sweep(monkeypatch):
     pytest.importorskip("torch")
     monkeypatch.syspath_prepend(str(ROOT / "benchmarks"))
-    from protfunc.metrics import flat_fmax
+    from deepgolab.metrics import flat_fmax
     from score_fri_gearnet import grouped_fmax
 
     rng = np.random.default_rng(103)

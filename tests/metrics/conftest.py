@@ -10,7 +10,7 @@ import scipy.sparse as sp
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from protfunc.types import ProteinTermMatrix
+from deepgolab.types import ProteinTermMatrix
 from stub_ontology import StubOntology
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "metrics"

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from protfunc.replay import check_out_of_fold
+from deepgolab.replay import check_out_of_fold
 
 
 def grouped_folds(features):

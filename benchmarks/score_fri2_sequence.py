@@ -1,4 +1,4 @@
-"""Score deepFRI2 sequence predictions independently with protfunc and CAFA-evaluator."""
+"""Score deepFRI2 sequence predictions independently with deepgolab and CAFA-evaluator."""
 
 import argparse
 import hashlib
@@ -11,10 +11,10 @@ from pathlib import Path
 import numpy as np
 from cafaeval.evaluation import cafa_eval
 from fri2_sequence import BRANCHES, HERE
-from protfunc.datasets._convert import sets_to_matrix
-from protfunc.ontology import Ontology
-from protfunc.replay import ScoreRecipe
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.datasets._convert import sets_to_matrix
+from deepgolab.ontology import Ontology
+from deepgolab.replay import ScoreRecipe
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 
 def score(root, repo, *, predictions=None, aspect=None, retrained=False, stage="sequence"):

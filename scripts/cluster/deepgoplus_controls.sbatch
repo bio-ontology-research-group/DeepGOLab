@@ -20,7 +20,7 @@ import logging
 import sys
 import torch
 from pathlib import Path
-from protfunc.run import run_recipe
+from deepgolab.run import run_recipe
 
 logging.basicConfig(level=logging.INFO)
 assert torch.cuda.is_available(), "GPU required"

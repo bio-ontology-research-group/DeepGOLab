@@ -43,10 +43,10 @@ sbatch --job-name=dgz_mlp --time=8:00:00 \
        scripts/cluster/protfunc_run.sbatch
 ```
 
-The log is `logs/<job-name>-<jobid>.out`.  `protfunc run` exits 1 because the targets of the
+The log is `logs/<job-name>-<jobid>.out`.  `deepgolab run` exits 1 because the targets of the
 predictors that `--only` skipped have no value; the predictions are written anyway.  Afterwards:
 
 ```bash
 rsync -a ibex:$B/data/cache/prediction/ $PROTFUNC_DATA/cache/prediction/
-protfunc run recipes/deepgoplus_cafa3.yaml --out runs/cafa3        # on the workstation
+deepgolab run recipes/deepgoplus_cafa3.yaml --out runs/cafa3        # on the workstation
 ```

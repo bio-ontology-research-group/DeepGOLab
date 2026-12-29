@@ -10,11 +10,11 @@ import sys
 import numpy as np
 
 sys.path.insert(0, "python")
-from protfunc.datasets.base import Dataset
-from protfunc.metrics import deepgo_eval
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS
-from protfunc.types import ProteinTermMatrix
+from deepgolab.datasets.base import Dataset
+from deepgolab.metrics import deepgo_eval
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS
+from deepgolab.types import ProteinTermMatrix
 
 ds_dir, pred_file, aspect = sys.argv[1:4]
 ds = Dataset.load(ds_dir)

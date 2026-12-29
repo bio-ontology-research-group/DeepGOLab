@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 import numpy as np
-from protfunc.ontology import Ontology
-from protfunc.replay import ScoreRecipe
-from protfunc.types import ProteinTermMatrix
+from deepgolab.ontology import Ontology
+from deepgolab.replay import ScoreRecipe
+from deepgolab.types import ProteinTermMatrix
 
 RECIPES = Path(__file__).resolve().parents[1] / "recipes/benchmarks/scores.yaml"
 

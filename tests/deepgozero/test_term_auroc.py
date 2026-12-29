@@ -7,9 +7,9 @@ requested.
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc.metrics import term_auroc
-from protfunc.registry import resolve
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.metrics import term_auroc
+from deepgolab.registry import resolve
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 TS = TermSpace("toy:2021-11-16:abcd1234", np.array(["GO:0000001", "GO:0000002", "GO:0000003"], dtype=object))
 P = ["P1", "P2", "P3"]

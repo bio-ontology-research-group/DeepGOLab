@@ -1,4 +1,4 @@
-//! `protfunc._core`: one Python submodule per Rust crate.
+//! `deepgolab._core`: one Python submodule per Rust crate.
 //! Do not put logic here. Each area owns `src/<area>.rs` and its `register` function.
 use pyo3::prelude::*;
 
@@ -17,10 +17,10 @@ fn add_sub(
     let m = PyModule::new(py, name)?;
     reg(&m)?;
     parent.add_submodule(&m)?;
-    // make `import protfunc._core.<name>` work
+    // make `import deepgolab._core.<name>` work
     py.import("sys")?
         .getattr("modules")?
-        .set_item(format!("protfunc._core.{name}"), &m)?;
+        .set_item(format!("deepgolab._core.{name}"), &m)?;
     Ok(())
 }
 

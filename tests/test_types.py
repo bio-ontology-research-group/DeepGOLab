@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import scipy.sparse as sp
 
-from protfunc.types import OntologyMismatch, ProteinSet, ProteinTermMatrix, Split, TermSpace
+from deepgolab.types import OntologyMismatch, ProteinSet, ProteinTermMatrix, Split, TermSpace
 
 
 def ptm():

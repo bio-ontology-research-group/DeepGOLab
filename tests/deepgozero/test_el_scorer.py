@@ -10,11 +10,11 @@ Axioms: A<=B (NF1); A&B<=C (NF2); R some C <= D (NF3, authors' numbering); D <= 
 import numpy as np
 import pytest
 import torch
-from protfunc.axioms import read_axioms
-from protfunc.nn import el  # noqa: F401  (registers the scorer)
-from protfunc.nn.el import ELEmbeddingScorer
-from protfunc.registry import build
-from protfunc.types import OntologyMismatch, TermSpace
+from deepgolab.axioms import read_axioms
+from deepgolab.nn import el  # noqa: F401  (registers the scorer)
+from deepgolab.nn.el import ELEmbeddingScorer
+from deepgolab.registry import build
+from deepgolab.types import OntologyMismatch, TermSpace
 from torch import nn
 
 REL = "toy:2021-11-16:abcd1234"
@@ -157,7 +157,7 @@ def test_gradients_reach_all_tables(scorer):
 def test_multistep_scheduler():
     # DeepGOZero: Adam lr 5e-4, MultiStepLR milestones [5, 20], gamma 0.1 -> lr 5e-4 for epochs 0-4,
     # 5e-5 for epochs 5-19 and 5e-6 from epoch 20 on.
-    from protfunc.nn.trainer import TrainerConfig, make_optimizer, make_scheduler
+    from deepgolab.nn.trainer import TrainerConfig, make_optimizer, make_scheduler
 
     cfg = TrainerConfig(lr=5e-4, scheduler="multistep", scheduler_params={"milestones": [5, 20], "gamma": 0.1})
     opt = make_optimizer([nn.Parameter(torch.zeros(1))], cfg)

@@ -29,7 +29,7 @@ import math
 import numpy as np
 import pytest
 from metrics_conftest import hand_matrices
-from protfunc.metrics import (
+from deepgolab.metrics import (
     bootstrap,
     cafa_curves,
     cafa_eval,
@@ -234,7 +234,7 @@ def test_bootstrap_generic_matches_point_estimate(tiny_ont, mats):
 def test_deepgo_dense_zero(tiny_ont, mats):
     pred, truth = mats
     # Exclude truth term 3 from the output, omit P3 entirely, keep the empty P2 row.
-    from protfunc.types import TermSpace
+    from deepgolab.types import TermSpace
     terms = TermSpace(pred.terms.ontology, np.array([T[1], T[2], T[4], T[6]], dtype=object))
     pred = pred.select_proteins(["P1", "P2"]).select_terms(terms)
     kw = dict(ia=IA, ia_terms=truth.terms, propagate_pred=False, dense_zero=True)

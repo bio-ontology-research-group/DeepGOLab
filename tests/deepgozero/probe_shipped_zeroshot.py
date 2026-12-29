@@ -13,10 +13,10 @@ from sklearn.metrics import roc_auc_score
 from torch import nn
 
 sys.path.insert(0, "python")
-from protfunc.datasets import Dataset  # noqa: E402
-from protfunc.nn.el import ELEmbeddingScorer  # noqa: E402
-from protfunc.nn.encoders import MLPEncoder  # noqa: E402
-from protfunc.types import TermSpace  # noqa: E402
+from deepgolab.datasets import Dataset  # noqa: E402
+from deepgolab.nn.el import ELEmbeddingScorer  # noqa: E402
+from deepgolab.nn.encoders import MLPEncoder  # noqa: E402
+from deepgolab.types import TermSpace  # noqa: E402
 
 aspect, root, zroot = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 D = "/mnt/data2/leechuck/protfunc-data/cache/dataset/ec/ec6433c105ff80aec043ada74ef07c7ef7530f27ae7681a893472e46add853b6"

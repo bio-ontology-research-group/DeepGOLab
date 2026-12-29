@@ -26,7 +26,7 @@ def decode(raw, aspect, size):
 
 
 def dataset(root, aspect, size, split, batch, merged=False):
-    from protfunc.fri1 import shards
+    from deepgolab.fri1 import shards
 
     files, count = shards(root, split, merged)
     data = tf.data.TFRecordDataset([str(path) for path in files], num_parallel_reads=8)

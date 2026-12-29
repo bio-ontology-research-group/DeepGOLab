@@ -11,8 +11,8 @@ Training labels: t1 {T1,T2}  t2 {T1,T3}  t3 {T4}  t4 {T4,T5}.
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc.predictors import Graph, LabelPropagation, NeighbourVoting
-from protfunc.types import ProteinSet
+from deepgolab.predictors import Graph, LabelPropagation, NeighbourVoting
+from deepgolab.types import ProteinSet
 from transfer_standin import dense, read_labels
 
 NODES = ["q1", "q2", "q3", "t1", "t2", "t3", "t4"]

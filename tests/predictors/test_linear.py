@@ -6,8 +6,8 @@ q1 {D1}, q2 {D2,D3}, q3 {}), the labels those of tests/fixtures/transfer.
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc.predictors import KmerCounts, LinearProbe, VectorKNN
-from protfunc.types import ProteinSet
+from deepgolab.predictors import KmerCounts, LinearProbe, VectorKNN
+from deepgolab.types import ProteinSet
 from test_mapping import SIGS, DomainView
 from transfer_standin import dense, read_labels
 

@@ -6,12 +6,12 @@ Branch `wp/recipes`, worktree `/mnt/data2/leechuck/protfunc-wt/recipes`.
 
 | file | content |
 |---|---|
-| `python/protfunc/recipe.py` | the pydantic recipe schema (`extra="forbid"` everywhere), the aspect/eval-block/relation constants, the default tolerances, and `Recipe.load/parse`. Every registry name is resolved during validation. |
-| `python/protfunc/run.py` | `run_recipe`: dataset, one ontology release, label matrices per aspect, fit on the fitting folds only, predict valid+test, combine (weights tuned on the validation fold), post-process, evaluate, check the targets, write the run directory. |
-| `python/protfunc/cli.py` | click group: `run`, `data fetch|build`, `eval`, `list`, `split`, `rebase`. |
-| `python/protfunc/_recipe/weights.py` | `information_accretion` and DeepGO's `calculate_ic` as `deepgo_information_content`, both returning a report of what they could not compute. |
-| `python/protfunc/_recipe/cache.py` | content-addressed cache (`sha256` of a canonical JSON description), atomic directory writes with a `.done` marker. |
-| `python/protfunc/_recipe/predictors.py` | `naive_deepgo` (the Naive baseline as `evaluate_naive.py` computes it) and the `view` featurizer that feeds a dataset view to the neural predictor. |
+| `python/deepgolab/recipe.py` | the pydantic recipe schema (`extra="forbid"` everywhere), the aspect/eval-block/relation constants, the default tolerances, and `Recipe.load/parse`. Every registry name is resolved during validation. |
+| `python/deepgolab/run.py` | `run_recipe`: dataset, one ontology release, label matrices per aspect, fit on the fitting folds only, predict valid+test, combine (weights tuned on the validation fold), post-process, evaluate, check the targets, write the run directory. |
+| `python/deepgolab/cli.py` | click group: `run`, `data fetch|build`, `eval`, `list`, `split`, `rebase`. |
+| `python/deepgolab/_recipe/weights.py` | `information_accretion` and DeepGO's `calculate_ic` as `deepgo_information_content`, both returning a report of what they could not compute. |
+| `python/deepgolab/_recipe/cache.py` | content-addressed cache (`sha256` of a canonical JSON description), atomic directory writes with a `.done` marker. |
+| `python/deepgolab/_recipe/predictors.py` | `naive_deepgo` (the Naive baseline as `evaluate_naive.py` computes it) and the `view` featurizer that feeds a dataset view to the neural predictor. |
 | `recipes/deepgoplus_cafa3_baselines.yaml` | Naive, DiamondBLAST, DiamondScore on CAFA3, 27 targets from Table 2 of the DeepGOPlus preprint. |
 | `recipes/deepgozero_swissprot_baselines.yaml` | Naive, DiamondScore and the InterPro MLP on Swiss-Prot, 18 targets from Tables 3-5 of the DeepGOZero preprint. |
 | `tests/recipes/test_schema.py` | 35 tests: defaults, 22 invalid recipes, 6 invalid targets, placeholders, and that every committed recipe validates and every target cites a paper text. |
@@ -84,7 +84,7 @@ Nothing was tuned to hit a number and no tolerance was loosened.
 
 ## Changes made in other parts
 
-1. `python/protfunc/metrics.py`, two lines (`_Aligned.__init__` and `_align_flat`):
+1. `python/deepgolab/metrics.py`, two lines (`_Aligned.__init__` and `_align_flat`):
    `pred.select_terms(cols, missing="error")` -> `missing="empty"`.  `cols` is the union of the
    prediction's and the truth's term spaces, so a column the prediction lacks is a term only the
    truth has; the score for it is 0, not an error.  Before the fix, evaluating a predictor that
@@ -108,7 +108,7 @@ Nothing was tuned to hit a number and no tolerance was loosened.
   clean repository-wide - 247 findings, all pre-existing in other parts' files (233 x E501 line
   too long, 8 x E402, 2 x E731, 1 x E741, 2 x F401, 1 x I001).  Either the line-length setting or
   those files need a pass; my files are clean.
-* `python/protfunc/datasets/deepgozero.py`: its `term_space` keeps the alternative ids of
+* `python/deepgolab/datasets/deepgozero.py`: its `term_space` keeps the alternative ids of
   `terms.pkl` (45 across the three aspects) instead of resolving them to the primary term.
   Resolving them would change the documented term counts, so the runner works around it
   (decision 4).  The residual 0.02 of the BP Smin is this.
@@ -122,4 +122,4 @@ Nothing was tuned to hit a number and no tolerance was loosened.
   `deepgopro.py` were wrong and are now pinned by `tests/recipes/test_published_hyperparameters.py`.)
 * The combiner path (`combiner:` in the schema, weights tuned on the validation fold) now has a
   committed user and an end-to-end test on real data: DeepGOPlus in `recipes/deepgoplus_cafa3.yaml`.
-* `protfunc split` is covered by a test that needs DIAMOND (`-m tools`), not by a pure-Python one.
+* `deepgolab split` is covered by a test that needs DIAMOND (`-m tools`), not by a pure-Python one.

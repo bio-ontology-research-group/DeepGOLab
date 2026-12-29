@@ -2,20 +2,20 @@
 
 A **recipe** is a YAML file that names a dataset, an ontology closure, a split, one or more
 predictors, an optional combiner and post-processing, the metrics, and the published numbers it
-claims to reproduce.  `protfunc run` executes it and writes a run directory that contains the
+claims to reproduce.  `deepgolab run` executes it and writes a run directory that contains the
 predictions, the metrics, a manifest of everything that went into the numbers, and a reproduction
 report.  Nothing in a recipe is Python: a recipe can only name parts that are in the registry
-(`protfunc list predictors|metrics|splits|datasets|...`).
+(`deepgolab list predictors|metrics|splits|datasets|...`).
 
-    protfunc run recipes/deepgoplus_cafa3_baselines.yaml
+    deepgolab run recipes/deepgoplus_cafa3_baselines.yaml
 
 The runner refuses to produce a number it did not compute.  Any failing step aborts the run; a
 target whose predictor was skipped (`--only`) is reported as a failure without a value, never as a
-pass.  `protfunc run` exits with status 1 if any target is outside its tolerance.
+pass.  `deepgolab run` exits with status 1 if any target is outside its tolerance.
 
 ## The schema
 
-`protfunc.recipe.Recipe` is a pydantic model with `extra="forbid"` at every level: an unknown or
+`deepgolab.recipe.Recipe` is a pydantic model with `extra="forbid"` at every level: an unknown or
 misspelled key is an error, not a silently ignored line.  `Recipe.load(path)` validates and
 resolves every registry name at load time, so a typo in a predictor name fails before any data is
 touched.
@@ -108,7 +108,7 @@ declared in `features:`, one entry per view:
 ```yaml
 features:
   - view: "embedding:esm2_650m"        # the name the predictors use; must contain a ':'
-    name: plm                          # a registered featurizer (`protfunc list featurizers`)
+    name: plm                          # a registered featurizer (`deepgolab list featurizers`)
     precomputed: true                  # refuse to compute anything (see below)
     params: {model: esm2_t33_650M_UR50D, layer: -1, pooling: mean, max_len: 1022, dtype: float16}
 ```
@@ -140,7 +140,7 @@ features:
 With `precomputed: false` the featurizer computes exactly the sequences the downloaded store does
 not contain (it asks `store.missing`), which is what a new dataset needs.  The archives are hosted at
 `https://bio2vec.net/data/deepgo/protfunc/embeddings/` (since 2026-12-26); a local copy can also be installed with
-`python -m protfunc.features.package install <dir>` (see "Embeddings" in `docs/neural.md`).
+`python -m deepgolab.features.package install <dir>` (see "Embeddings" in `docs/neural.md`).
 
 ## Embeddings from a cluster, predictions from another run
 
@@ -153,11 +153,11 @@ where every part came from.
 **1. Embeddings: copy the store.**  The `EmbeddingStore` is keyed by the sha1 of the sequence, not
 by a protein id or a dataset, so it is portable.  On the cluster:
 
-    PYTHONPATH=<worktree>/python python -m protfunc.features.extract \
+    PYTHONPATH=<worktree>/python python -m deepgolab.features.extract \
         --fasta union.fasta --model esm2_t33_650M_UR50D --dtype float16 --device cuda \
         --max-len 1022 --token-budget 16384 --store-root $SCRATCH/store --stats stats.json
 
-(`protfunc.features.extract` needs only numpy, pyarrow, torch and transformers -- not the Rust
+(`deepgolab.features.extract` needs only numpy, pyarrow, torch and transformers -- not the Rust
 core -- so a plain virtualenv on the cluster is enough.  The FASTA ids are store keys; write it
 with `seq_key(sequence)` as the id.  The job is resumable: it computes `store.missing(keys)` only
 and flushes every `--flush-every` sequences, so a time limit costs at most one chunk.)
@@ -169,10 +169,10 @@ recipe with `precomputed: true`.
 that need the GPU and copy the run directory back:
 
     # cluster
-    protfunc run recipes/embedding_mlp_cafa3.yaml --out runs/mlp_remote --only mlp_esm2
+    deepgolab run recipes/embedding_mlp_cafa3.yaml --out runs/mlp_remote --only mlp_esm2
     # workstation
     rsync -a cluster:.../runs/mlp_remote runs/
-    protfunc run recipes/embedding_mlp_cafa3.yaml --out runs/mlp --predictions-from runs/mlp_remote
+    deepgolab run recipes/embedding_mlp_cafa3.yaml --out runs/mlp --predictions-from runs/mlp_remote
 
 `--predictions-from DIR` reads `DIR/predictions/<predictor-id>__<aspect>__<fold>.npz` and uses
 those score matrices instead of fitting the predictor; everything else (labels, weights, metrics,
@@ -194,20 +194,20 @@ recomputes and overwrites; `--no-cache` neither reads nor writes.
 
 | command | what it does |
 |---|---|
-| `protfunc run RECIPE [--out DIR] [--only P] [--aspect A] [--predictions-from DIR] [--force] [--no-cache] [--quiet]` | execute a recipe |
-| `protfunc data fetch NAME` | download and verify the resources of a snapshot lockfile |
-| `protfunc data build NAME [--out DIR]` | build a registered dataset and print its shape |
-| `protfunc eval --pred X.npz --truth Y.npz --ontology go.obo --metric cafa\|deepgo` | score one prediction |
-| `protfunc list KIND` | the registered parts of a kind |
-| `protfunc split FASTA --out DIR --identity 50` | identity split with DIAMOND or MMseqs2 plus a leak report |
-| `protfunc rebase OLD.obo NEW.obo [--annotations A.npz] [--lift]` | what moving between two GO releases does |
+| `deepgolab run RECIPE [--out DIR] [--only P] [--aspect A] [--predictions-from DIR] [--force] [--no-cache] [--quiet]` | execute a recipe |
+| `deepgolab data fetch NAME` | download and verify the resources of a snapshot lockfile |
+| `deepgolab data build NAME [--out DIR]` | build a registered dataset and print its shape |
+| `deepgolab eval --pred X.npz --truth Y.npz --ontology go.obo --metric cafa\|deepgo` | score one prediction |
+| `deepgolab list KIND` | the registered parts of a kind |
+| `deepgolab split FASTA --out DIR --identity 50` | identity split with DIAMOND or MMseqs2 plus a leak report |
+| `deepgolab rebase OLD.obo NEW.obo [--annotations A.npz] [--lift]` | what moving between two GO releases does |
 
-`protfunc eval` takes the metric weights either ready-made (`--ia FILE.npy`, one weight per truth
+`deepgolab eval` takes the metric weights either ready-made (`--ia FILE.npy`, one weight per truth
 column) or computed from a label matrix (`--ia-from LABELS.npz`): information accretion for
 `--metric cafa`, DeepGO's information content for `--metric deepgo`.  `--relations deepgo`
 selects the relation set that DeepGO's `Ontology(..., with_rels=True)` uses.
 
-`protfunc rebase` prints, and with `--out` writes, how many terms of the old release are unchanged
+`deepgolab rebase` prints, and with `--out` writes, how many terms of the old release are unchanged
 (`same`), became an alternative id (`alt_id`), have a single `replaced_by` (`replaced_by`), have
 several replacements or only a `consider` (`dropped_ambiguous`), are obsolete without a
 replacement (`dropped_obsolete`) or have vanished (`dropped_missing`).  With `--annotations` it
@@ -238,13 +238,13 @@ recipe is then run where the data and the evaluation live; the trained predictor
     # collect: the new cache entries and the run directories (manifest.json holds the fit history)
     rsync -a ibex:$ROOT/data/cache/prediction/ $PROTFUNC_DATA/cache/prediction/
     rsync -a ibex:$ROOT/runs/                  runs/cluster/
-    PROTFUNC_NO_TRAIN=1 protfunc run recipes/<recipe>.yaml  # trained predictor = cache hit; evaluates everything
+    PROTFUNC_NO_TRAIN=1 deepgolab run recipes/<recipe>.yaml  # trained predictor = cache hit; evaluates everything
 
 What makes this work, and what to watch:
 
 * `PROTFUNC_NO_TRAIN=1` turns a cache miss of a `neural` predictor into an error instead of a training run;
   set it wherever training is not allowed.  If the error appears, the cache key differs from the cluster's.
-* `protfunc run --only <predictor> --aspect <mf|bp|cc>` fits and predicts one predictor for one aspect and
+* `deepgolab run --only <predictor> --aspect <mf|bp|cc>` fits and predicts one predictor for one aspect and
   evaluates it; targets of other predictors/aspects are not part of that run.  Its exit status is 1 when a
   published target of the selected part is missed; the job script accepts that.
 * The recipe must give the same cache key on both machines: no machine-specific paths in predictor parameters
@@ -288,7 +288,7 @@ step that needs a GPU is therefore run **where the GPU is**, and only the cache 
    the combiner, the metrics) run in minutes and the trained predictor is a cache hit:
 
         rsync -a ibex:$R/data/cache/prediction/ $PROTFUNC_DATA/cache/prediction/
-        protfunc run recipes/deepgoplus_cafa3.yaml --out runs/cafa3
+        deepgolab run recipes/deepgoplus_cafa3.yaml --out runs/cafa3
 
    The `manifest.json` of the local run records `cache.hits` for those entries, so the report says
    which numbers were computed here and which were imported.  A changed recipe (another seed, other
@@ -298,11 +298,11 @@ step that needs a GPU is therefore run **where the GPU is**, and only the cache 
 
 ## Writing a new recipe
 
-1. `protfunc list datasets` and `protfunc list predictors` for the names that exist.
+1. `deepgolab list datasets` and `deepgolab list predictors` for the names that exist.
 2. Copy one of `recipes/*.yaml` and change the dataset, split and predictors.
 3. Put the published numbers in `targets` with a `source` that quotes the table and the line of
    the paper text; never type a number from memory.
-4. `protfunc run recipes/your.yaml`.  Investigate every target that misses its tolerance; do not
+4. `deepgolab run recipes/your.yaml`.  Investigate every target that misses its tolerance; do not
    change the tolerance to make it pass.
 
 ## Running on a cluster
@@ -333,11 +333,11 @@ predictors are then cache hits and only the post-processing and the metrics are 
    short test job first.
 4. **Collect**: `scripts/cluster/deepgose_collect.sh ibex:ROOT recipes/X.yaml runs/X`.  It copies
    `ROOT/data/cache/prediction/` into `$PROTFUNC_DATA/cache/prediction/` and runs
-   `PROTFUNC_NO_TRAIN=1 protfunc run recipes/X.yaml --out runs/X` on the workstation.  With that variable the runner
+   `PROTFUNC_NO_TRAIN=1 deepgolab run recipes/X.yaml --out runs/X` on the workstation.  With that variable the runner
    stops with an error that names the predictor (and aspect) instead of training it when a cache entry is missing.
    `manifest.json` lists every cache entry as `hit` or `computed`; a trainable predictor that shows `computed` was
    trained locally and must not be.
 
 ## Original method protocols
 
-Use the [method guide](methods.md) for recipes that need different training and scoring environments, paired runs, or ensembles. Their command is `protfunc method`. The [shared residue comparison](../recipes/comparisons/residue_models_deepfri.yaml) uses the standard `protfunc run` command described here.
+Use the [method guide](methods.md) for recipes that need different training and scoring environments, paired runs, or ensembles. Their command is `deepgolab method`. The [shared residue comparison](../recipes/comparisons/residue_models_deepfri.yaml) uses the standard `deepgolab run` command described here.

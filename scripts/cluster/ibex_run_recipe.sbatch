@@ -29,5 +29,5 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 date
 # exit status 1 only means "a published target was not reached (or was not run)", which is expected here
 "$ROOT/env/bin/python" -c "import logging,sys; logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s'); \
-from protfunc.cli import main; main()" run "$RECIPE" --only "$PRED" --aspect "$ASPECT" --out "$OUT" || [ $? -eq 1 ]
+from deepgolab.cli import main; main()" run "$RECIPE" --only "$PRED" --aspect "$ASPECT" --out "$OUT" || [ $? -eq 1 ]
 date

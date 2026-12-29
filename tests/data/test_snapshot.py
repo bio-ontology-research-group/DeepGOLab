@@ -8,7 +8,7 @@ from datetime import date
 
 import pytest
 import yaml
-from protfunc.snapshot import ChecksumError, LeakError, Snapshot, UnsafeArchiveError, safe_extract
+from deepgolab.snapshot import ChecksumError, LeakError, Snapshot, UnsafeArchiveError, safe_extract
 
 PAYLOAD = b"hello protfunc\n" * 1000  # 15000 bytes
 SHA = hashlib.sha256(PAYLOAD).hexdigest()  # computed with hashlib here, independent of the code under test
@@ -175,7 +175,7 @@ def test_ontology_is_loaded_lazily_from_the_resource(server, store, tmp_path, mo
     lock = tmp_path / "a.yaml"
     lock.write_text(yaml.safe_dump({"name": "t", "resources": [{"name": "go", "url": url + "/go.obo", "as_of": "2020-01-01"}]}))
     calls = []
-    fake = types.ModuleType("protfunc.ontology")
+    fake = types.ModuleType("deepgolab.ontology")
 
     class Ontology:  # stand-in for the other package's class
         @classmethod
@@ -184,7 +184,7 @@ def test_ontology_is_loaded_lazily_from_the_resource(server, store, tmp_path, mo
             return "ONTOLOGY"
 
     fake.Ontology = Ontology
-    monkeypatch.setitem(sys.modules, "protfunc.ontology", fake)
+    monkeypatch.setitem(sys.modules, "deepgolab.ontology", fake)
     s = Snapshot.load(lock)
     s.fetch()
     assert s.ontology("go", relations=("is_a",)) == "ONTOLOGY"

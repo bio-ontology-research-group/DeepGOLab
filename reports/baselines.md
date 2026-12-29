@@ -11,14 +11,14 @@ every baseline can be run on every benchmark.
 | file | content |
 |---|---|
 | `docs/baselines.md` | **the catalogue**: nine families, one row per distinct definition, each with the formula in one line, the card keys of the papers that use it, the sentence that defines it, the required view and the status. |
-| `python/protfunc/predictors/hit_transfer.py` | `HitTransfer`, the general alignment transfer: pluggable weight (`bitscore`, `identity`, `uniform`, `neglog_evalue`), filters (e-value, identity, query/target coverage, bit-score, top-k by any column, self hits), aggregation (`sum`/`max` over `weight_sum`/`count`/`query_max`/`none`), `rescale`, and `fallback="prior"`. Nine registered parameterisations (`top_hit`, `top_hit_bitscore`, `max_bitscore`, `gotcha_iscore`, `topblast`, `argot_weight`, `identity_transfer`, `knn_vote_uniform`, `knn_vote_identity`). |
-| `python/protfunc/predictors/mapping.py` | `MappingTransfer`: signature -> term transfer, either from a published `*2go` file (`read_mapping`) or from a mapping estimated on the training labels (`p(f \| d)`, the FunFams rule), combined per protein with `max`, `mean` or `noisy_or`. |
-| `python/protfunc/predictors/network.py` | `Graph` (a graph view, buildable from an edge table or from a `HitTable`), `NeighbourVoting` (NetGO's Net-KNN) and `LabelPropagation` (local-and-global consistency, with SPROF-GO's weighted-Jaccard option). |
-| `python/protfunc/predictors/linear.py` | `LinearProbe` (one logistic regression or ridge classifier per GO term on any vector view: LR-InterPro, LR-3mer, linear probes on embeddings), `VectorKNN` (cosine k-NN on any dense or sparse view) and `KmerCounts` (the 8,000-dimensional trigram view of GOLabeler's LR-3mer). |
-| `python/protfunc/tools/blast.py` | `makedb`, `blastp`, `psiblast` -> `HitTable`, same twelve columns as the DIAMOND wrapper. |
-| `python/protfunc/tools/hmmer.py` | `phmmer`, `jackhmmer` and the `--domtblout` reader. |
-| `python/protfunc/tools/foldseek.py` | `foldseek easy-search`, with `fident` rescaled to a percentage and an optional `tmscore` column. |
-| `python/protfunc/tools/__init__.py` | (additive) binary lookup under `$PROTFUNC_DATA/tools/<package>/bin` as well as `PATH`, plus the version commands of the five new binaries. |
+| `python/deepgolab/predictors/hit_transfer.py` | `HitTransfer`, the general alignment transfer: pluggable weight (`bitscore`, `identity`, `uniform`, `neglog_evalue`), filters (e-value, identity, query/target coverage, bit-score, top-k by any column, self hits), aggregation (`sum`/`max` over `weight_sum`/`count`/`query_max`/`none`), `rescale`, and `fallback="prior"`. Nine registered parameterisations (`top_hit`, `top_hit_bitscore`, `max_bitscore`, `gotcha_iscore`, `topblast`, `argot_weight`, `identity_transfer`, `knn_vote_uniform`, `knn_vote_identity`). |
+| `python/deepgolab/predictors/mapping.py` | `MappingTransfer`: signature -> term transfer, either from a published `*2go` file (`read_mapping`) or from a mapping estimated on the training labels (`p(f \| d)`, the FunFams rule), combined per protein with `max`, `mean` or `noisy_or`. |
+| `python/deepgolab/predictors/network.py` | `Graph` (a graph view, buildable from an edge table or from a `HitTable`), `NeighbourVoting` (NetGO's Net-KNN) and `LabelPropagation` (local-and-global consistency, with SPROF-GO's weighted-Jaccard option). |
+| `python/deepgolab/predictors/linear.py` | `LinearProbe` (one logistic regression or ridge classifier per GO term on any vector view: LR-InterPro, LR-3mer, linear probes on embeddings), `VectorKNN` (cosine k-NN on any dense or sparse view) and `KmerCounts` (the 8,000-dimensional trigram view of GOLabeler's LR-3mer). |
+| `python/deepgolab/tools/blast.py` | `makedb`, `blastp`, `psiblast` -> `HitTable`, same twelve columns as the DIAMOND wrapper. |
+| `python/deepgolab/tools/hmmer.py` | `phmmer`, `jackhmmer` and the `--domtblout` reader. |
+| `python/deepgolab/tools/foldseek.py` | `foldseek easy-search`, with `fident` rescaled to a percentage and an optional `tmscore` column. |
+| `python/deepgolab/tools/__init__.py` | (additive) binary lookup under `$PROTFUNC_DATA/tools/<package>/bin` as well as `PATH`, plus the version commands of the five new binaries. |
 | `recipes/baselines/*.yaml` | the three cross-table runs (CAFA3/DeepGOPlus, Swiss-Prot/DeepGOZero, DeepFRI-GO) under both `deepgo_eval` and `cafa_eval`. |
 | `docs/reproductions/baselines.md` | the cross tables and what they show. |
 | `tests/predictors/`, `tests/tools/test_blast_hmmer_foldseek.py` | 53 new tests, all against hand-computed or reference values. |
@@ -115,14 +115,14 @@ DeepFRI 13 s / 1.4 GB, for 10, 17 and 17 baselines x 3 aspects x 2 evaluation co
 
 ## Changes in other parts
 
-* `python/protfunc/predictors/alignment.py` — **bug fix**: `AlignmentTransfer._weights` now raises a
+* `python/deepgolab/predictors/alignment.py` — **bug fix**: `AlignmentTransfer._weights` now raises a
   clear `ValueError` naming the missing column when `pident` (or `bitscore`) is absent or null.
   Before, the `NaN` reached the Rust kernel, which only said *"hit weights must be finite and >= 0"*
   — the error one gets when running the CAFA BLAST baseline on the published DeepGOPlus CAFA3 hit
   files, which hold `query`, `target`, `bitscore` only.  Regression test:
   `tests/predictors/test_hit_transfer.py::test_missing_identity_column_is_a_clear_error`.
   No signature changed.
-* `python/protfunc/tools/__init__.py` — additive: `tool_root()` and a binary search under
+* `python/deepgolab/tools/__init__.py` — additive: `tool_root()` and a binary search under
   `$PROTFUNC_DATA/tools/*/bin`, the five new binaries in `_BINARIES`/`_VERSION_CMD`, `version()`
   now runs the resolved executable (it previously ran the bare name, which fails for a binary that
   is not on `PATH`), and the HMMER version is read from the `# HMMER 3.4` banner of `-h`.
@@ -130,17 +130,17 @@ DeepFRI 13 s / 1.4 GB, for 10, 17 and 17 baselines x 3 aspects x 2 evaluation co
 
 ## Changes I need in files I may not edit
 
-1. `python/protfunc/datasets/cafa3.py` — the CAFA3 dataset exposes only the published
+1. `python/deepgolab/datasets/cafa3.py` — the CAFA3 dataset exposes only the published
    `test_diamond.res` / `valid_diamond.res`, which have `query`, `target`, `bitscore` and nothing
    else.  **The CAFA baseline itself (maximum identity) therefore cannot be computed on the CAFA3
    benchmark of this library**, nor can any e-value baseline.  Please add a second view,
-   `hits:diamond_full`, produced by `protfunc.tools.diamond.search(test+valid vs train_data.fa)`
+   `hits:diamond_full`, produced by `deepgolab.tools.diamond.search(test+valid vs train_data.fa)`
    with the library's own 12-column output, next to the published one (the published view must stay,
    because the DeepGOPlus reproduction depends on it).  One line: in `cafa3.py`, after the existing
    `views["hits:diamond"] = hits`, add
    `views["hits:diamond_full"] = _diamond_hits(ids, seqs, fold_of, threads)` in the style of
    `datasets/deepfri.py:247`.
-1b. `python/protfunc/datasets/deepgozero.py` — the same problem, one column further on: the
+1b. `python/deepgolab/datasets/deepgozero.py` — the same problem, one column further on: the
    per-aspect `hits:diamond_<aspect>` tables of `deepgozero_swissprot` carry `query`, `target`,
    `bitscore`, `pident` but **no `evalue`**.  The three e-value baselines (`gotcha_iscore`,
    `topblast`, `argot_weight`) therefore cannot run on that dataset and are left out of its recipe;
@@ -150,10 +150,10 @@ DeepFRI 13 s / 1.4 GB, for 10, 17 and 17 baselines x 3 aspects x 2 evaluation co
    (`https://ftp.ebi.ac.uk/pub/databases/GO/goa/external2go/interpro2go`, ~1.3 MB) and for
    `pfam2go`, so that `MappingTransfer(mapping=<file>)` can run the *published* mapping instead of
    the one estimated from the training labels.  Both are far below any budget.
-3. `python/protfunc/datasets/*.py` — a `kmer:3` view (or a registered `view` featurizer that a
+3. `python/deepgolab/datasets/*.py` — a `kmer:3` view (or a registered `view` featurizer that a
    recipe may name) so that GOLabeler's LR-3mer can be run from a recipe.
-   `protfunc.predictors.linear.KmerCounts` already builds the matrix.
-4. `python/protfunc/ontology.py` — Lin semantic similarity (`Sim(i,j) = 2 IC(k)/(IC(i)+IC(j))`,
+   `deepgolab.predictors.linear.KmerCounts` already builds the matrix.
+4. `python/deepgolab/ontology.py` — Lin semantic similarity (`Sim(i,j) = 2 IC(k)/(IC(i)+IC(j))`,
    `k` = the first joint parent) and a term IC from an annotation database.  Without them the
    Argot2 / Wei2GO **Total Score** (Eq. 7 of `reijnders2022_wei2go`) cannot be completed; only its
    weight and Internal Confidence (`argot_weight`) are implemented.
@@ -163,7 +163,7 @@ DeepFRI 13 s / 1.4 GB, for 10, 17 and 17 baselines x 3 aspects x 2 evaluation co
 * **`linear_probe` was never fitted on real data** (no training on this workstation).  The cluster
   job is: rsync the worktree and the built DeepGOZero dataset to
   `/ibex/scratch/projects/c2014/protfunc/baselines/`, then one `sbatch` per aspect running
-  `protfunc run recipes/baselines/deepgozero_swissprot_lr.yaml --only lr_interpro`, and copy the
+  `deepgolab run recipes/baselines/deepgozero_swissprot_lr.yaml --only lr_interpro`, and copy the
   run directory back.  That recipe is **not** written, because the runner has no way yet to accept
   predictions trained elsewhere (see below).
 * **Running a recipe's training step remotely** was not implemented.  The task allowed "the smallest

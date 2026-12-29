@@ -13,8 +13,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "integration"))
 import mini_dataset  # noqa: E402,F401  (registers the dataset `mini_go`)
-from protfunc.recipe import Recipe  # noqa: E402
-from protfunc.run import RecipeError, run_recipe  # noqa: E402
+from deepgolab.recipe import Recipe  # noqa: E402
+from deepgolab.run import RecipeError, run_recipe  # noqa: E402
 
 RECIPE = """
 name: mini_fixed
@@ -53,10 +53,10 @@ def test_tuning_still_needs_a_validation_fold(tmp_path):
 
 
 def test_cli_aspect_option(tmp_path, monkeypatch):
-    """`protfunc run --aspect mf` evaluates only that aspect and drops the targets of the others; an aspect the
+    """`deepgolab run --aspect mf` evaluates only that aspect and drops the targets of the others; an aspect the
     recipe does not have is a usage error."""
     from click.testing import CliRunner
-    from protfunc.cli import main
+    from deepgolab.cli import main
 
     monkeypatch.setenv("PROTFUNC_DATA", str(tmp_path / "data"))
     text = RECIPE.replace("aspects: [mf]", "aspects: [mf, bp]").replace(

@@ -6,7 +6,7 @@ import pytest
 
 pd = pytest.importorskip("pandas")
 
-from protfunc.datasets._unpickle import UnsafePickleError, restricted_load, restricted_loads, scan_globals
+from deepgolab.datasets._unpickle import UnsafePickleError, restricted_load, restricted_loads, scan_globals
 
 
 def test_reads_benign_pandas_pickle(tmp_path):

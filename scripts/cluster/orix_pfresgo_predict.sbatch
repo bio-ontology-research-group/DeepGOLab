@@ -15,5 +15,5 @@ monitor=$!
 trap 'kill "$monitor" 2>/dev/null || true' EXIT
 export HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
 for aspect in mf cc bp; do
-    "$PYTHON" -u -m protfunc.methods recipes/methods/pfresgo.yaml predict --released --aspect "$aspect" --root pfr --out pfr/out
+    "$PYTHON" -u -m deepgolab.methods recipes/methods/pfresgo.yaml predict --released --aspect "$aspect" --root pfr --out pfr/out
 done

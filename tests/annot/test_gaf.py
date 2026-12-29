@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime as dt
 
 import pytest
-from protfunc.annotations import AnnotationSet
+from deepgolab.annotations import AnnotationSet
 
 
 def rows(a: AnnotationSet) -> list[tuple]:
@@ -165,7 +165,7 @@ def test_to_labels_direct_and_propagated(fixtures, ontology):
 
 
 def test_to_labels_restricted_term_space(fixtures, ontology):
-    from protfunc.types import TermSpace
+    from deepgolab.types import TermSpace
 
     a = AnnotationSet.read_gaf(fixtures / "gaf20.gaf", db=None).filter()
     a, _ = a.resolve_terms(ontology)

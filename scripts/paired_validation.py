@@ -9,14 +9,14 @@ from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
-import protfunc.recipe  # noqa: F401  registers recipe feature adapters
+import deepgolab.recipe  # noqa: F401  registers recipe feature adapters
 import torch
-from protfunc.axioms import NormalizedAxioms
-from protfunc.nn.data import EpochBatches
-from protfunc.nn.predictor import NeuralPredictor
-from protfunc.nn.trainer import make_scheduler, seed_everything
-from protfunc.registry import build
-from protfunc.types import TermSpace
+from deepgolab.axioms import NormalizedAxioms
+from deepgolab.nn.data import EpochBatches
+from deepgolab.nn.predictor import NeuralPredictor
+from deepgolab.nn.trainer import make_scheduler, seed_everything
+from deepgolab.registry import build
+from deepgolab.types import TermSpace
 
 
 def unpack(data, key, device):

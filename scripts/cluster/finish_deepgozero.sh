@@ -10,5 +10,5 @@ ROOT=${1:-/ibex/scratch/projects/c2014/protfunc/deepgozero}
 export PROTFUNC_NO_TRAIN=1
 scripts/cluster/ibex_collect.sh "$ROOT" runs/cluster
 for r in deepgozero_swissprot deepgozero_swissprot_zeroshot; do
-  .venv/bin/protfunc run recipes/$r.yaml --out runs/$r   # exit status 1 = some published target missed: expected
+  .venv/bin/deepgolab run recipes/$r.yaml --out runs/$r   # exit status 1 = some published target missed: expected
 done

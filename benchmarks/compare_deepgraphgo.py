@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import scipy.sparse as sp
 from check import pinned
-from protfunc.interaction import labels
+from deepgolab.interaction import labels
 
 
 def compare(repo, root, out, aspect, dest):

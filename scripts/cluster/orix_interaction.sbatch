@@ -14,7 +14,7 @@ nvidia-smi --query-gpu=timestamp,index,utilization.gpu,memory.used --format=csv 
 monitor=$!
 trap 'kill "$monitor" 2>/dev/null || true' EXIT
 run_member() {
-    "$PYTHON" -u -m protfunc.methods recipes/methods/deepgraphgo.yaml train \
+    "$PYTHON" -u -m deepgolab.methods recipes/methods/deepgraphgo.yaml train \
         --root dgg --out runs/dgg --member "$1" --aspect "${@:2}"
 }
 pids=()

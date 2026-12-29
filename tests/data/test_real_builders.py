@@ -3,8 +3,8 @@ Expected numbers are the ones STATED IN THE PAPERS (quoted in docs/datasets.md),
 import os
 
 import pytest
-from protfunc.datasets import SNAPSHOT_DIR, build_dataset
-from protfunc.snapshot import Snapshot
+from deepgolab.datasets import SNAPSHOT_DIR, build_dataset
+from deepgolab.snapshot import Snapshot
 
 pytestmark = pytest.mark.slow
 
@@ -12,7 +12,7 @@ pytestmark = pytest.mark.slow
 def _snapshot(name):
     s = Snapshot.load(SNAPSHOT_DIR / f"{name}.yaml")
     if not os.environ.get("PROTFUNC_DATA") or not all(r.sha256 and s.archive_path(r.name).exists() for r in s.spec.resources):
-        pytest.skip("data not downloaded (set PROTFUNC_DATA and run: python -m protfunc.datasets build <name> --out ...)")
+        pytest.skip("data not downloaded (set PROTFUNC_DATA and run: python -m deepgolab.datasets build <name> --out ...)")
     return s
 
 

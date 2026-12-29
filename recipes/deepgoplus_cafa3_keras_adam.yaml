@@ -2,7 +2,7 @@ name: deepgoplus_cafa3_keras_adam
 description: >
   Published training order and TensorFlow 1.12 Adam update. Use seed 0 for the IBEX run.
   DeepGOCNN and DeepGOPlus on the CAFA3 dataset of DeepGOPlus (Kulmanov & Hoehndorf 2020), scored
-  with their own evaluate_cafa3.py conventions (protfunc.metrics.deepgo_eval) and, without targets,
+  with their own evaluate_cafa3.py conventions (deepgolab.metrics.deepgo_eval) and, without targets,
   with the official CAFA conventions.  DeepGOCNN is `deepgoplus.py`: one-hot 21 x 2000 input, one
   Conv1D per kernel size 8, 16, ..., 128 with 512 filters and glorot_normal init, global max pooling,
   the 8192-vector straight into one sigmoid output per term of terms.pkl (dense_depth 0), Adam at

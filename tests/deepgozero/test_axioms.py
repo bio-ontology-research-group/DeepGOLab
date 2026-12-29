@@ -3,8 +3,8 @@ import gzip
 
 import numpy as np
 import pytest
-from protfunc.axioms import read_axioms
-from protfunc.types import OntologyMismatch, TermSpace
+from deepgolab.axioms import read_axioms
+from deepgolab.types import OntologyMismatch, TermSpace
 
 REL = "toy:2021-11-16:abcd1234"
 TERMS = TermSpace(REL, np.array(["GO:0000001", "GO:0000002", "GO:0000003"], dtype=object))
@@ -23,7 +23,7 @@ DisjointClasses(GO_0000001 GO_0000002)
 
 
 class Stub:
-    """Stand-in for protfunc.ontology.Ontology: only `release_id` and `has`."""
+    """Stand-in for deepgolab.ontology.Ontology: only `release_id` and `has`."""
 
     def __init__(self, release, known):
         self.release_id, self.known = release, set(known)

@@ -17,8 +17,8 @@ import time
 
 import numpy as np
 import scipy.sparse as sp
-from protfunc.metrics import cafa_eval
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.metrics import cafa_eval
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 RELEASE = "bench:2026-12-25:00000000"
 

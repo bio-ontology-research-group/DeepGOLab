@@ -6,8 +6,8 @@ import scipy.sparse as sp
 
 torch = pytest.importorskip("torch")
 
-from protfunc import interaction  # noqa: E402
-from protfunc.nn.interaction import InteractionNetwork, incoming, neighbourhood  # noqa: E402
+from deepgolab import interaction  # noqa: E402
+from deepgolab.nn.interaction import InteractionNetwork, incoming, neighbourhood  # noqa: E402
 
 
 def test_top_ties_and_direction():

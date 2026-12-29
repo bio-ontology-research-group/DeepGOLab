@@ -3,10 +3,10 @@ import numpy as np
 import polars as pl
 import pytest
 import scipy.sparse as sp
-from protfunc._core import transfer as core
-from protfunc.hits import HitTable
-from protfunc.predictors import AlignmentTransfer
-from protfunc.types import ProteinSet, ProteinTermMatrix, TermSpace
+from deepgolab._core import transfer as core
+from deepgolab.hits import HitTable
+from deepgolab.predictors import AlignmentTransfer
+from deepgolab.types import ProteinSet, ProteinTermMatrix, TermSpace
 from transfer_standin import RELEASE
 
 N_Q, N_T, N_TERMS, N_HITS = 200, 300, 40, 10_000

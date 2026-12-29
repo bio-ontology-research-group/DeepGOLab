@@ -12,11 +12,11 @@ from typing import Any
 import numpy as np
 import pytest
 import scipy.sparse as sp
-from protfunc.predictors_base import Predictor
-from protfunc.recipe import Recipe
-from protfunc.registry import register
-from protfunc.run import RecipeError, run_recipe
-from protfunc.types import OntologyMismatch, ProteinSet, ProteinTermMatrix
+from deepgolab.predictors_base import Predictor
+from deepgolab.recipe import Recipe
+from deepgolab.registry import register
+from deepgolab.run import RecipeError, run_recipe
+from deepgolab.types import OntologyMismatch, ProteinSet, ProteinTermMatrix
 
 #: every id a spy predictor was asked to fit or predict on, per instance
 SEEN: list[dict[str, list[str]]] = []

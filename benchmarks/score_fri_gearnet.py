@@ -8,9 +8,9 @@ import numpy as np
 import torch
 import yaml
 from check_gearnet import reference_metric
-from protfunc.metrics import flat_fmax
-from protfunc.replay import ScoreRecipe
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.metrics import flat_fmax
+from deepgolab.replay import ScoreRecipe
+from deepgolab.types import ProteinTermMatrix, TermSpace
 from score_matrix import RECIPES
 
 

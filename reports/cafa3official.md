@@ -6,12 +6,12 @@ within tolerance** (0.005 Fmax, 0.05 Smin; nothing loosened). Full table, misses
 `docs/reproductions/cafa3official.md`. Protocol comparison (task 3) is in the same file.
 
 ## Built
-* Dataset `cafa3_official` (`python/protfunc/datasets/cafa3_official.py`, `snapshots/cafa3_official.yaml`: figshare
+* Dataset `cafa3_official` (`python/deepgolab/datasets/cafa3_official.py`, `snapshots/cafa3_official.yaml`: figshare
   supplement, training data, `go_cafa3.obo`, BLAST+ 2.2.29, all pinned with sha256). NK/LK/NK+LK splits, per-aspect
   leaf-only truth, `hits:blast` and `hits:diamond` views. Compared with the DeepGOPlus copy: truth and Swiss-Prot file are
   identical; its 3,328 targets equal the union of the official lists up to one id swap (T2089630000462 /
   T2089630003090). Params `blast_self_hits` (self hits removed as in the authors' `pfp_importblastp.m`).
-* `python/protfunc/tools/blast.py`: BLAST+ wrapper (not in `tools.__all__`).
+* `python/deepgolab/tools/blast.py`: BLAST+ wrapper (not in `tools.__all__`).
 * Recipes `cafa3official_baselines_{nk,lk}.yaml` (24 sourced targets each), `comparisons/cafa3official_deepgoplus_baselines_{nk,lk,nklk}.yaml` (in a subdirectory because they carry no published targets and the schema test requires targets in every top-level recipe).
 * Docs: `docs/datasets.md` section, `docs/reproductions/cafa3official.md`.
 * Tests: `tests/cafa3official/` (4 fast, 4 slow, one needs `PROTFUNC_BLAST_BIN`).

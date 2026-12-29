@@ -1,7 +1,7 @@
 //! Python bindings for the `pf-annot` crate. Owned by the "annot" work package.
 //!
 //! Everything crosses the boundary as numpy arrays. String columns are handed over as the two
-//! raw Arrow buffers — `values` (uint8) and `offsets` (int32) — which `protfunc.annotations`
+//! raw Arrow buffers — `values` (uint8) and `offsets` (int32) — which `deepgolab.annotations`
 //! wraps with `pyarrow.Array.from_buffers`; no Python object is built per value. The `Vec`s are
 //! moved into the numpy arrays (`into_pyarray`), so no copy happens on this side either.
 
@@ -179,7 +179,7 @@ fn match_proteins(
     Ok(d.unbind())
 }
 
-/// Add this area's functions and classes to the submodule `protfunc._core.annot`.
+/// Add this area's functions and classes to the submodule `deepgolab._core.annot`.
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(read_gaf, m)?)?;
     m.add_function(wrap_pyfunction!(read_gpad, m)?)?;

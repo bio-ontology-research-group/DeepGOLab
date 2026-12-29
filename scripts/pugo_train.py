@@ -8,12 +8,12 @@ from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
-import protfunc.recipe  # noqa: F401  registers recipe feature adapters
+import deepgolab.recipe  # noqa: F401  registers recipe feature adapters
 import torch
-from protfunc.nn.predictor import NeuralPredictor
-from protfunc.nn.trainer import seed_everything
-from protfunc.registry import build
-from protfunc.types import TermSpace
+from deepgolab.nn.predictor import NeuralPredictor
+from deepgolab.nn.trainer import seed_everything
+from deepgolab.registry import build
+from deepgolab.types import TermSpace
 
 
 @torch.no_grad()

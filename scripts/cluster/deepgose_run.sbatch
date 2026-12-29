@@ -31,8 +31,8 @@ date
 import logging, sys
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 from pathlib import Path
-from protfunc.recipe import Recipe
-from protfunc.run import run_recipe
+from deepgolab.recipe import Recipe
+from deepgolab.run import run_recipe
 recipe, pred, aspect, out = sys.argv[1:5]
 r = Recipe.load(Path(recipe))
 r = r.model_copy(update={"aspects": [aspect], "targets": [t for t in r.targets if t.aspect == aspect]})

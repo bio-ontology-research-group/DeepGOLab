@@ -15,9 +15,9 @@ from pathlib import Path
 import numpy as np
 import scipy.sparse as sp
 import yaml
-from protfunc.registry import build
-from protfunc.replay import ScoreRecipe
-from protfunc.types import ProteinSet, ProteinTermMatrix, TermSpace
+from deepgolab.registry import build
+from deepgolab.replay import ScoreRecipe
+from deepgolab.types import ProteinSet, ProteinTermMatrix, TermSpace
 
 HERE = Path(__file__).resolve().parent
 PROTOCOLS = HERE.parent / "recipes/benchmarks/scores.yaml"

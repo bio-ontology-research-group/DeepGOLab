@@ -1,10 +1,10 @@
 name: embeddings
 description: 'Mean-pooled protein language model embeddings for every protein of every dataset of the library (cafa3_deepgoplus,
   deepgozero_swissprot, deepgo_se, deepfri_go, deepfri_ec, cafa3_official), deduplicated by sequence: 116,400 distinct
-  sequences, keyed by the sha1 of the upper-cased sequence (protfunc.features.store.seq_key). One resource per model,
-  each a tar.gz of pooled.npy + index.parquet + manifest.json (protfunc.features.package). Sequences longer than
+  sequences, keyed by the sha1 of the upper-cased sequence (deepgolab.features.store.seq_key). One resource per model,
+  each a tar.gz of pooled.npy + index.parquet + manifest.json (deepgolab.features.package). Sequences longer than
   1,022 residues are truncated. Hosted on bio2vec.net since 2026-12-26;
-  install a local copy with `python -m protfunc.features.package install <dir>` instead.'
+  install a local copy with `python -m deepgolab.features.package install <dir>` instead.'
 resources:
 - name: esm2_t33_650M
   url: https://bio2vec.net/data/deepgo/protfunc/embeddings/esm2_t33_650M_UR50D.L-1.mean.len1022.float16.tar.gz

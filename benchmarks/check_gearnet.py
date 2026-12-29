@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from protfunc.metrics import flat_fmax, gearnet_fmax
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab.metrics import flat_fmax, gearnet_fmax
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 REV = "6066fbd82360abb5f270cba1eca560af01b8cc90"
 ARCHIVE_MD5 = "376be1f088cd1fe720e1eaafb701b5cb"

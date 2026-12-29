@@ -8,11 +8,11 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
-from protfunc._recipe.weights import deepgo_information_content
-from protfunc.datasets import Dataset
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab._recipe.weights import deepgo_information_content
+from deepgolab.datasets import Dataset
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 
 def compare(ds, run, aspect):

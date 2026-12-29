@@ -11,7 +11,7 @@ import networkx as nx
 import numpy as np
 import obonet
 from check import pinned
-from protfunc.pfresgo import ASPECTS, annotations, checked, test_ids
+from deepgolab.pfresgo import ASPECTS, annotations, checked, test_ids
 
 
 def compare(repo, out, output):

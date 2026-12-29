@@ -4,12 +4,12 @@
 * `crates/pf-transfer/src/lib.rs`: Rust kernel `transfer()` (hits + training label CSR -> CSR scores). Norms
   `sum_over_weight_sum`, `sum_over_count`, `max`, `max_over_max`; duplicate policies keep/last/max/sum; per-query top-k;
   rayon over 512-query blocks; counting sort by query unless already sorted. 6 unit tests with hand-computed values.
-* `crates/pf-py/src/transfer.rs`: `protfunc._core.transfer.aggregate(...)` (GIL released, threads from `PROTFUNC_THREADS`).
-* `python/protfunc/predictors/`: `naive.py` (NaivePredictor), `alignment.py` (AlignmentTransfer with the four scores;
+* `crates/pf-py/src/transfer.rs`: `deepgolab._core.transfer.aggregate(...)` (GIL released, threads from `PROTFUNC_THREADS`).
+* `python/deepgolab/predictors/`: `naive.py` (NaivePredictor), `alignment.py` (AlignmentTransfer with the four scores;
   registry names `alignment_transfer`, `diamond_score`, `blast_knn`, `cafa_blast`, `diamond_blast`, `golabeler_knn`),
   `knn.py` (EmbeddingKNN + `knn_search`), `_common.py` (label store, kernel call, save/load).
-* `python/protfunc/postprocess.py`: Propagate, TopK, Threshold, Calibrate (temperature / isotonic), TaxonConstraints (stub).
-* `python/protfunc/combine.py`: WeightedSum, LogisticStack, GBDTStack.
+* `python/deepgolab/postprocess.py`: Propagate, TopK, Threshold, Calibrate (temperature / isotonic), TaxonConstraints (stub).
+* `python/deepgolab/combine.py`: WeightedSum, LogisticStack, GBDTStack.
 * `docs/predictors.md` (every mode with its source), `tests/transfer/**`, `tests/fixtures/transfer/**`.
 
 ## Decisions and deviations from docs/DESIGN.md

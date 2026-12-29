@@ -3,8 +3,8 @@
 Branch `wp/data`. No Rust. Python run with `PYTHONPATH=python` (the package is not installed: no maturin build was needed).
 
 ## Built (files)
-* `python/protfunc/snapshot.py`: `Snapshot` (pydantic lockfile; resumable, atomic, sha256-checked, content-addressed fetch; pin on first fetch; safe unpack of tar.gz/zip with `members` selection; `assert_not_after` -> `LeakError`; lazy `ontology()`).
-* `python/protfunc/datasets/`: `base.py` (`Dataset`, `SparseView`, save/load), `_unpickle.py` (restricted unpickler + `scan_globals`), `_convert.py`, `cafa3.py`, `deepgozero.py` (`deepgozero_swissprot`, `deepgo_se`), `__main__.py` (`python -m protfunc.datasets build|list`).
+* `python/deepgolab/snapshot.py`: `Snapshot` (pydantic lockfile; resumable, atomic, sha256-checked, content-addressed fetch; pin on first fetch; safe unpack of tar.gz/zip with `members` selection; `assert_not_after` -> `LeakError`; lazy `ontology()`).
+* `python/deepgolab/datasets/`: `base.py` (`Dataset`, `SparseView`, save/load), `_unpickle.py` (restricted unpickler + `scan_globals`), `_convert.py`, `cafa3.py`, `deepgozero.py` (`deepgozero_swissprot`, `deepgo_se`), `__main__.py` (`python -m deepgolab.datasets build|list`).
 * `snapshots/`: `cafa3_deepgoplus.yaml`, `deepgozero_swissprot.yaml` (both pinned), `go_releases.yaml` (35 files, pinned), `deepgo_se.yaml` (NOT pinned, not downloaded).
 * `tests/data/*`, `tests/fixtures/data/mini.obo`, `docs/snapshots.md`, `docs/datasets.md` (counts, paper comparison, mismatches).
 
@@ -26,7 +26,7 @@ Branch `wp/data`. No Rust. Python run with `PYTHONPATH=python` (the package is n
 * `build_dataset(name)` default lockfile dir is `<repo>/snapshots` (found relative to the source tree; not packaged by maturin).
 
 ## NOT done / NOT verified
-* `deepgo_se`: lockfile and builder only. Not downloaded (7.06 GB archive; budget). sha256 unpinned; `as_of` copied from the paper. Builder tested only on a hand-made archive with the layout of the deepgo2 README; real column names and root directory unverified. `python -m protfunc.datasets build deepgo_se` would download 7 GB.
+* `deepgo_se`: lockfile and builder only. Not downloaded (7.06 GB archive; budget). sha256 unpinned; `as_of` copied from the paper. Builder tested only on a hand-made archive with the layout of the deepgo2 README; real column names and root directory unverified. `python -m deepgolab.datasets build deepgo_se` would download 7 GB.
 * `netgo2` (named in DESIGN.md) and DeepGOZero's `data-netgo.tar.gz` not built (not in the task).
 * `Snapshot.ontology()` tested only with a stand-in `Ontology` (the real one is another package); datasets do not use it.
 * Not tested: concurrent fetches of the same resource; servers that return `Content-Encoding: gzip` for the archive.
@@ -45,7 +45,7 @@ $ PYTHONPATH=python .venv/bin/python -m pytest -q tests
 $ PROTFUNC_DATA=/mnt/data2/leechuck/protfunc-data PYTHONPATH=python .venv/bin/python -m pytest -q tests -m slow   # real files, paper counts
 ..                                                                       [100%]
 2 passed, 33 deselected in 46.44s
-$ .venv/bin/ruff check python/protfunc/snapshot.py python/protfunc/datasets tests/data
+$ .venv/bin/ruff check python/deepgolab/snapshot.py python/deepgolab/datasets tests/data
 All checks passed!
 ```
 Test list: lockfile round trip and validation; first-fetch pin (hash and size vs hashlib on known bytes, store path, lockfile on disk, no second request); mismatch after pin; size mismatch; resume (server log shows `Range: bytes=6000-`); LeakError (equal date ok, newer, undated); unsafe tar/zip (`..`, absolute, escaping symlink), member selection and re-extraction; lazy ontology with stand-in; restricted unpickler (benign pandas pickle read; `os.mkdir` payload refused and not executed; eval/exec/system/Popen/numpy.load/pickle.loads refused; explicit `extra`); Dataset round trip; builders on hand-made archives with hand-computed expectations (CAFA3 and DeepGOZero layouts, DeepGO-SE layout); union-find threshold; slow: real counts equal the papers'.

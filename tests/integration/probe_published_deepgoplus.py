@@ -2,7 +2,7 @@
 #     .venv/bin/python tests/integration/probe_published_deepgoplus.py
 # Its output is quoted in reports/deepgoplus.md and docs/reproductions.md.
 """Score the authors' OWN published CAFA3 predictions (`predictions.pkl` of data-cafa.tar.gz) with
-`protfunc.metrics.deepgo_eval`, and combine them with a DiamondScore computed here from
+`deepgolab.metrics.deepgo_eval`, and combine them with a DiamondScore computed here from
 `test_diamond.res`, exactly as `evaluate_cafa3.py` does (alphas 0.63 / 0.68 / 0.48).
 
 This separates "is our evaluation right?" from "is our training right?": nothing of our dataset
@@ -19,12 +19,12 @@ import numpy as np
 import scipy.sparse as sp
 
 sys.path.insert(0, "python")
-from protfunc.datasets._convert import frame_columns  # noqa: E402
-from protfunc.metrics import deepgo_eval  # noqa: E402
-from protfunc.ontology import Ontology  # noqa: E402
-from protfunc.recipe import DEEPGO_RELATIONS  # noqa: E402
-from protfunc.snapshot import Snapshot  # noqa: E402
-from protfunc.types import ProteinTermMatrix, TermSpace  # noqa: E402
+from deepgolab.datasets._convert import frame_columns  # noqa: E402
+from deepgolab.metrics import deepgo_eval  # noqa: E402
+from deepgolab.ontology import Ontology  # noqa: E402
+from deepgolab.recipe import DEEPGO_RELATIONS  # noqa: E402
+from deepgolab.snapshot import Snapshot  # noqa: E402
+from deepgolab.types import ProteinTermMatrix, TermSpace  # noqa: E402
 
 SNAP = Snapshot.load(Path(__file__).resolve().parents[2] / "snapshots" / "cafa3_deepgoplus.yaml")
 SNAP.fetch(["data_cafa"])          # re-extracts predictions.pkl if another checkout dropped it

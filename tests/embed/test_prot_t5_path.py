@@ -50,7 +50,7 @@ def tiny_t5(tmp_path_factory):
 
 
 def test_t5_family_is_detected_and_has_no_leading_special_token(tiny_t5):
-    from protfunc.features import PLMEmbedding
+    from deepgolab.features import PLMEmbedding
 
     f = PLMEmbedding(tiny_t5, pooling="mean", dtype="float32", local_files_only=True)
     assert (f.family, f.prefix, f.dim) == ("t5", 0, 24)
@@ -59,7 +59,7 @@ def test_t5_family_is_detected_and_has_no_leading_special_token(tiny_t5):
 
 
 def test_sequences_are_spaced_and_nonstandard_residues_become_x(tiny_t5):
-    from protfunc.features import PLMEmbedding
+    from deepgolab.features import PLMEmbedding
 
     f = PLMEmbedding(tiny_t5, pooling="mean", dtype="float32", local_files_only=True)
     assert f._text("MSSTUZOBRK") == "M S S T X X X X R K"
@@ -67,7 +67,7 @@ def test_sequences_are_spaced_and_nonstandard_residues_become_x(tiny_t5):
 
 def test_mean_pooling_equals_a_direct_forward_pass_without_the_eos_column(tiny_t5, tmp_path):
     import torch
-    from protfunc.features import PLMEmbedding
+    from deepgolab.features import PLMEmbedding
     from transformers import AutoTokenizer, T5EncoderModel
 
     f = PLMEmbedding(tiny_t5, pooling="mean", dtype="float32", local_files_only=True,
@@ -90,7 +90,7 @@ def test_mean_pooling_equals_a_direct_forward_pass_without_the_eos_column(tiny_t
 def test_model_revision_is_found_offline_from_the_cache(monkeypatch):
     """`model_revision()` must work in a Slurm job with HF_HUB_OFFLINE=1 (it did not before)."""
     from huggingface_hub import snapshot_download
-    from protfunc.features import PLMEmbedding
+    from deepgolab.features import PLMEmbedding
 
     snapshot_download(PROT_T5, allow_patterns=["config.json"])   # make sure it is cached
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")

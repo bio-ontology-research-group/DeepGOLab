@@ -11,7 +11,7 @@ from __future__ import annotations
 import random
 
 from mini_dataset import PROTEINS, _dataset
-from protfunc.registry import register
+from deepgolab.registry import register
 
 AA = "ACDEFGHIKLMNPQRSTVWY"
 

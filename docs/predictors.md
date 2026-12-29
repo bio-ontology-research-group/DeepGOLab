@@ -1,13 +1,13 @@
 # Transfer predictors, post-processing and combiners
 
-Code: `crates/pf-transfer` (Rust kernel), `python/protfunc/predictors/`, `postprocess.py`, `combine.py`.
+Code: `crates/pf-transfer` (Rust kernel), `python/deepgolab/predictors/`, `postprocess.py`, `combine.py`.
 All predictors return float32 scores in [0, 1] (`kind="scores"`) on the TermSpace of the training labels, rows in
 the order of `proteins.ids`. They use the training labels exactly as given: pass PROPAGATED labels to get the
 published behaviour of the methods below (all of them transfer propagated annotations); propagate the scores
 afterwards with `postprocess.Propagate`.
 
 ```python
-from protfunc.predictors import DiamondScore, NaivePredictor, EmbeddingKNN
+from deepgolab.predictors import DiamondScore, NaivePredictor, EmbeddingKNN
 pred = DiamondScore().fit(train_set, train_labels).predict(test_set)    # test_set has the view "hits:diamond"
 ```
 
@@ -64,7 +64,7 @@ e-value filter / self filter / duplicate merging / top-k, are in `result.meta` (
 `max` and `sum_over_count` normalisations they must be <= 1 (the kernel raises otherwise); a merged duplicate sum can
 exceed 1 and is clamped to 1.
 
-Rust kernel (`protfunc._core.transfer.aggregate`): hits as int32 query/target positions plus float32 weights, label
+Rust kernel (`deepgolab._core.transfer.aggregate`): hits as int32 query/target positions plus float32 weights, label
 CSR in, CSR scores out; rayon over blocks of 512 queries, per-thread dense accumulators; hits are grouped by query
 with a counting sort unless they are already sorted. Normalisations: `sum_over_weight_sum`, `sum_over_count`,
 `max`, `max_over_max`. Thread count: env `PROTFUNC_THREADS`.

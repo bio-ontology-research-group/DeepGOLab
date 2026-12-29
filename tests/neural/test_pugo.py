@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import scipy.sparse as sp
 import torch
-from protfunc.nn.losses import PURankingMulti
+from deepgolab.nn.losses import PURankingMulti
 
 
 def helper(name):
@@ -66,7 +66,7 @@ def test_ensemble_checks_seeds_and_selects_by_validation(tmp_path, monkeypatch):
     import hashlib
     import json
 
-    from protfunc.types import ProteinTermMatrix, TermSpace
+    from deepgolab.types import ProteinTermMatrix, TermSpace
 
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "benchmarks"))
     import score_pugo_run as mod
@@ -117,7 +117,7 @@ def test_ensemble_checks_seeds_and_selects_by_validation(tmp_path, monkeypatch):
 def test_held_out_rankings_use_all_scores_without_propagation(monkeypatch):
     from types import SimpleNamespace
 
-    from protfunc.types import ProteinTermMatrix, TermSpace
+    from deepgolab.types import ProteinTermMatrix, TermSpace
 
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "benchmarks"))
     import score_paired

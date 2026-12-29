@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from protfunc.replay import maximum_separation
+from deepgolab.replay import maximum_separation
 
 from benchmarks import check, clean_replay
 
@@ -41,7 +41,7 @@ def test_maximum_separation_matches_pinned_original_synthetic():
 
 
 def test_maximum_separation_constant_distances_safe_fallback():
-    # Constant top-10 distances have zero gradient; protfunc safely calls 1 EC instead of raising IndexError.
+    # Constant top-10 distances have zero gradient; deepgolab safely calls 1 EC instead of raising IndexError.
     x = np.full((3, 12), 2.5)
     calls = maximum_separation(x)
     assert calls.shape == (3, 12)

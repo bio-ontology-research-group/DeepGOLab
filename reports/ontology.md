@@ -5,7 +5,7 @@
   (`graph.rs`), parallel max-merge CSR mapping and information accretion (`sparse.rs`), 4 unit tests.
   New dependencies: `rayon`, `flate2`.
 * `crates/pf-py/src/ontology.rs`: `Obo`, `Graph`, `map_max`.
-* `python/protfunc/ontology.py`: `Ontology`, `RebaseMap`, `rebase_map`. Nothing registered.
+* `python/deepgolab/ontology.py`: `Ontology`, `RebaseMap`, `rebase_map`. Nothing registered.
 * `tests/ontology/`, `tests/fixtures/ontology/{old,new}.obo`, `docs/ontology.md`.
 
 ## Deviations from DESIGN.md / choices
@@ -24,7 +24,7 @@
    go-basic has no cross-namespace edges.
 
 ## Changes wanted in files I may not edit
-* `python/protfunc/_release.py`: a file without `ontology:` header gets its file name as name
+* `python/deepgolab/_release.py`: a file without `ontology:` header gets its file name as name
   (`go_2010-01-01:2009-12-23:...`). Possibly strip a trailing date:
   `name = re.sub(r"[_-]\d{4}-\d{2}-\d{2}$", "", name)`. Until then pass `name="go"`.
 * `ruff check python tests` with ruff 0.17.8 reports UP035/UP037 etc. in the shared files (`types.py`,

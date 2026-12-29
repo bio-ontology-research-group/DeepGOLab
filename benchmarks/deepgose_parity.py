@@ -7,9 +7,9 @@ import subprocess
 from pathlib import Path
 
 import torch
-from protfunc.datasets import Dataset
-from protfunc.datasets.deepgozero import ESM2_VIEW
-from protfunc.deepgose import MEMBERS, load_network
+from deepgolab.datasets import Dataset
+from deepgolab.datasets.deepgozero import ESM2_VIEW
+from deepgolab.deepgose import MEMBERS, load_network
 
 REVISION = "58bb521c4199119f5410c55e6bd643077b85cfad"
 

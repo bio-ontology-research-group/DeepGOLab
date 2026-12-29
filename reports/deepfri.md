@@ -8,8 +8,8 @@ Branch `wp/deepfri`, worktree `/mnt/data2/leechuck/protfunc-wt/deepfri`. Details
 | file | content |
 |---|---|
 | `snapshots/deepfri.yaml` | 12 files of `preprocessing/data` of flatironinstitute/DeepFRI, pinned to commit `3bd6c7e` (sha256, 29 MB), plus GO release 2020-06-01 (`go.obo`, 34 MB, sha256 pinned) |
-| `python/protfunc/datasets/deepfri.py` | builders `deepfri_go`, `deepfri_ec`: annotation/FASTA/identity-flag parsers (strict: duplicate chains, bad headers, inconsistent lists raise), splits `published` and `identity_{30,40,50,70,95}`, views `sequence`, `structure` (PDB chain ids only), `hits:diamond` |
-| `python/protfunc/_recipe/flat.py` | ontology-free driver (`python -m protfunc._recipe.flat deepfri_ec --out DIR`) used for EC and as an independent cross-check of the runner for GO |
+| `python/deepgolab/datasets/deepfri.py` | builders `deepfri_go`, `deepfri_ec`: annotation/FASTA/identity-flag parsers (strict: duplicate chains, bad headers, inconsistent lists raise), splits `published` and `identity_{30,40,50,70,95}`, views `sequence`, `structure` (PDB chain ids only), `hits:diamond` |
+| `python/deepgolab/_recipe/flat.py` | ontology-free driver (`python -m deepgolab._recipe.flat deepfri_ec --out DIR`) used for EC and as an independent cross-check of the runner for GO |
 | `recipes/deepfri/deepfri_go_identity{30,40,50,70,95}.yaml` | Naive, CAFA-style BLAST (two e-value settings), DiamondScore, DiamondBLAST; `flat.fmax`, `pair.aupr_micro`, `term.aupr_macro`; no targets (see below) |
 | `tests/data/test_deepfri.py` | 7 tests: parsers, refusals, GO and EC builders on hand-made files (expectations worked out in the test), save/load, one slow test on the real files |
 | `tests/recipes/test_deepfri_recipes.py` | 5 tests: the recipes validate and have no targets |
@@ -32,7 +32,7 @@ row. So the recipes have `targets: []` ("0 of 0 targets") and no pass is claimed
 
 Naive: Fmax 0.14-0.16 (MF), 0.25 (BP), 0.32 (CC), 0.08 (EC), flat across subsets. CAFA-style BLAST (max identity, e <= 10): MF 0.47-0.59, EC
 0.64-0.75; with hits of e <= 1e-3 only: MF 0.55-0.63, EC 0.73-0.80. The DeepFRI paper does not say which filter its BLAST
-baseline used. All 6 predictors x 3 metrics x 5 subsets x 3 aspects (270 values) agree exactly between `protfunc run`
+baseline used. All 6 predictors x 3 metrics x 5 subsets x 3 aspects (270 values) agree exactly between `deepgolab run`
 and the flat driver. Run time of one GO recipe on a built dataset: about 10 s (the dataset build with the DIAMOND search: about 35 s on 8 threads).
 
 **New result, leak report.** The published identity subsets do not hold their cut-offs: in the `<30%` GO subset 982 of 1,717
@@ -57,8 +57,8 @@ No target was missed, since there was none. Findings during the work that change
 
 ## Changes in other parts
 
-* `python/protfunc/datasets/base.py`: `Dataset.save`/`load` handle a `structure` view (a dict protein -> PDB chain id, stored as a column of `proteins.parquet`); before, saving any dataset with a `structure` view raised `NotImplementedError`. Additive; test `test_go_dataset_save_load_keeps_structure_view`.
-* `python/protfunc/datasets/__init__.py`: imports `deepfri`, two entries in `LOCKFILES` (`deepfri_go`, `deepfri_ec` -> `deepfri.yaml`).
+* `python/deepgolab/datasets/base.py`: `Dataset.save`/`load` handle a `structure` view (a dict protein -> PDB chain id, stored as a column of `proteins.parquet`); before, saving any dataset with a `structure` view raised `NotImplementedError`. Additive; test `test_go_dataset_save_load_keeps_structure_view`.
+* `python/deepgolab/datasets/__init__.py`: imports `deepfri`, two entries in `LOCKFILES` (`deepfri_go`, `deepfri_ec` -> `deepfri.yaml`).
 * The recipes are in `recipes/deepfri/`, not `recipes/`, because `tests/recipes/test_schema.py` requires every `recipes/*.yaml` to carry targets.
 * No public signature changed. Not edited: `pyproject.toml` etc. (nothing needed). `ruff check` is clean on my files (file-level `E501` noqa in four of them).
 

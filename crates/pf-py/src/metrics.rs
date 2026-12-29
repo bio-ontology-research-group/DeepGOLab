@@ -171,7 +171,7 @@ fn resample_sum_py<'py>(
     Ok(out.to_pyarray(py).reshape([n_rep, n_cols])?.unbind())
 }
 
-/// Add this area's functions and classes to the submodule `protfunc._core.metrics`.
+/// Add this area's functions and classes to the submodule `deepgolab._core.metrics`.
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(sweep_py, m)?)?;
     m.add_function(wrap_pyfunction!(sweep_per_protein_py, m)?)?;

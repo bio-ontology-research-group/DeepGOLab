@@ -8,9 +8,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from metrics_conftest import hand_matrices
-from protfunc.metrics import cafa_curves, cafa_eval, deepgo_eval
-from protfunc.registry import available, resolve
-from protfunc.types import OntologyMismatch, ProteinTermMatrix, TermSpace
+from deepgolab.metrics import cafa_curves, cafa_eval, deepgo_eval
+from deepgolab.registry import available, resolve
+from deepgolab.types import OntologyMismatch, ProteinTermMatrix, TermSpace
 
 T = [None, "GO:0000001", "GO:0000002", "GO:0000003", "GO:0000004", "GO:0000005", "GO:0000006"]
 
@@ -146,7 +146,7 @@ def test_registered_metrics_have_the_expected_shape(tiny_ont):
 
 
 def test_deepgo_and_cafa_thresholds_differ():
-    from protfunc.metrics import CAFA_THRESHOLDS, DEEPGO_THRESHOLDS
+    from deepgolab.metrics import CAFA_THRESHOLDS, DEEPGO_THRESHOLDS
 
     assert len(CAFA_THRESHOLDS) == 99 and CAFA_THRESHOLDS[0] == pytest.approx(0.01)
     assert len(DEEPGO_THRESHOLDS) == 101 and DEEPGO_THRESHOLDS[0] == 0.0

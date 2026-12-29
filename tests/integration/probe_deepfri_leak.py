@@ -24,8 +24,8 @@ import json
 from pathlib import Path
 
 import polars as pl
-from protfunc.datasets import build_dataset
-from protfunc.tools import mmseqs, workdir
+from deepgolab.datasets import build_dataset
+from deepgolab.tools import mmseqs, workdir
 
 CUTOFFS = (30, 40, 50, 70, 95)
 BINS = (30, 40, 50, 70, 90, 95)

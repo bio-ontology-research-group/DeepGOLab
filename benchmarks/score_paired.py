@@ -7,12 +7,12 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from protfunc._recipe.weights import deepgo_ic_from_counts, deepgo_information_content
-from protfunc.datasets import Dataset
-from protfunc.metrics import deepgo_eval, term_auroc
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS, Recipe
-from protfunc.types import ProteinTermMatrix, TermSpace
+from deepgolab._recipe.weights import deepgo_ic_from_counts, deepgo_information_content
+from deepgolab.datasets import Dataset
+from deepgolab.metrics import deepgo_eval, term_auroc
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS, Recipe
+from deepgolab.types import ProteinTermMatrix, TermSpace
 
 
 def prepare(ds, go, inputs, meta, out):

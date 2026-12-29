@@ -3,7 +3,7 @@
 ## Built
 * `snapshots/deepgo_se.yaml`: archive pinned (sha256 80cc5446...7a44, 7,062,285,322 bytes, checked twice), only
   go.obo / terms.pkl / interpros.pkl unpacked.
-* `python/protfunc/datasets/deepgozero.py` (`build_se`): streams the 3.7 GB aspect pickles from the tar (nothing on disk),
+* `python/deepgolab/datasets/deepgozero.py` (`build_se`): streams the 3.7 GB aspect pickles from the tar (nothing on disk),
   writes the shipped `esm2` column into an EmbeddingStore (view `embedding:esm2_t36_3B`, 2560-d float32, 76,548 sequences,
   0 mismatches across aspects), optional `diamond: true` hit views. `base.py`: embedding views save/load, relocation of
   ontology path (same hunk as the deepgozero branch) and of the store; `SparseView.get` no longer copies the whole matrix.

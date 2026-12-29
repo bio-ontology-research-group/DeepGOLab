@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from protfunc.nn.tale import TALE
+from deepgolab.nn.tale import TALE
 
 
 def load_release(model, data):

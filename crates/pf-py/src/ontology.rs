@@ -282,7 +282,7 @@ fn py_map_max<'py>(
     ))
 }
 
-/// Add this area's functions and classes to the submodule `protfunc._core.ontology`.
+/// Add this area's functions and classes to the submodule `deepgolab._core.ontology`.
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyObo>()?;
     m.add_class::<PyGraph>()?;

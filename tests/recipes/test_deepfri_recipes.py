@@ -5,7 +5,7 @@ looks at `recipes/*.yaml`."""
 from pathlib import Path
 
 import pytest
-from protfunc.recipe import Recipe
+from deepgolab.recipe import Recipe
 
 DIR = Path(__file__).resolve().parents[2] / "recipes" / "deepfri"
 

@@ -8,8 +8,8 @@ import time
 
 import numpy as np
 import scipy.sparse as sp
-from protfunc.predictors._common import LabelStore, run_aggregate
-from protfunc.types import TermSpace
+from deepgolab.predictors._common import LabelStore, run_aggregate
+from deepgolab.types import TermSpace
 
 n_hits = int(float(sys.argv[1])) if len(sys.argv) > 1 else 50_000_000
 n_q, n_t, n_terms = 100_000, 500_000, 50
@@ -31,9 +31,9 @@ print(f"peak RSS {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6:.1f} 
 # end to end through AlignmentTransfer.predict (string ids -> polars join -> Rust) on a 1/10 sample of the hits
 if len(sys.argv) > 2 and sys.argv[2] == "e2e":
     import polars as pl
-    from protfunc.hits import HitTable
-    from protfunc.predictors import AlignmentTransfer
-    from protfunc.types import ProteinSet, ProteinTermMatrix
+    from deepgolab.hits import HitTable
+    from deepgolab.predictors import AlignmentTransfer
+    from deepgolab.types import ProteinSet, ProteinTermMatrix
 
     n = n_hits // 10
     tids = np.array([f"T{i}" for i in range(n_t)], dtype=object)

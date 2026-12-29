@@ -17,7 +17,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-from protfunc.annotations import AnnotationSet
+from deepgolab.annotations import AnnotationSet
 
 CANDIDATES = [
     Path(os.environ.get("PROTFUNC_DATA", Path.home() / ".cache" / "protfunc")) / "goa",
@@ -97,7 +97,7 @@ def test_goa_human_db_filter_and_labels():
     assert len(up) == n_ref
     assert len(up) <= len(all_rows)
     # the experimental subset is a strict subset and carries only experimental codes
-    from protfunc.annotations import EXPERIMENTAL
+    from deepgolab.annotations import EXPERIMENTAL
 
     exp = up.filter(evidence=EXPERIMENTAL)
     assert 0 < len(exp) < len(up)

@@ -2,7 +2,7 @@
 
 `cafaeval` is GPL-3.0; it is used here as a *test oracle only* and installed from PyPI
 (``cafaeval==1.3.0``, https://github.com/BioComputingUP/CAFA-evaluator).  No code of it is copied
-into protfunc.  The partial-knowledge variant is the fork
+into deepgolab.  The partial-knowledge variant is the fork
 https://github.com/claradepaolis/CAFA-evaluator-PK (commit e386b085e204ccfbd75a4f52c1a8b25987d8b465,
 de Paolis Kaluza et al. 2026), cloned into ``work/pk`` by hand; those tests skip if it is absent.
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from protfunc.metrics import cafa_curves, cafa_eval
+from deepgolab.metrics import cafa_curves, cafa_eval
 
 pytest.importorskip("cafaeval")
 from cafaeval.evaluation import cafa_eval as ref_cafa_eval

@@ -13,11 +13,11 @@ datasets, ran the nearest-neighbour recipe (no training) and evaluated.
 
 | file | content |
 |---|---|
-| `python/protfunc/features/extract.py` | Bulk embedding extraction from a FASTA into an `EmbeddingStore`: resumable, length-sorted, truncation counted, `--sample`/`--limit`, a `stats.json` with model, hub revision, throughput and truncation written while the job runs. Imports no Rust core, so a plain virtualenv on a cluster is enough. |
-| `python/protfunc/features/package.py` | **new.** Makes a store a downloadable resource: `pack` writes `pooled.npy` + `index.parquet` + `manifest.json` and one `.tar.gz`; `install` verifies the sha256 and installs it as a normal writable store; `fetch_store` resolves a resource of `snapshots/embeddings.yaml`. |
-| `python/protfunc/features/plm.py` | `model_revision()`; `_forward_pooled()` (mean pooling on the device); ESM-1b/ESM-1v hub prefixes. |
-| `python/protfunc/recipe.py` | `features:` section (`FeatureSpec`), with `precomputed:` and the new `fetch:` field. |
-| `python/protfunc/run.py` | `attach_features()` (including `fetch:`) and `run_recipe(..., predictions_from=DIR)`. |
+| `python/deepgolab/features/extract.py` | Bulk embedding extraction from a FASTA into an `EmbeddingStore`: resumable, length-sorted, truncation counted, `--sample`/`--limit`, a `stats.json` with model, hub revision, throughput and truncation written while the job runs. Imports no Rust core, so a plain virtualenv on a cluster is enough. |
+| `python/deepgolab/features/package.py` | **new.** Makes a store a downloadable resource: `pack` writes `pooled.npy` + `index.parquet` + `manifest.json` and one `.tar.gz`; `install` verifies the sha256 and installs it as a normal writable store; `fetch_store` resolves a resource of `snapshots/embeddings.yaml`. |
+| `python/deepgolab/features/plm.py` | `model_revision()`; `_forward_pooled()` (mean pooling on the device); ESM-1b/ESM-1v hub prefixes. |
+| `python/deepgolab/recipe.py` | `features:` section (`FeatureSpec`), with `precomputed:` and the new `fetch:` field. |
+| `python/deepgolab/run.py` | `attach_features()` (including `fetch:`) and `run_recipe(..., predictions_from=DIR)`. |
 | `snapshots/embeddings.yaml` | **new lockfile**, one resource per model, sha256-pinned. The download URLs are placeholders (section 5). |
 | `recipes/embedding_knn_cafa3.yaml` | goPredSim (k=1 and k=10, Euclidean, reliability index) with ESM-2 650M and ProtT5-XL-U50 on CAFA3, next to DiamondScore. No targets. |
 | `recipes/embedding_mlp_cafa3.yaml` | the DeepGOZero MLP on the same two embeddings on CAFA3. No targets. |
@@ -185,7 +185,7 @@ DiamondScore in all three aspects. Full derivation in `docs/reproductions/embed.
 
 The DeepGOZero/DeepGO-SE MLP head (hidden 1,024, LayerNorm, dropout 0.1, Adam 1e-3, batch 37, early
 stopping on the validation loss) on the mean-pooled vectors, trained on IBEX GPUs and imported with
-`protfunc run --predictions-from`.
+`deepgolab run --predictions-from`.
 
 | predictor | Fmax MF | BP | CC | Smin MF | BP | CC | AUPR MF | BP | CC |
 |---|---|---|---|---|---|---|---|---|---|
@@ -198,7 +198,7 @@ Both embeddings beat both transfer baselines in all three aspects and on all thr
 ProtT5 again beats ESM-2 except in CC AUPR. The run (ORIX job 586473, one H200) trained six
 networks — two embeddings × three aspects — in 256 s: 20-48 s each, early stopping on the
 validation loss. The scores were copied back and evaluated on the workstation with
-`protfunc run --predictions-from runs/_mlp_orix`, which is the end-to-end test of that mechanism
+`deepgolab run --predictions-from runs/_mlp_orix`, which is the end-to-end test of that mechanism
 that was missing before.
 
 ## 4. Decisions
@@ -250,10 +250,10 @@ not).
 
 ## 6. Changes in other parts
 
-1. `python/protfunc/recipe.py`, `run.py`, `cli.py` — the `features:` section (with `fetch:`) and
+1. `python/deepgolab/recipe.py`, `run.py`, `cli.py` — the `features:` section (with `fetch:`) and
    `--predictions-from`. No public signature changed: `run_recipe` gained a keyword-only argument
    with a default, `Recipe` and `FeatureSpec` optional fields.
-2. `python/protfunc/features/plm.py` — `model_revision()`, `_forward_pooled()`, the ESM-1b/ESM-1v
+2. `python/deepgolab/features/plm.py` — `model_revision()`, `_forward_pooled()`, the ESM-1b/ESM-1v
    hub prefixes (section 2.4). `_forward` keeps its signature and behaviour; the fast path is a new
    method, covered by `tests/embed/test_pooled_fastpath.py`.
 3. `tests/recipes/test_schema.py::test_the_committed_recipes_validate` — the test required *every*
@@ -318,7 +318,7 @@ packaging   4 stores -> 4 archives, 1.89 GB: 97 s (workstation)
 * **No per-residue embeddings and no sliding windows.** `pooling="none"` and `long="window"` exist
   and are exercised by the neural package's own tests, but were not run at dataset scale. 7,394
   sequences (6.4 %) lose their tail to the 1,022-residue truncation.
-* **goPredSim's own embeddings (SeqVec, ProtBert) were not computed.** Neither is a protfunc
+* **goPredSim's own embeddings (SeqVec, ProtBert) were not computed.** Neither is a deepgolab
   featurizer; using them would be the only way to get closer to the published numbers, and even
   then the transfer database and the evaluation would still differ
   (`docs/reproductions/embed.md`).

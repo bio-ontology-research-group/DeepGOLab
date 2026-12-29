@@ -10,11 +10,11 @@ import sys
 import numpy as np
 
 sys.path.insert(0, "python")
-from protfunc.datasets import build_dataset
-from protfunc.metrics import deepgo_eval
-from protfunc.ontology import Ontology
-from protfunc.recipe import DEEPGO_RELATIONS
-from protfunc.types import ProteinTermMatrix
+from deepgolab.datasets import build_dataset
+from deepgolab.metrics import deepgo_eval
+from deepgolab.ontology import Ontology
+from deepgolab.recipe import DEEPGO_RELATIONS
+from deepgolab.types import ProteinTermMatrix
 
 aspect = sys.argv[1]
 PRED = sys.argv[2] if len(sys.argv) > 2 else f"runs/deepgozero_diamond/predictions/diamond_score__{aspect}__test.npz"

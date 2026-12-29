@@ -23,12 +23,12 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "python")
-from protfunc.datasets._convert import frame_columns  # noqa: E402
-from protfunc.features.onehot import OneHot  # noqa: E402
-from protfunc.nn.encoders import DeepGOCNN  # noqa: E402
-from protfunc.nn.scorers import FlatScorer  # noqa: E402
-from protfunc.snapshot import Snapshot, safe_extract  # noqa: E402
-from protfunc.types import TermSpace  # noqa: E402
+from deepgolab.datasets._convert import frame_columns  # noqa: E402
+from deepgolab.features.onehot import OneHot  # noqa: E402
+from deepgolab.nn.encoders import DeepGOCNN  # noqa: E402
+from deepgolab.nn.scorers import FlatScorer  # noqa: E402
+from deepgolab.snapshot import Snapshot, safe_extract  # noqa: E402
+from deepgolab.types import TermSpace  # noqa: E402
 
 SNAP = Snapshot.load(Path(__file__).resolve().parents[2] / "snapshots" / "cafa3_deepgoplus.yaml")
 TOLERANCE = 1e-4   # the checkpoint is float32 and so is our forward pass
