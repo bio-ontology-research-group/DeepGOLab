@@ -1,0 +1,10 @@
+{
+  "split": "MF test1 sample",
+  "model": "DPFunc_model_mf_0of3model.pt",
+  "proteins": 32,
+  "terms": 6085,
+  "calls": 147,
+  "true_positives": 61,
+  "labels": 228,
+  "micro_f1_at_half": 0.3253333333333333
+}

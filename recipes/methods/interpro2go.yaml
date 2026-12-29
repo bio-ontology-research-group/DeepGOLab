@@ -1,0 +1,16 @@
+method: interpro2go
+protocol: reference
+params:
+  mapping_mode: official
+  propagate_ancestors: true
+  relations:
+    - is_a
+    - part_of
+  exclude_root: false
+  obsolete_policy: drop
+  strict_terms: true
+  normalize_uniprot_ids: true
+  allow_extra_hit_proteins: true
+  max_evalue: -1.0
+  combine: max
+  min_train_proteins: 1

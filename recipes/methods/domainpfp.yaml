@@ -1,0 +1,30 @@
+method: domainpfp
+protocol: reference
+params:
+  feature_source: auto
+  embedding_dim: 256
+  k_neighbors: null
+  k_neighbors_by_aspect:
+    mf: 1000
+    bp: 800
+    cc: 1200
+  knn_weighting: inverse_distance
+  zero_distance_weight: 1000.0
+  tie_policy: upstream
+  minmax_scale_domains: true
+  deduplicate_domains: true
+  drop_domainless_train: true
+  unknown_query_policy: zero_embedding
+  rounding_decimals: 12
+  released_vector_slice: auto
+  use_blast: false
+  blast_hsp_aggregation: sum
+  exclude_self_hits: false
+  use_ppi: false
+  thresholds_by_aspect:
+    mf: 0.36
+    bp: 0.31
+    cc: 0.36
+  batch_size: 16
+  pretrained_knn: null
+  evaluate_only: false

@@ -1,0 +1,24 @@
+method: dpfunc
+protocol: reference
+params:
+  inter_size: 22369
+  inter_hid: 1280
+  graph_size: 1280
+  graph_hid: 1280
+  heads: 4
+  dropout: 0.3
+  attention_scale: 1280.0
+  graph_self_loops: false
+  focal_gamma: 2.0
+  learning_rate: 0.0001
+  batch_size: 64
+  epochs: 15
+  ensemble_last_k: 3
+  propagate_hierarchy: true
+  hierarchy_relations:
+    - is_a
+    - part_of
+  exclude_aspect_root: false
+  train: false
+  device: cpu
+  seed: 0

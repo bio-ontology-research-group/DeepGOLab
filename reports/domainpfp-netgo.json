@@ -1,0 +1,242 @@
+{
+  "domain_mf": {
+    "rows": 505,
+    "metrics": {
+      "fmax": {
+        "published": 0.675,
+        "value": 0.6746617806006344,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.676,
+        "value": 0.6763382772385954,
+        "match": true
+      },
+      "smin": {
+        "published": 5.259,
+        "value": 5.259430477713776,
+        "match": true
+      }
+    }
+  },
+  "domain_blast_mf": {
+    "rows": 505,
+    "metrics": {
+      "fmax": {
+        "published": 0.674,
+        "value": 0.6743231623719506,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.693,
+        "value": 0.693428377429316,
+        "match": true
+      },
+      "smin": {
+        "published": 5.188,
+        "value": 5.187808911490594,
+        "match": true
+      }
+    }
+  },
+  "domain_ppi_mf": {
+    "rows": 505,
+    "metrics": {
+      "fmax": {
+        "published": 0.666,
+        "value": 0.6664103484246472,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.689,
+        "value": 0.688628186390789,
+        "match": true
+      },
+      "smin": {
+        "published": 5.404,
+        "value": 5.404471481810269,
+        "match": true
+      }
+    }
+  },
+  "domain_blast_ppi_mf": {
+    "rows": 505,
+    "metrics": {
+      "fmax": {
+        "published": 0.685,
+        "value": 0.6845320096047839,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.718,
+        "value": 0.7182396484179954,
+        "match": true
+      },
+      "smin": {
+        "published": 5.146,
+        "value": 5.1460328751333355,
+        "match": true
+      }
+    }
+  },
+  "domain_bp": {
+    "rows": 491,
+    "metrics": {
+      "fmax": {
+        "published": 0.41,
+        "value": 0.4103655586924263,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.344,
+        "value": 0.3442258325893479,
+        "match": true
+      },
+      "smin": {
+        "published": 25.838,
+        "value": 25.837822552229763,
+        "match": true
+      }
+    }
+  },
+  "domain_blast_bp": {
+    "rows": 491,
+    "metrics": {
+      "fmax": {
+        "published": 0.434,
+        "value": 0.4344111537153206,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.367,
+        "value": 0.3674376374407921,
+        "match": true
+      },
+      "smin": {
+        "published": 25.11,
+        "value": 25.109746524139815,
+        "match": true
+      }
+    }
+  },
+  "domain_ppi_bp": {
+    "rows": 491,
+    "metrics": {
+      "fmax": {
+        "published": 0.435,
+        "value": 0.4345752750220965,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.379,
+        "value": 0.3789763636463971,
+        "match": true
+      },
+      "smin": {
+        "published": 25.002,
+        "value": 25.002219296797893,
+        "match": true
+      }
+    }
+  },
+  "domain_blast_ppi_bp": {
+    "rows": 491,
+    "metrics": {
+      "fmax": {
+        "published": 0.452,
+        "value": 0.45225216025637904,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.393,
+        "value": 0.3928444428567601,
+        "match": true
+      },
+      "smin": {
+        "published": 24.292,
+        "value": 24.29168752027265,
+        "match": true
+      }
+    }
+  },
+  "domain_cc": {
+    "rows": 268,
+    "metrics": {
+      "fmax": {
+        "published": 0.675,
+        "value": 0.675018951340621,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.697,
+        "value": 0.6972315678882461,
+        "match": true
+      },
+      "smin": {
+        "published": 9.709,
+        "value": 9.708642909081867,
+        "match": true
+      }
+    }
+  },
+  "domain_blast_cc": {
+    "rows": 268,
+    "metrics": {
+      "fmax": {
+        "published": 0.681,
+        "value": 0.6811778613604403,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.717,
+        "value": 0.7173777334452713,
+        "match": true
+      },
+      "smin": {
+        "published": 9.239,
+        "value": 9.239496576068051,
+        "match": true
+      }
+    }
+  },
+  "domain_ppi_cc": {
+    "rows": 268,
+    "metrics": {
+      "fmax": {
+        "published": 0.673,
+        "value": 0.6733246115668335,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.675,
+        "value": 0.6747114943992092,
+        "match": true
+      },
+      "smin": {
+        "published": 9.35,
+        "value": 9.349786119744484,
+        "match": true
+      }
+    }
+  },
+  "domain_blast_ppi_cc": {
+    "rows": 268,
+    "metrics": {
+      "fmax": {
+        "published": 0.686,
+        "value": 0.6863663436554622,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.687,
+        "value": 0.686895891836771,
+        "match": true
+      },
+      "smin": {
+        "published": 9.084,
+        "value": 9.083774043574087,
+        "match": true
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+method: gopredsim
+protocol: reference
+params:
+  mode: num
+  k: 1
+  k_candidates: []
+  distance_cutoff: 0.0
+  metric: euclidean
+  filter_unannotated_train: false
+  exclude_self: false
+  round_decimals: 2
+  batch_size: 256
+  evaluate_only: false

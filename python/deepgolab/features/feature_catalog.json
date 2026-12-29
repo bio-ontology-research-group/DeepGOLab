@@ -1,0 +1,86 @@
+{
+  "deepgozero-2021_04-interpro": {
+    "schema": "deepgolab.interpro.v1",
+    "file": "deepgozero-2021_04-interpro.npz",
+    "sha256": "d0ed1a52c5fa40763205786d677fa6cf848cb2b9a0a92e91d2216f734b78eb13",
+    "bytes": 3048532,
+    "proteins": 77647,
+    "domains": 26406,
+    "memberships": 317557,
+    "empty": 2371,
+    "source": "deepgozero_swissprot/data/swissprot_exp.pkl",
+    "source_sha256": "ae1894200c76e111d4602e5243379b5a69a31f7ac6644d5d2edc75e6b961b6db",
+    "release": "Swiss-Prot 2021_04",
+    "sequence_key": "sha1 of stripped uppercase sequence"
+  },
+  "domainpfp-netgo-bp-interpro": {
+    "schema": "deepgolab.domainpfp.hits.v1",
+    "file": "domainpfp-netgo-bp-interpro.npz",
+    "sha256": "25c1ab79d4b2c4f33b4019de59fa2087ea759f974e012d8f3f65bb0f85a690df",
+    "bytes": 1772225,
+    "source": "https://kiharalab.org/domainpfp/data.zip",
+    "source_sha256": "dc1167fb3d728f430908145bf7fe7f0fd098b280aacb95c892e28ea91a716295",
+    "aspect": "bp",
+    "proteins": 90319,
+    "memberships": 386284,
+    "empty": 3329
+  },
+  "domainpfp-netgo-cc-interpro": {
+    "schema": "deepgolab.domainpfp.hits.v1",
+    "file": "domainpfp-netgo-cc-interpro.npz",
+    "sha256": "7df807f2afeea96598c141fe0ac10dff58a7de8e7d398c350a7dc8b4836ef205",
+    "bytes": 1526689,
+    "source": "https://kiharalab.org/domainpfp/data.zip",
+    "source_sha256": "dc1167fb3d728f430908145bf7fe7f0fd098b280aacb95c892e28ea91a716295",
+    "aspect": "cc",
+    "proteins": 81645,
+    "memberships": 328348,
+    "empty": 4446
+  },
+  "domainpfp-netgo-mf-interpro": {
+    "schema": "deepgolab.domainpfp.hits.v1",
+    "file": "domainpfp-netgo-mf-interpro.npz",
+    "sha256": "5d30445da2cfe85419bcc0475f72fd589fbffbe464003da1c28a6f43de8c0442",
+    "bytes": 1278904,
+    "source": "https://kiharalab.org/domainpfp/data.zip",
+    "source_sha256": "dc1167fb3d728f430908145bf7fe7f0fd098b280aacb95c892e28ea91a716295",
+    "aspect": "mf",
+    "proteins": 63110,
+    "memberships": 279214,
+    "empty": 1528
+  },
+  "dpfunc-mf-test1-32": {
+    "schema": "deepgolab.dpfunc.v1",
+    "file": "dpfunc-mf-test1-32.npz",
+    "sha256": "dbe9707799016d3a50deb90fbe263de86cf1cb1011b6f7d6b3f198972b69710b",
+    "bytes": 24495268,
+    "proteins": 32,
+    "residues": 9206,
+    "source": "https://github.com/CSUBioGroup/DPFunc/tree/c5faf4df4e29b7d264ccb14d88254a136b54f4b2",
+    "inputs": {
+      "LargeScaleData.zip": "3fa11fc181b5db435c0ebe1ac6005ed38c1d0073283130b4b5767d163c1d56e2",
+      "id_map.pkl": "967c40f9fe4f2f8e660b0d671498c334de3bad2d50bcb65b3b653120502b6eb0",
+      "inter_idx.pkl": "d6939890a5f51ee05eedfea77777bbd1c0a3e9b9104729807022896de73e5596",
+      "all_protein_interpros.pkl": "659034ec4746836131558ce3541f659f91f5a851e745359e81cace48e603d02e",
+      "mf_go.mlb": "557ec291fc013e087dd87f50b76920bfc857710449e7b93a0da95fb18326b553"
+    },
+    "structures": "AlphaFold DB v6",
+    "model": "facebook/esm2_t33_650M_UR50D",
+    "layer": 31
+  },
+  "hifinn-83-esm2-t33-l32": {
+    "schema": "deepgolab.hifinn.residues.v1",
+    "file": "hifinn-83-esm2-t33-l32.npz",
+    "sha256": "134a39c9472c59cf8ba2be246818e70c6584497f32d3b6409e2e422b41ffbb10",
+    "bytes": 65552730,
+    "proteins": 83,
+    "residues": 25599,
+    "source": "https://zenodo.org/records/15013616/files/HiFiNN.zip",
+    "member": "HiFiNN/ModelData/cluster30_seqs_missing_ec_removed.fasta",
+    "source_sha256": "d6786516fdd4bce69bed172161dbe4e745ea1bbc50da83ef06e4675fe8720bd5",
+    "model": "facebook/esm2_t33_650M_UR50D",
+    "revision": "08e4846e537177426273712802403f7ba8261b6c",
+    "layer": 32,
+    "dtype": "float16"
+  }
+}

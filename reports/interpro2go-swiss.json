@@ -1,0 +1,32 @@
+{
+  "mf": {
+    "proteins": 4712,
+    "domains_verified": 4712,
+    "without_hits": 78,
+    "terms": 6868,
+    "called": 3691,
+    "precision": 0.6927409726656109,
+    "recall": 0.4310997490719169,
+    "f1": 0.531464029931686
+  },
+  "cc": {
+    "proteins": 5969,
+    "domains_verified": 5969,
+    "without_hits": 193,
+    "terms": 2832,
+    "called": 1683,
+    "precision": 0.7723764732677264,
+    "recall": 0.1254316646406363,
+    "f1": 0.2158155237864935
+  },
+  "bp": {
+    "proteins": 5444,
+    "domains_verified": 5444,
+    "without_hits": 124,
+    "terms": 21381,
+    "called": 3010,
+    "precision": 0.7211250412036568,
+    "recall": 0.20320046991764132,
+    "f1": 0.31705918635568675
+  }
+}

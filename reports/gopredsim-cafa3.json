@@ -1,0 +1,40 @@
+{
+  "reference": 303975,
+  "queries": 3328,
+  "neighbors": 2876,
+  "scores": {
+    "mf": {
+      "rows": 451,
+      "no_resolved_truth": 3,
+      "covered": 382,
+      "threshold": 0.01,
+      "precision": 0.4933799124336518,
+      "recall": 0.48400476945490095,
+      "fmax": 0.4886473774270959,
+      "published": 0.5,
+      "interval_half_width": 0.03
+    },
+    "bp": {
+      "rows": 846,
+      "no_resolved_truth": 3,
+      "covered": 733,
+      "threshold": 0.38,
+      "precision": 0.348344608010885,
+      "recall": 0.39653462562073216,
+      "fmax": 0.37088078842297284,
+      "published": 0.37,
+      "interval_half_width": 0.02
+    },
+    "cc": {
+      "rows": 638,
+      "no_resolved_truth": 1,
+      "covered": 591,
+      "threshold": 0.33,
+      "precision": 0.5593290488030858,
+      "recall": 0.5865110607790411,
+      "fmax": 0.5725976442868045,
+      "published": 0.57,
+      "interval_half_width": 0.02
+    }
+  }
+}

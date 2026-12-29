@@ -1,0 +1,62 @@
+{
+  "domain_mf": {
+    "rows": 505,
+    "metrics": {
+      "fmax": {
+        "published": 0.675,
+        "value": 0.674661780600635,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.676,
+        "value": 0.6763382772385955,
+        "match": true
+      },
+      "smin": {
+        "published": 5.259,
+        "value": 5.259430477713772,
+        "match": true
+      }
+    }
+  },
+  "domain_bp": {
+    "rows": 491,
+    "metrics": {
+      "fmax": {
+        "published": 0.41,
+        "value": 0.4103655586924268,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.344,
+        "value": 0.3442268123425733,
+        "match": true
+      },
+      "smin": {
+        "published": 25.838,
+        "value": 25.83782255222978,
+        "match": true
+      }
+    }
+  },
+  "domain_cc": {
+    "rows": 268,
+    "metrics": {
+      "fmax": {
+        "published": 0.675,
+        "value": 0.675018951340621,
+        "match": true
+      },
+      "aupr": {
+        "published": 0.697,
+        "value": 0.6972238128434248,
+        "match": true
+      },
+      "smin": {
+        "published": 9.709,
+        "value": 9.708642909081869,
+        "match": true
+      }
+    }
+  }
+}

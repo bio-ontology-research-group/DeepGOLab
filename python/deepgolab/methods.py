@@ -114,6 +114,11 @@ class ReferenceRecipe(Method):
         "deepec",
         "golabeler",
         "netgo",
+        "gopredsim",
+        "domainpfp",
+        "dpfunc",
+        "hifinn",
+        "interpro2go",
     ]
     protocol: Literal["reference"]
     params: dict[str, object] = Field(default_factory=dict)
@@ -144,7 +149,7 @@ def load_method(path: Path):
 def plan(spec, action, root, out, aspect, source, *, member=None, released=False, pilot=False, check=False):
     """Build argument vectors. No shell interpolation, submission or fitting."""
     if isinstance(spec, ReferenceRecipe):
-        aspects = ("ec",) if spec.method == "deepec" else ("mf", "bp", "cc")
+        aspects = ("ec",) if spec.method in ("deepec", "hifinn") else ("mf", "bp", "cc")
         if spec.method == "deepgo" and action == "score" and released:
             if aspect not in aspects or member is not None or pilot or check:
                 raise ValueError("DeepGO scoring requires --released --aspect mf|bp|cc")

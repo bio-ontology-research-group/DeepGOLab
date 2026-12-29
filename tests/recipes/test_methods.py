@@ -19,7 +19,7 @@ def test_known_experiment(path, tmp_path):
     if isinstance(spec, ReferenceRecipe):
         from importlib import import_module
 
-        aspect = "ec" if spec.method == "deepec" else "mf"
+        aspect = "ec" if spec.method in ("deepec", "hifinn") else "mf"
         assert callable(import_module(f"deepgolab.{spec.method}").run)
         assert plan(spec, "run", tmp_path, tmp_path, aspect, ROOT) == []
         for kwargs in ({"member": 1}, {"released": True}, {"pilot": True}, {"check": True}):

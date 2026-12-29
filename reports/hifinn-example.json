@@ -1,0 +1,11 @@
+{
+  "split": "ModelData example",
+  "references": 274201,
+  "queries": 83,
+  "covered": 59,
+  "exact_sets": 33,
+  "correct": 34,
+  "calls": 65,
+  "labels": 86,
+  "micro_f1": 0.4503311258278146
+}
