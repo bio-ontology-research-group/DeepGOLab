@@ -9,6 +9,8 @@ Start with the [results and limitations](../reports/library-status.md). To repro
 | Task | Command | What runs |
 |---|---|---|
 | [Use DeepGO Lab weights on new proteins](models.md) | `deepgolab predict` | Verified download and CPU inference |
+| [Compare folds or later releases](experiments.md) | `deepgolab run` | One prediction per held-out protein and an optional independent test |
+| [Build a new method in Python](plugins.md) | `deepgolab run --trust-plugins` | User-defined components in a recipe |
 | Change one component in a standard experiment | `deepgolab run` | Dataset, split, model, evaluation and target report |
 | Run an original protocol with special inputs | `deepgolab method` | One named stage at a time |
 | [Use domains, residue or protein vectors](precomputed-methods.md) | Five recipes and six verified inputs | Published comparisons and examples |

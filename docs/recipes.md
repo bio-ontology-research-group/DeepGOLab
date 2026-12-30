@@ -1,11 +1,18 @@
-# recipes and the command line
+# Recipes and the command line
 
-A **recipe** is a YAML file that names a dataset, an ontology closure, a split, one or more
-predictors, an optional combiner and post-processing, the metrics, and the published numbers it
-claims to reproduce.  `deepgolab run` executes it and writes a run directory that contains the
-predictions, the metrics, a manifest of everything that went into the numbers, and a reproduction
-report.  Nothing in a recipe is Python: a recipe can only name parts that are in the registry
-(`deepgolab list predictors|metrics|splits|datasets|...`).
+Choose a starting point based on the question you want to answer.
+
+| Question | Recipe | What to inspect |
+|---|---|---|
+| Can I recover a published number? | [Published benchmark](../recipes/deepgoplus_cafa3_baselines.yaml) with `benchmark` and `targets` | Per-target differences in `reproduction.md` |
+| How well does a method generalise to other proteins or later annotations? | [Study](experiments.md) with `training` and `evaluation` | Held-out scores and label coverage in `metrics.json` |
+| How do I run a protocol with its own data preparation or multiple stages? | [Method-specific recipe](methods.md) | Output of each `deepgolab method` stage |
+
+Both studies and published benchmark recipes use `deepgolab run`. They can name built-in components or load [custom Python plugins](plugins.md). Review any plugin code before enabling it with `--trust-plugins`. The sections below describe published benchmark recipes. For folds, evidence filters, ensembles and temporal evaluation, follow the [study guide](experiments.md).
+
+## Reproduce a published benchmark
+
+A recipe specifies the dataset, ontology, split, predictors, optional combiner, post-processing, metrics and target scores. The run directory contains predictions, metrics, a manifest and the reproduction report.
 
     deepgolab run recipes/deepgoplus_cafa3_baselines.yaml
 
@@ -196,6 +203,9 @@ recomputes and overwrites; `--no-cache` neither reads nor writes.
 
 | command | what it does |
 |---|---|
+| `deepgolab benchmark build RECIPE --out DIR` | Freeze the benchmark for reuse |
+| `deepgolab benchmark verify DIR` | Check the frozen files |
+| `deepgolab run RECIPE --benchmark-dir DIR --out RUN` | Run a study or published recipe against its frozen benchmark |
 | `deepgolab run RECIPE [--out DIR] [--only P] [--aspect A] [--predictions-from DIR] [--force] [--no-cache] [--quiet]` | execute a recipe |
 | `deepgolab data fetch NAME` | download and verify the resources of a snapshot lockfile |
 | `deepgolab data build NAME [--out DIR]` | build a registered dataset and print its shape |
