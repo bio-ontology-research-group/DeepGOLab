@@ -2,7 +2,7 @@
 
 DeepGO Lab is a Python library for building and evaluating protein function prediction methods. Each recipe specifies the data, train and test split, model and evaluation procedure. You can reproduce a published experiment or change one component while keeping the rest fixed.
 
-- [Follow the hands-on tutorial](docs/tutorial.md) to build predictors, reproduce 27 CAFA3 scores and assemble DeepGOPlus.
+- [Follow the hands-on tutorial](docs/tutorial.md) to build predictors, reproduce 27 CAFA3 scores and assemble DeepGOPlus. [Lesson 5](docs/tutorial.md#5-build-deepgozero-with-mowl) builds DeepGOZero with mOWL.
 - [Download pretrained models](docs/models.md) and predict from FASTA or InterPro domains.
 - [Use precomputed features](docs/precomputed-methods.md) with Domain-PFP, goPredSim, InterPro2GO, DPFunc and HiFi-NN.
 - [Explore ten more methods](docs/reference-methods.md) and [check published scores against fresh training and archived outputs](docs/archive-benchmarks.md).

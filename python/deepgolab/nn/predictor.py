@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import scipy.sparse as sp
 import torch
-from safetensors.torch import load_file, save_file
+from safetensors.torch import load_model, save_model
 from torch import nn
 
 from ..predictors_base import Predictor
@@ -135,8 +135,8 @@ class NeuralPredictor(Predictor):
         if self.checkpoint_dir is not None:
             self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
-            def on_improve(state):
-                save_file({k: v.contiguous() for k, v in state.items()}, str(self.checkpoint_dir / "best.safetensors"))
+            def on_improve(_state):
+                save_model(self.net, str(self.checkpoint_dir / "best.safetensors"))
 
         self.fit_info = trainer.run(self.net, loss_fn, tl, ts, vl, metric_fn, on_improve)
         self.net.cpu()
@@ -190,7 +190,8 @@ class NeuralPredictor(Predictor):
             raise RuntimeError("nothing to save: fit first")
         p = Path(path)
         p.mkdir(parents=True, exist_ok=True)
-        save_file({k: v.detach().cpu().contiguous() for k, v in self.net.state_dict().items()}, str(p / "model.safetensors"))
+        # mOWL exposes the same embedding through several names. Store tied weights once.
+        save_model(self.net, str(p / "model.safetensors"))
         cfg = {"format": FORMAT, **self.describe(), "input_shape": list(self.input_shape),
                "term_space": {"ontology": self.term_space.ontology, "terms": self.term_space.terms.tolist()},
                "fit_info": self.fit_info}
@@ -206,12 +207,24 @@ class NeuralPredictor(Predictor):
         if ontology is not None and getattr(ontology, "release_id", ts.ontology) != ts.ontology:
             raise OntologyMismatch(f"model trained on {ts.ontology}, given ontology {ontology.release_id}")
         tcfg = TrainerConfig(**cfg["trainer"])
-        obj = cls(cfg["featurizer"], cfg["encoder"], cfg["scorer"], cfg["loss"], tcfg, ontology, cfg["floor"], metric,
-                  keep_terms=cfg.get("keep_terms"))
+        model_cls, extra = cls, {}
+        if cfg.get("name") == "neural_zero_shot":
+            from .el_zero import ZeroShotNeural
+
+            if not cfg.get("full_terms"):
+                raise ValueError("Zero-shot checkpoint lacks the full output vocabulary")
+            model_cls, extra = ZeroShotNeural, {"hold_out": cfg["hold_out"]}
+        obj = model_cls(
+            cfg["featurizer"], cfg["encoder"], cfg["scorer"], cfg["loss"], tcfg, ontology, cfg["floor"],
+            metric, keep_terms=cfg.get("keep_terms"), **extra,
+        )
         obj.term_space = ts
         obj.input_shape = tuple(cfg["input_shape"])
+        if extra:
+            obj.full_space = TermSpace(ts.ontology, cfg["full_terms"])
+            obj.held = tuple(t for t in obj.hold_out if t in obj.full_space.index())
         obj.net = obj._build_net(ts)
-        obj.net.load_state_dict(load_file(str(p / "model.safetensors")))
+        load_model(obj.net, str(p / "model.safetensors"))
         obj.net.eval()
         obj.fit_info = cfg.get("fit_info", {})
         return obj

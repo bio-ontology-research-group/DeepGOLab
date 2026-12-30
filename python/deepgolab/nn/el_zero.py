@@ -34,8 +34,8 @@ class ZeroShotNeural(NeuralPredictor):
         self.hold_out = tuple(hold_out)
         if not self.hold_out:
             raise ValueError("neural_zero_shot needs `hold_out`, the classes to leave out of training")
-        if self.scorer_spec.get("name") != "el_embedding":
-            raise ValueError("neural_zero_shot needs the el_embedding scorer (class embeddings from axioms)")
+        if self.scorer_spec.get("name") not in ("el_embedding", "mowl_elem"):
+            raise ValueError("neural_zero_shot needs the el_embedding or mowl_elem scorer")
         self.full_space: TermSpace | None = None
         self.held: tuple[str, ...] = ()
 
@@ -81,4 +81,5 @@ class ZeroShotNeural(NeuralPredictor):
                                  meta={"predictor": "neural_zero_shot", "floor": floor, "hold_out": list(self.held)})
 
     def describe(self):
-        return {**super().describe(), "name": "neural_zero_shot", "hold_out": list(self.hold_out)}
+        return {**super().describe(), "name": "neural_zero_shot", "hold_out": list(self.hold_out),
+                "full_terms": self.full_space.terms.tolist() if self.full_space is not None else None}

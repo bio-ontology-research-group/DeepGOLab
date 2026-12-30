@@ -34,7 +34,7 @@ ml = [
   "xgboost>=2.1,<4; sys_platform != 'linux' or platform_machine != 'x86_64'",
 ]
 knn = ["faiss-cpu"]
-owl = ["mowl-borg"]
+owl = ["mowl-borg @ git+https://github.com/bio-ontology-research-group/mowl.git@d80e160fbae90555a138cc17e0a9010ac09d515e"]
 data = ["pandas>=1.5"]
 dev = ["pytest>=8", "pytest-xdist", "ruff", "maturin>=1.7,<2", "cafaeval", "pandas"]
 

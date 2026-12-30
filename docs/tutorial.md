@@ -8,8 +8,9 @@ Suppose a query protein has one strong sequence match annotated with one functio
 | [2. Add a method](#2-add-a-method) | A nearest-neighbour predictor | Five folds and later annotations |
 | [3. Reproduce a table](#3-reproduce-a-table) | The CAFA3 baseline experiment | 27 published scores |
 | [4. Assemble DeepGOPlus](#4-assemble-deepgoplus) | A neural network plus sequence transfer | Agreement with the reference recipe |
+| [5. Build DeepGOZero](#5-build-deepgozero-with-mowl) | InterPro features and mOWL embeddings | Held-out GO classes |
 
-Follow [Install from source](../README.md#install-from-source) with the listed extras and run the commands in the checkout root, in the same Bash shell. Use a fresh output directory each time. Lessons 1, 2 and 4 work offline after installation. Lesson 3 uses a 1.07 GB archive. All four run on CPU without training a neural network.
+Follow [Install from source](../README.md#install-from-source) with the listed extras and run the commands in the checkout root, in the same Bash shell. Use a fresh output directory each time. Lessons 1, 2 and 4 work offline after installation. Lesson 3 uses a 1.07 GB archive. Lesson 5 includes a small offline example and an optional archive check. All five run on CPU without training a neural network.
 
 ## 1. Transfer functions
 
@@ -164,6 +165,79 @@ Read the generated recipe in this order.
 
 The 18 targets cover DeepGOCNN and the combined DeepGOPlus model. Validating the recipe checks the configuration only. For an actual retraining run, use the [cluster instructions](recipes.md#running-on-a-cluster) with the generated recipe and compare its report with [earlier training runs](../reports/library-status.md).
 
-### Design your own experiment
+## 5. Build DeepGOZero with mOWL
+
+How can a protein get a score for a GO term that never appeared as a training label? DeepGOZero learns a representation for each protein from its InterPro domains. It also learns a representation for each GO class from logical statements called axioms. A class can occur in the axioms even when its column is withheld from the protein labels. This is the **zero-shot** case.
+
+### Build both recipes without training
+
+Use the source checkout and a Java runtime. The example was tested with Python 3.12 and OpenJDK 21. The optional `owl` extra pins [mOWL's ELEm implementation](https://github.com/bio-ontology-research-group/mowl/blob/d80e160fbae90555a138cc17e0a9010ac09d515e/mowl/nn/el/elem/module.py) to the source revision used here. Its [dependency list](https://github.com/bio-ontology-research-group/mowl/blob/d80e160fbae90555a138cc17e0a9010ac09d515e/setup.py) also fixes the unavailable `temp` dependency in the 2.1.0 release. Use a separate environment so mOWL's SciPy requirements leave your other experiments unchanged.
+
+```bash
+uv venv --python 3.12 .venv-owl
+source .venv-owl/bin/activate
+uv pip install --torch-backend cpu -e '.[models,owl]'
+uv pip check
+python examples/tutorial/zero.py runs/tutorial-zero
+```
+
+The [builder](../examples/tutorial/zero.py) writes two editable Swiss-Prot recipes. The first combines DeepGOZero and DiamondScore with equal weights. The second withholds 16 GO classes across the three branches and scores them directly, without sequence transfer or propagation. Both use the original domain encoder. The quick check uses [five tiny axioms](../examples/tutorial/toy.norm) and two synthetic protein inputs. Expect these shapes.
+
+```text
+Domain inputs (2, 26406) -> protein vectors (2, 1024)
+Supervised logits (2, 2), held-out logits (2, 1)
+```
+
+Each row belongs to a protein. The first two output columns correspond to supervised classes. The additional column is for a class that only appeared in the axioms. A logit is the raw score before applying the sigmoid function. The weights are random here, so there is no accuracy estimate.
+
+### Connect the protein and GO embeddings
+
+Open `runs/tutorial-zero/deepgozero_mowl.yaml`. These are the main components under the neural predictor's `params`. The generated file also pins the axiom checksum and carries the full training schedule.
+
+```yaml
+featurizer: {name: view, view: domains, shape: [26406]}
+encoder: {name: mlp, hidden: 1024, residual: true, norm: layer, dropout: 0.1}
+scorer:
+  name: mowl_elem
+  axioms: "$PROTFUNC_DATA/axioms/deepgozero_2021-11-16/go.norm"
+  margin: 0.1
+loss: bce
+```
+
+1. **Encode the protein.** Each of 26,406 indicators records whether a domain is present. The residual neural network maps this vector into 1,024 dimensions.
+2. **Represent the ontology.** mOWL's `ELEmModule` represents each GO class by a centre and radius in the same number of dimensions. Relations have translation vectors. The [adapter](../python/deepgolab/nn/mowl_el.py) reserves one extra relation for `hasFunction`. The class table starts with the supervised vocabulary, followed by the additional classes from the axioms.
+3. **Score a function.** For protein vector **p**, class centre **c**, relation vector **h** and radius **r**, the probability is `sigmoid(p · (c + h) + |r|)`. This is the custom part of the scorer. It reads mOWL's trainable parameters directly, so the protein loss and ontology loss update the same class embeddings.
+4. **Combine the losses.** Binary cross-entropy measures agreement with the known labels. The scorer adds mOWL's unit-norm penalty and the mean loss of each nonempty axiom group. The adapter sends subclass, conjunction and disjointness statements to `gci0`, `gci1` and `gci1_bot`. An existential restriction on the left goes to `gci3`, one on the right to `gci2`.
+
+To see the zero-shot step, follow these lines in the builder. The class index comes from the axiom table. Using the supervised column index here would miss the very class we want to score.
+
+```python
+index = head.axioms.class_index()
+held_ids = torch.tensor([index[t] for t in held], dtype=torch.long)
+unseen = head.score_classes(proteins, held_ids)
+probabilities = torch.sigmoid(unseen)
+```
+
+**Try changing the axioms.** In a copy of `toy.norm`, remove the line ending in `Nothing` and point the toy scorer to your copy. The disjointness group disappears. The third class still occurs in the other statements and can still be scored.
+
+### Check the original molecular function vocabulary
+
+This optional check uses the [DeepGOZero archive](../snapshots/deepgozero_swissprot.yaml), about 8.32 GB before unpacking. Use a trusted archive because it contains Python pickles. Set `PROTFUNC_DATA` to your existing data root to reuse it. Otherwise the example below uses a directory inside `runs`.
+
+```bash
+export PROTFUNC_DATA="${PROTFUNC_DATA:-$PWD/runs/tutorial-data}"
+deepgolab data fetch deepgozero_swissprot
+python examples/tutorial/zero.py runs/tutorial-zero-archive --archive
+```
+
+The snapshot unpacks the tables. The builder reads `data/go.norm` from the archive if needed and checks its SHA-256 digest. The archive contains 6,868 molecular function identifiers. As in the published recipe runner, the example excludes 17 non-primary identifiers using the original GO graph. Of the 6,851 remaining terms, 6,846 are supervised and five are held out. The check uses the real ontology and the InterPro features of the first two molecular function test proteins. It reads no test labels into the model. It evaluates 80,942 subclass, 11,811 conjunction, 30 disjointness and 31,404 existential axioms.
+
+### What counts as a reproduction?
+
+The new recipes use mOWL's current geometry and losses. For example, mOWL includes a radius term in the conjunction loss and handles disjointness explicitly. The [historical implementation](reproductions.md) follows the original authors' code. The builder drops the original score targets for this variant. For a direct comparison to the publication use the [original DeepGOZero recipe](../recipes/deepgozero_swissprot.yaml) or its [zero-shot counterpart](../recipes/deepgozero_swissprot_zeroshot.yaml).
+
+The lesson ends before fitting. To compare implementations later, keep the same benchmark and score the same held-out terms using the area under the ROC curve per term. Use the [cluster workflow](recipes.md#running-on-a-cluster) with the mOWL extra and a GPU build of PyTorch. Keep the data loader at zero worker processes to avoid forking the Java virtual machine.
+
+## Design your own experiment
 
 For a new Swiss-Prot question, start with the [85% sequence identity example](../examples/experiments/deepgoplus.yaml) and supply the release catalog and both GO files described in the [study guide](experiments.md). To test a new encoder, change just that component using the [plugin guide](plugins.md). Keep the same proteins, evidence rules, folds and metrics for the comparison. Remove published targets when changing the benchmark. Record the new result separately from the original reproduction.

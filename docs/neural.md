@@ -27,7 +27,7 @@ pred.save("model_dir");  NeuralPredictor.load("model_dir")
 | features supplied by the caller | `features/store.py` | `featurizer:precomputed` |
 | bulk extraction from a FASTA | `features/extract.py` | (module, `python -m deepgolab.features.extract`) |
 | encoders | `nn/encoders.py` | `encoder:mlp`, `encoder:deepgocnn` |
-| scorers | `nn/scorers.py` | `scorer:flat` |
+| scorers | `nn/scorers.py`, `nn/el.py`, `nn/mowl_el.py` | `flat`, `el_embedding`, [`mowl_elem`](tutorial.md#5-build-deepgozero-with-mowl) |
 | losses | `nn/losses.py` | `loss:bce`, `weighted_bce`, `focal`, `asl` |
 | trainer, predictor | `nn/trainer.py`, `nn/predictor.py` | `predictor:neural` |
 
