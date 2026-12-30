@@ -83,6 +83,8 @@ def run(path, out, predictor="naive", aspect=None, params=None):
     path, out = Path(path), Path(out)
     start, end, aspect, split = datasets(path, aspect)
     spec = yaml.safe_load((path / "recipe.yaml").read_text())
+    if "development" in spec:
+        raise ValueError("Use deepgolab run RECIPE --benchmark-dir DIRECTORY for fold studies")
     selected = spec["split"]
     fold = start.splits[split]
     train_ids = [

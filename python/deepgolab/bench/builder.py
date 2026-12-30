@@ -18,16 +18,20 @@ from ..types import ProteinSet, ProteinTermMatrix, Split, TermSpace
 from .published import ROOT, definition
 
 
-def read_spec(recipe):
+def read_spec(recipe, *, trust_plugins=False):
     path = Path(recipe)
     if path.is_file():
         data = yaml.safe_load(path.read_text())
         if not isinstance(data, dict):
             raise ValueError("Expected a benchmark mapping")
+        if "training" in data and "benchmark" not in data:
+            from .study import load_study
+
+            return load_study(path, trust_plugins)[1], path.resolve().parent
         if "benchmark" in data:
             value = data["benchmark"]
             if isinstance(value, str) and value.endswith((".yaml", ".yml")):
-                return read_spec(path.parent / value)
+                return read_spec(path.parent / value, trust_plugins=trust_plugins)
             return definition(value), ROOT
         return data, path.resolve().parent
     return definition(str(recipe)), ROOT
@@ -66,7 +70,7 @@ def _release(
     name, side, aspect, source, annotations, vocab, onto, features, split, base, cache, out, *, exclude=None
 ):
     if features:
-        from .views import build_views
+        from .development import feature_views as build_views
     sequences = source["sequences"]
     ids = list(sequences)
     if set(ids) != set(split.proteins):
@@ -130,11 +134,12 @@ def _ordered(start, end):
 
 
 def _custom(spec, base, work, out, cache):
+    from .development import partition
+    from .development import read_point as read_release
     from .labels import Vocabulary, temporal
     from .partition import make_split
-    from .sources import read_release
 
-    _check_fields(spec, "kind name aspect source ontology features split end")
+    _check_fields(spec, "kind name aspect source ontology features split end development plugin_hashes")
     name, aspect = spec["name"], spec["aspect"]
     if not isinstance(aspect, str) or not re.fullmatch("[a-zA-Z0-9_-]+", aspect):
         raise ValueError("Unsafe aspect")
@@ -144,6 +149,27 @@ def _custom(spec, base, work, out, cache):
     split = spec["split"]
     args = (name, "start", aspect, before)
     info = {"aspect": aspect, "split": "benchmark"}
+    if "development" in spec:
+        assignment, info["development"] = partition(
+            before, old.direct(before["annotations"]), spec["development"], base, work, out
+        )
+        for purpose in ("cv", "holdout"):
+            codes = spec["development"].get(purpose + "_evidence")
+            if codes is not None:
+                filtered = read_release({**source, "evidence": codes}, base)
+                selected = old.closure(old.direct(filtered["annotations"]))
+                ids = [p for p in before["sequences"] if selected.get(p)]
+                if not ids:
+                    raise ValueError(f"No {purpose} annotations with requested evidence")
+                info[purpose + "_evidence"] = filtered["meta"]
+                (out / (purpose + "_truth.json")).write_text(
+                    json.dumps({p: sorted(selected[p]) for p in ids})
+                )
+        if split["name"] == "development":
+            info["start"] = _release(
+                *args, old.direct(before["annotations"]), old, onto, features, assignment, base, cache, out
+            )
+            return info
     if split["name"] != "time":
         if "end" in spec:
             raise ValueError("end requires a time split")
@@ -164,7 +190,24 @@ def _custom(spec, base, work, out, cache):
     _ordered(before["release"], after["release"])
     new = Vocabulary(end["ontology"], base)
     mode = split.get("mode", "new")
-    delta = temporal(before["annotations"], after["annotations"], old, new, mode)
+    # Apply the scoring evidence policy to *both* snapshots when detecting
+    # changes. Also mask anything seen during fitting, even with weaker evidence.
+    prior = before["annotations"]
+    if source.get("evidence") != second.get("evidence"):
+        old_eval = read_release({**source, "evidence": second.get("evidence")}, base)
+        prior = {
+            p: set(prior.get(p, ())) | set(old_eval["annotations"].get(p, ()))
+            for p in set(prior) | set(old_eval["annotations"])
+        }
+        info["historical_scoring_policy"] = old_eval["meta"]
+    delta = temporal(prior, after["annotations"], old, new, mode)
+    if "historical_scoring_policy" in info:
+        # Do not report a removal just because a code was excluded by the scoring filter.
+        comparable = temporal(old_eval["annotations"], after["annotations"], old, new, mode)
+        delta["removed"] = comparable["removed"]
+        delta["meta"]["counts"]["removed_annotations"] = sum(map(len, delta["removed"].values()))
+        delta["meta"]["counts"]["removed_proteins"] = len(delta["removed"])
+    fit = old.direct(before["annotations"])
     policy = split.get("changed_sequences", "exclude")
     if policy not in ("exclude", "start", "end"):
         raise ValueError("changed_sequences needs exclude, start or end")
@@ -195,9 +238,9 @@ def _custom(spec, base, work, out, cache):
     }
     old_ids = list(a)
     # Keep time points physically separate. The same accession may occur on both sides.
-    train = Split(old_ids, ["train" if delta["train"].get(p) else "unlabelled" for p in a])
+    train = Split(old_ids, ["train" if fit.get(p) else "unlabelled" for p in a])
     test = Split(list(b), ["test" if p in gains else "excluded" for p in b])
-    info["start"] = _release(*args, delta["train"], old, onto, features, train, base, cache, out)
+    info["start"] = _release(*args, fit, old, onto, features, train, base, cache, out)
     info["end"] = _release(
         name,
         "end",
@@ -278,9 +321,9 @@ def published(spec, out, cache=None):
     )
 
 
-def build(recipe, out, *, cache=None, root=None):
+def build(recipe, out, *, cache=None, root=None, trust_plugins=False):
     """Write a new frozen directory. Incomplete builds never replace existing output."""
-    spec, base = read_spec(recipe)
+    spec, base = read_spec(recipe, trust_plugins=trust_plugins)
     if not re.fullmatch("[a-zA-Z0-9_-]+", spec["name"]):
         raise ValueError("Unsafe name")
     path = Path(out).resolve()

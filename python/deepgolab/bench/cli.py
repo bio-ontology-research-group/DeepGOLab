@@ -19,9 +19,16 @@ def benchmark():
 @click.option("--out", required=True, type=Path)
 @click.option("--root", type=Path, help="Directory of original method inputs")
 @click.option("--cache", type=Path, help="Shared cache for published datasets or custom features")
-def prepare(recipe, out, root, cache):
+@click.option("--trust-plugins", is_flag=True, help="Allow the recipe to execute Python modules")
+def prepare(recipe, out, root, cache, trust_plugins):
     """Build from a YAML definition, a method recipe or a registered benchmark name."""
-    click.echo(json.dumps(build(recipe, out, cache=cache, root=root)["report"], indent=2, default=str))
+    click.echo(
+        json.dumps(
+            build(recipe, out, cache=cache, root=root, trust_plugins=trust_plugins)["report"],
+            indent=2,
+            default=str,
+        )
+    )
 
 
 @benchmark.command("verify")

@@ -363,6 +363,8 @@ class Recipe(_Base):
     name: str
     description: str = ""
     benchmark: str | None = Field(default=None, exclude=True)
+    plugins: list[str] = Field(default_factory=list, exclude=True)
+    plugin_hashes: dict[str, str] = Field(default_factory=dict, exclude=True)
 
     @model_validator(mode="before")
     @classmethod
@@ -437,19 +439,32 @@ class Recipe(_Base):
 
     # ---- loading -------------------------------------------------------------------------------
     @classmethod
-    def load(cls, path: str | Path) -> Recipe:
+    def load(cls, path: str | Path, *, trust_plugins: bool = False) -> Recipe:
         """Read and validate a YAML recipe."""
         p = Path(path)
         data = yaml.safe_load(p.read_text())
         if not isinstance(data, dict):
             raise ValueError(f"{p}: a recipe must be a YAML mapping")
+        from deepgolab.plugins import load_plugins
+
+        hashes = load_plugins(data.get("plugins", []), p.resolve().parent, trust=trust_plugins)
         r = cls.model_validate(data)
+        r.plugin_hashes = hashes
         r.path = p
         return r
 
     @classmethod
-    def parse(cls, text: str) -> Recipe:
-        return cls.model_validate(yaml.safe_load(text))
+    def parse(cls, text: str, *, trust_plugins: bool = False) -> Recipe:
+        from deepgolab.plugins import load_plugins
+
+        data = yaml.safe_load(text)
+        hashes = (
+            load_plugins(data.get("plugins", []), Path.cwd(), trust=trust_plugins)
+            if isinstance(data, dict) else {}
+        )
+        r = cls.model_validate(data)
+        r.plugin_hashes = hashes
+        return r
 
     def predictor_ids(self) -> list[str]:
         ids = [p.id for p in self.predictors]
@@ -457,4 +472,7 @@ class Recipe(_Base):
 
     def as_dict(self) -> dict[str, Any]:
         """Plain dict for the run manifest (no numpy, no Path)."""
-        return self.model_dump(mode="json")
+        data = self.model_dump(mode="json")
+        if self.plugins:
+            data["plugins"] = self.plugins
+        return data

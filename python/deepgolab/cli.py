@@ -63,12 +63,29 @@ main.add_command(predict)
 @click.option("--quiet", is_flag=True, help="no progress output")
 @click.option("--benchmark-dir", type=click.Path(exists=True,file_okay=False,path_type=Path),
               help="Use a verified build of this recipe’s published benchmark")
+@click.option("--trust-plugins", is_flag=True, help="Allow this recipe to execute Python plugins")
 def run_cmd(recipe: Path, out_dir: Path | None, only, aspects, predictions_from: Path | None,
-            force: bool, no_cache: bool, quiet: bool, benchmark_dir: Path | None) -> None:
+            force: bool, no_cache: bool, quiet: bool, benchmark_dir: Path | None,
+            trust_plugins: bool) -> None:
     """Execute a recipe and write predictions, metrics, manifest and reproduction report."""
+    import yaml
+
     from deepgolab.run import run_recipe
 
-    r = Recipe.load(recipe)
+    raw = yaml.safe_load(recipe.read_text())
+    if isinstance(raw, dict) and "training" in raw and "benchmark" not in raw:
+        if only or aspects or predictions_from or force or no_cache:
+            raise click.UsageError("Fold studies use their own training and evaluation settings")
+        from deepgolab.bench.crossval import run_study
+
+        try:
+            results = run_study(recipe, out_dir, benchmark_dir=benchmark_dir, trust_plugins=trust_plugins)
+        except (FileNotFoundError, FileExistsError, ValueError, KeyError) as error:
+            raise click.ClickException(str(error)) from error
+        if not quiet:
+            click.echo(json.dumps(results, indent=2))
+        return
+    r = Recipe.load(recipe, trust_plugins=trust_plugins)
     if aspects:
         missing = [a for a in aspects if a not in r.aspects]
         if missing:

@@ -1,0 +1,20 @@
+name: custom_method
+plugins: [custom.py]
+predictors:
+  - name: composition_neighbors
+    params: {k: 3}
+training:
+  dataset: fasta
+  release: "2024_03"
+  fasta: demo.fa
+  annotations: {type: custom, path: before.tsv}
+  features:
+    - {name: composition, kind: custom, feature: aa_composition}
+  split: {method: random, folds: 5, seed: 42}
+evaluation:
+  independent_test:
+    split: {method: holdout, fraction: 0.25}
+    ensemble: available_mean
+  metrics:
+    - fmax
+    - {name: prediction_density, params: {threshold: 0.4}}

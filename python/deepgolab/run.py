@@ -34,7 +34,7 @@ import scipy.sparse as sparse
 
 from deepgolab import metrics as M
 from deepgolab._recipe import predictors as _extra_predictors  # noqa: F401  (registers naive_deepgo)
-from deepgolab._recipe.cache import Cache
+from deepgolab._recipe.cache import Cache, content_key
 from deepgolab._recipe.weights import (
     cafa2_eia,
     deepgo_ic_from_counts,
@@ -338,6 +338,10 @@ def run_recipe(
     t0 = time.perf_counter()
     timing: dict[str, float] = {}
     cache = Cache(cache_root, enabled=use_cache, force=force)
+    if recipe.plugins:
+        if not recipe.plugin_hashes:
+            raise RecipeError("Use Recipe.load or Recipe.parse with trust_plugins=True")
+        cache.root = cache.root / "plugins" / content_key(recipe.plugin_hashes)
 
     step = time.perf_counter()
     if benchmark_dir is None:
@@ -421,6 +425,7 @@ def run_recipe(
     manifest = {
         "recipe": recipe.as_dict(),
         "benchmark": recipe.benchmark,
+        "plugins": recipe.plugin_hashes,
         "benchmark_sha256": (
             file_sha256(benchmark_root / f"{recipe.benchmark}.yaml") if recipe.benchmark else None
         ),

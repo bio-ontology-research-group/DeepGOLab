@@ -1,0 +1,27 @@
+name: deepgoplus_swissprot
+method: deepgoplus
+training:
+  dataset: swissprot
+  release: "2024_03"
+  catalog: catalog.yaml
+  ontology: go@2024-05
+  annotations:
+    type: go
+    evidence: [EXP, IDA, IPI, IMP, IGI, IEP, TAS, IC]
+  split:
+    method: sequence_identity
+    threshold: 0.85
+    min_coverage: 0.8
+    folds: 5
+    seed: 42
+evaluation:
+  cross_validation:
+    report: [per_fold, mean, std, pooled]
+  independent_test:
+    split: {method: temporal, from: "2024_03", to: "2026_01", mode: all}
+    ontology: go@2026-01
+    annotations:
+      type: go
+      evidence: [EXP, IDA, IPI, IMP, IGI, IEP]
+    ensemble: mean
+  metrics: [fmax, aupr, smin]

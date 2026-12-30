@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 _REG: dict[str, dict[str, Any]] = {}
 KINDS = (
+    "source", "annotation_filter", "ensemble", "folds",
     "ontology", "label_policy", "view", "split", "featurizer", "encoder", "scorer", "loss",
     "trainer", "predictor", "combiner", "postprocess", "metric", "dataset",
 )

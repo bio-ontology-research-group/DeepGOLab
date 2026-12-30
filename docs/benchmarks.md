@@ -1,5 +1,7 @@
 # Building a benchmark
 
+For repeated folds, fold ensembles and independent test panels, see [experiment recipes](experiments.md). To implement a method, see [Python plugins](plugins.md).
+
 A benchmark specifies the proteins, annotations, ontology and folds. A model recipe can reuse it with different features, predictors or metrics. Work from a source checkout. Each build needs a new output directory. Use a persistent cache to share feature rows across builds.
 
 ## Try a two-release benchmark

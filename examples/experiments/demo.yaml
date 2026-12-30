@@ -1,0 +1,15 @@
+name: demo
+method: naive
+training:
+  dataset: fasta
+  release: "2024_03"
+  fasta: demo.fa
+  annotations: {type: custom, path: before.tsv, evidence: [EXP, IC]}
+  split: {method: random, folds: 5, seed: 42}
+evaluation:
+  independent_test:
+    split: {method: temporal, to: "2026_01", mode: all}
+    fasta: demo.fa
+    annotations: {type: custom, path: after.tsv, evidence: [EXP]}
+    ensemble: mean
+  metrics: [fmax, aupr]
