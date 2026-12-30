@@ -2,6 +2,7 @@
 
 DeepGO Lab is a Python library for building and evaluating protein function prediction methods. Each recipe specifies the data, train and test split, model and evaluation procedure. You can reproduce a published experiment or change one component while keeping the rest fixed.
 
+- [Follow the hands-on tutorial](docs/tutorial.md) to build predictors, reproduce 27 CAFA3 scores and assemble DeepGOPlus.
 - [Download pretrained models](docs/models.md) and predict from FASTA or InterPro domains.
 - [Use precomputed features](docs/precomputed-methods.md) with Domain-PFP, goPredSim, InterPro2GO, DPFunc and HiFi-NN.
 - [Explore ten more methods](docs/reference-methods.md) and [check published scores against fresh training and archived outputs](docs/archive-benchmarks.md).
@@ -39,4 +40,4 @@ The first prediction downloads verified weights from [Bio2Vec](https://bio2vec.n
 
 ## Reproduce a method
 
-Start with the [DeepGO-SE example](docs/methods.md#deepgo-se) for a comparison against published Swiss-Prot scores. The [recipe guide](docs/recipes.md) explains how to build new experiments. The [test instructions](docs/methods.md#install-and-test) cover optional tools and data requirements.
+Try the [worked CAFA3 example](docs/tutorial.md#3-reproduce-a-table) with archived alignments, or use the [DeepGO-SE example](docs/methods.md#deepgo-se) for a comparison against published Swiss-Prot scores. The [recipe guide](docs/recipes.md) explains how to build new experiments. The [test instructions](docs/methods.md#install-and-test) cover optional tools and data requirements.

@@ -317,3 +317,48 @@ def test_pipeline_extension_points(tmp_path, monkeypatch):
     run_study(path, tmp_path / "run", cache=tmp_path / "cache")
     assert set(seen) == {"source", "filter", "folds", "view", "trainer", "ensemble"}
     assert seen.count("trainer") == 10
+
+
+def test_tutorial_transfer(capsys):
+    import runpy
+
+    runpy.run_path(str(ROOT / "examples/tutorial/transfer.py"), run_name="__main__")
+    output = capsys.readouterr().out
+    assert len(output.splitlines()) == 6
+    assert "red=0.600 blue=0.400" in output
+
+
+def test_tutorial_shared_benchmark(tmp_path, monkeypatch):
+    import runpy
+
+    pytest.importorskip("sklearn")
+    monkeypatch.setenv("PROTFUNC_DATA", str(tmp_path / "data"))
+    work = tmp_path / "tutorial"
+    prepare = runpy.run_path(str(ROOT / "examples/tutorial/prepare.py"))["prepare"]
+    prepare(work)
+    bench = work / "data"
+    build(work / "prior.yaml", bench, trust_plugins=True)
+    hashes = set()
+    for name, expected in [("prior", 0.497), ("one", 0.387), ("three", 0.474)]:
+        report = run_study(work / f"{name}.yaml", work / name, benchmark_dir=bench, trust_plugins=True)
+        hashes.add(report["benchmark_sha256"])
+        pooled = report["cross_validation"]["pooled"]
+        assert pooled["proteins"] == 20
+        assert round(pooled["metrics"]["fmax"], 3) == expected
+        assert report["independent_test"]["ensemble"]["coverage"]["missing_terms"] == ["future"]
+    assert len(hashes) == 1
+
+
+def test_tutorial_hybrid_recipe(tmp_path, monkeypatch):
+    import runpy
+    import sys
+
+    pytest.importorskip("torch")
+    path = ROOT / "examples/tutorial/hybrid.py"
+    out = tmp_path / "hybrid.yaml"
+    monkeypatch.setattr(sys, "argv", [str(path), str(out)])
+    monkeypatch.setenv("PROTFUNC_NO_TRAIN", "1")
+    runpy.run_path(str(path), run_name="__main__")
+    recipe = Recipe.load(out)
+    assert recipe.combiner.components == ["diamond_score", "deepgocnn"]
+    assert len(recipe.targets) == 18

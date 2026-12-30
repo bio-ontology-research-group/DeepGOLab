@@ -1,5 +1,7 @@
 # Building and checking a protein function predictor
 
+Start with the [hands-on tutorial](tutorial.md) to build and compare predictors on the same proteins.
+
 See [Building a benchmark](benchmarks.md) for release selection, similarity thresholds, changing ontologies and custom annotations.
 
 Start with the [results and limitations](../reports/library-status.md). To reproduce a number, identify the table, test proteins, label vocabulary, training split and metric before choosing a model. A score from a different split is a new experiment.

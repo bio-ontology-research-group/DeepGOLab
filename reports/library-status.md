@@ -1,4 +1,4 @@
-# Protein function library status, 29 December 2026
+# Protein function library status, 30 December 2026
 
 All seven core areas have implementations and tests. The [recipe guide](../docs/methods.md) distinguishes training, released-weight inference and saved predictions. The [full design](../docs/LIBRARY_OUTLINE.md) still has gaps. A method counts as reproduced from training only when a fresh run meets its published targets under a comparable protocol.
 
@@ -20,7 +20,9 @@ The [five recipes using precomputed features](../docs/precomputed-methods.md) co
 
 ## Verification
 
-The [benchmark migration](benchmark-migration.md) rebuilt all 41 definitions and checked the earlier recipes. The latest regular suite passed all 811 tests, including 12 [study and plugin checks](../tests/bench/test_study.py) and the [model registry and inference checks](../tests/recipes/test_pretrained.py). The latest regular run excluded 47 slow or GPU checks. The previous separate run passed 47 slow checks. The latter covered real datasets, upstream releases, cached recipe runs, embedding checks and five small training workflows on IBEX. After installing missing dependencies and updating the shuffled DeepGOPlus regression for the corrected zero threshold, the affected tests passed on rerun. All 46 Rust tests passed. These counts do not establish that every GPU training run reproduces its target.
+The [tutorial](../docs/tutorial.md) recomputed the DeepGOPlus preprint baselines from the archived CAFA3 alignments with prediction caching disabled. All 27 targets passed, including 22 matches at three decimal places. The tutorial also reconstructs the hybrid recipe without training the network.
+
+The [benchmark migration](benchmark-migration.md) rebuilt all 41 definitions and checked the earlier recipes. The latest regular suite passed all 814 tests, including 15 [study, plugin and tutorial checks](../tests/bench/test_study.py) and the [model registry and inference checks](../tests/recipes/test_pretrained.py). The latest regular run excluded 47 slow or GPU checks. The previous separate run passed 47 slow checks. The latter covered real datasets, upstream releases, cached recipe runs, embedding checks and five small training workflows on IBEX. After installing missing dependencies and updating the shuffled DeepGOPlus regression for the corrected zero threshold, the affected tests passed on rerun. All 46 Rust tests passed. These counts do not establish that every GPU training run reproduces its target.
 
 The previous ten additions passed their small worked examples in Python and through the recipe runner. The [additional checks](../docs/reference-methods.md#checks-on-real-inputs-from-deepgraphgo) cover two sequence-transfer recipes on 490 validation proteins and four network computations on 512 proteins. The [archive benchmarks](../docs/archive-benchmarks.md) cover DeepGO retraining, yeast network validation, the published FastSinkSource test population, the NetGO frequency baseline, DeepEC example inference and the Wei2GO curve replay. The two complete rankers remain open. None of the ten adds weights to the public model registry.
 

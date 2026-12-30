@@ -1,5 +1,7 @@
 # Recipes and the command line
 
+For a worked example, [build three predictors and assemble DeepGOPlus](tutorial.md).
+
 Choose a starting point based on the question you want to answer.
 
 | Question | Recipe | What to inspect |
