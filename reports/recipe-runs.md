@@ -57,3 +57,9 @@ The [discrepancy report](score-discrepancies.md) discusses PFresGO, TALE and the
 - Training on ORIX uses short utilization tests. DeepGraphGO fell below the utilization threshold and its remaining members were submitted to IBEX. The presence of a job, partial checkpoint or recipe is never counted as a match.
 
 The CPU baseline and method runs used clean source exports with the existing compiled extension and data stores. A subsequent wheel build was tested from a separate installation with the versioned checkout and existing dependencies. The cluster runs use staged data and Python environments. This leaves a clean-room rebuild of every external feature and runtime unverified.
+
+## Verification
+
+The selected tests passed in three groups. The locally installed wheel passed 322 tests, the separate DeepFRI coverage check passed on the original archive with DIAMOND and both model generations, and IBEX passed 48 tests that include model fitting. This is 371 checks across the groups. The full repository test suite was not run.
+
+The installed wheel also repeated the 27 DeepGOPlus baseline comparisons with the same outcomes. Seven archive adapter checks produced the same results as the source export, excluding elapsed time. Those checks used NetGO frequency, Wei2GO curves, DeepEC, DPFunc, HiFi-NN, FastSinkSource and InterPro2GO.
