@@ -99,8 +99,13 @@ def score(data, runs, aspect, *, released=False, hits=None, equation=True, recip
     for member in ((1, 2, 3) if single is None else (single,)):
         folder = runs / f"{aspect}-{member}"
         run = json.loads((folder / "run.json").read_text())
+        # Released predictions predate the benchmark field. Only those pinned
+        # checkpoints use the original split, verified below against its data.
+        saved_recipe = run["recipe"]
+        if released and "benchmark" not in saved_recipe:
+            saved_recipe = {**saved_recipe, "benchmark": "tale-ours"}
         if (
-            run["recipe"] != cfg
+            saved_recipe != cfg
             or run["data"] != info
             or run["member"] != member
             or run["aspect"] != aspect

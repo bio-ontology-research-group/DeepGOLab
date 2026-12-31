@@ -1,11 +1,12 @@
 """Load frozen benchmark selections from the source checkout."""
 
 import re
-from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[3] / "benchmarks" / "datasets"
+from deepgolab._checkout import ROOT as CHECKOUT
+
+ROOT = CHECKOUT / "benchmarks" / "datasets"
 
 
 def definition(name):

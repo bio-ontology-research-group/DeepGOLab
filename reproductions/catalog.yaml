@@ -1,0 +1,502 @@
+version: 1
+runs:
+  baselines-cafa3_deepgoplus:
+    recipe: recipes/baselines/cafa3_deepgoplus.yaml
+    kind: experiment
+    stages: [run]
+  baselines-deepfri_go:
+    recipe: recipes/baselines/deepfri_go.yaml
+    kind: experiment
+    stages: [run]
+  baselines-deepgozero_swissprot:
+    recipe: recipes/baselines/deepgozero_swissprot.yaml
+    kind: experiment
+    stages: [run]
+  cafa3official_baselines_lk:
+    recipe: recipes/cafa3official_baselines_lk.yaml
+    kind: experiment
+    stages: [run]
+  cafa3official_baselines_nk:
+    recipe: recipes/cafa3official_baselines_nk.yaml
+    kind: experiment
+    stages: [run]
+  comparisons-cafa3official_deepgoplus_baselines_lk:
+    recipe: recipes/comparisons/cafa3official_deepgoplus_baselines_lk.yaml
+    kind: experiment
+    stages: [run]
+  comparisons-cafa3official_deepgoplus_baselines_nk:
+    recipe: recipes/comparisons/cafa3official_deepgoplus_baselines_nk.yaml
+    kind: experiment
+    stages: [run]
+  comparisons-cafa3official_deepgoplus_baselines_nklk:
+    recipe: recipes/comparisons/cafa3official_deepgoplus_baselines_nklk.yaml
+    kind: experiment
+    stages: [run]
+  comparisons-residue_models_deepfri:
+    recipe: recipes/comparisons/residue_models_deepfri.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [dilated, transformer]
+    workers: 4
+  deepfri-deepfri_go_identity30:
+    recipe: recipes/deepfri/deepfri_go_identity30.yaml
+    kind: experiment
+    stages: [run]
+  deepfri-deepfri_go_identity40:
+    recipe: recipes/deepfri/deepfri_go_identity40.yaml
+    kind: experiment
+    stages: [run]
+  deepfri-deepfri_go_identity50:
+    recipe: recipes/deepfri/deepfri_go_identity50.yaml
+    kind: experiment
+    stages: [run]
+  deepfri-deepfri_go_identity70:
+    recipe: recipes/deepfri/deepfri_go_identity70.yaml
+    kind: experiment
+    stages: [run]
+  deepfri-deepfri_go_identity95:
+    recipe: recipes/deepfri/deepfri_go_identity95.yaml
+    kind: experiment
+    stages: [run]
+  deepgoplus_cafa3:
+    recipe: recipes/deepgoplus_cafa3.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [deepgocnn]
+  deepgoplus_cafa3_baselines:
+    recipe: recipes/deepgoplus_cafa3_baselines.yaml
+    kind: experiment
+    stages: [run]
+  deepgoplus_cafa3_keras_adam:
+    recipe: recipes/deepgoplus_cafa3_keras_adam.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [deepgocnn]
+  deepgose_baselines:
+    recipe: recipes/deepgose_baselines.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp_interpro, mlp_esm2]
+    dense_graph: true
+  deepgose_mlp_seeds:
+    recipe: recipes/deepgose_mlp_seeds.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp_interpro_s1, mlp_interpro_s2]
+    dense_graph: true
+  deepgozero_swissprot:
+    recipe: recipes/deepgozero_swissprot.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [deepgozero]
+  deepgozero_swissprot_baselines:
+    recipe: recipes/deepgozero_swissprot_baselines.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp]
+    dense_graph: true
+  deepgozero_swissprot_zeroshot:
+    recipe: recipes/deepgozero_swissprot_zeroshot.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [deepgozero_zero]
+  embedding_knn_cafa3:
+    recipe: recipes/embedding_knn_cafa3.yaml
+    kind: experiment
+    stages: [run]
+  embedding_mlp_cafa3:
+    recipe: recipes/embedding_mlp_cafa3.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp_esm2, mlp_prot_t5]
+    dense_graph: true
+  blast2go:
+    recipe: recipes/methods/blast2go.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf]
+    inputs: [transfer-validation]
+  clean:
+    recipe: recipes/methods/clean.yaml
+    kind: method
+    stages: [prepare, predict, score]
+    aspects: [ec]
+    inputs: [clean-split100]
+  deepec:
+    recipe: recipes/methods/deepec.yaml
+    kind: method
+    stages: [run]
+    aspects: [ec]
+    inputs: [deepec-example]
+  deepfri-merged-relu:
+    recipe: recipes/methods/deepfri-merged-relu.yaml
+    kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri-merged-gearnet]
+  deepfri-merged:
+    recipe: recipes/methods/deepfri-merged.yaml
+    kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri-merged-gearnet]
+  deepfri-pdb:
+    recipe: recipes/methods/deepfri-pdb.yaml
+    kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri-gearnet]
+  deepfri2-fusion:
+    recipe: recipes/methods/deepfri2-fusion.yaml
+    kind: method
+    stages: [prepare, train, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri2]
+  deepfri2-sequence:
+    recipe: recipes/methods/deepfri2-sequence.yaml
+    kind: method
+    stages: [prepare, train, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri2]
+  deepfri2-structure:
+    recipe: recipes/methods/deepfri2-structure.yaml
+    kind: method
+    stages: [prepare, train, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri2]
+  deepgo:
+    recipe: recipes/methods/deepgo.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [deepgo-swiss]
+  deepgose:
+    recipe: recipes/methods/deepgose.yaml
+    kind: method
+    stages: [score]
+    aspects: [mf, bp, cc]
+    inputs: [swissprot-go-se]
+    released: true
+  deepgozero-table8:
+    recipe: recipes/methods/deepgozero-table8.yaml
+    kind: method
+    stages: [score]
+    aspects: [mf, bp, cc]
+    inputs: [swissprot-go-zero]
+    released: true
+  deepgraphgo:
+    recipe: recipes/methods/deepgraphgo.yaml
+    kind: method
+    stages: [prepare, train, score]
+    aspects: [mf, bp, cc]
+    inputs: [ppi-deepgraphgo]
+  deepnf:
+    recipe: recipes/methods/deepnf.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [yeast-mips]
+  domainpfp:
+    recipe: recipes/methods/domainpfp.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [domainpfp-netgo]
+  dpfunc:
+    recipe: recipes/methods/dpfunc.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [dpfunc-sample]
+  fastsinksource:
+    recipe: recipes/methods/fastsinksource.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [fastsinksource-core]
+  genemania:
+    recipe: recipes/methods/genemania.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [yeast-mips]
+  golabeler:
+    recipe: recipes/methods/golabeler.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [netgo2019]
+  gopredsim:
+    recipe: recipes/methods/gopredsim.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [gopredsim-cafa3]
+  hifinn:
+    recipe: recipes/methods/hifinn.yaml
+    kind: method
+    stages: [run]
+    aspects: [ec]
+    inputs: [hifinn-example]
+  interpro2go:
+    recipe: recipes/methods/interpro2go.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [interpro2go-swiss]
+  mashup:
+    recipe: recipes/methods/mashup.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [yeast-mips]
+  netgo:
+    recipe: recipes/methods/netgo.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf, bp, cc]
+    inputs: [netgo2019]
+  pfresgo:
+    recipe: recipes/methods/pfresgo.yaml
+    kind: method
+    stages: [prepare, predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [pfresgo-nrpdb]
+    released: true
+  protnote:
+    recipe: recipes/methods/protnote.yaml
+    kind: method
+    stages: [score]
+    aspects: [go]
+    inputs: [protnote-random]
+    released: true
+  pugo:
+    recipe: recipes/methods/pugo.yaml
+    kind: method
+    stages: [prepare, train, score]
+    aspects: [mf, bp, cc]
+    inputs: [pugo-similarity]
+  tale-filtered:
+    recipe: recipes/methods/tale-filtered.yaml
+    kind: method
+    stages: [prepare, train, score]
+    aspects: [mf, bp, cc]
+    inputs: [tale-filtered]
+  tale:
+    recipe: recipes/methods/tale.yaml
+    kind: method
+    stages: [prepare, train, score]
+    aspects: [mf, bp, cc]
+    inputs: [tale-ours]
+  wei2go:
+    recipe: recipes/methods/wei2go.yaml
+    kind: method
+    stages: [run]
+    aspects: [mf]
+    inputs: [transfer-validation]
+  hifinn-paper:
+    recipe: recipes/methods/hifinn.yaml
+    kind: hifinn
+    stages: &id001 [run]
+    inputs: [features, hifinn_matrix]
+    scope: 83 examples
+  dpfunc-paper:
+    recipe: recipes/methods/dpfunc.yaml
+    kind: dpfunc
+    stages: *id001
+    inputs: [dpfunc_data, dpfunc_matrix, dpfunc_weights]
+    scope: 32 examples
+  deepec-paper:
+    recipe: recipes/methods/deepec.yaml
+    kind: deepec
+    stages: *id001
+    inputs: [papers]
+    scope: released demo
+  netgo-paper:
+    recipe: recipes/methods/netgo.yaml
+    kind: netgo
+    stages: *id001
+    inputs: [netgo_archive]
+    scope: frequency component only
+  fastsinksource-paper:
+    recipe: recipes/methods/fastsinksource.yaml
+    kind: fastsinksource
+    stages: *id001
+    inputs: [fastsinksource_data]
+    scope: diffusion component only
+  wei2go-paper:
+    recipe: recipes/methods/wei2go.yaml
+    kind: wei2go
+    stages: *id001
+    inputs: [wei_archive]
+    scope: published tables
+  gopredsim-paper:
+    recipe: recipes/methods/gopredsim.yaml
+    kind: gopredsim
+    stages: *id001
+    inputs: [features]
+    scope: CAFA3 transfer
+  domainpfp-paper:
+    recipe: recipes/methods/domainpfp.yaml
+    kind: domainpfp
+    stages: *id001
+    inputs: [domain_archive, features]
+    scope: released domain weights
+  interpro2go-paper:
+    recipe: recipes/methods/interpro2go.yaml
+    kind: interpro2go
+    stages: *id001
+    inputs: [swiss, interpro_matrix, mapping]
+    scope: Swiss-Prot transfer
+  genemania-cv:
+    recipe: recipes/methods/genemania.yaml
+    kind: yeast
+    stages: *id001
+    inputs: [yeast]
+    scope: nested validation on prepared networks or embeddings
+    trials: 10
+  deepnf-cv:
+    recipe: recipes/methods/deepnf.yaml
+    kind: yeast
+    stages: *id001
+    inputs: [yeast]
+    scope: nested validation on prepared networks or embeddings
+    trials: 10
+  mashup-cv:
+    recipe: recipes/methods/mashup.yaml
+    kind: yeast
+    stages: *id001
+    inputs: [yeast]
+    scope: nested validation on prepared networks or embeddings
+    trials: 5
+  clean-replay:
+    recipe: recipes/methods/clean.yaml
+    kind: method
+    stages: [score]
+    inputs: [clean-split100, clean_predictions]
+    scope: saved released-model outputs
+    aspects: [ec]
+    released: false
+  pfresgo-replay:
+    recipe: recipes/methods/pfresgo.yaml
+    kind: method
+    stages: [score]
+    inputs: [pfresgo-nrpdb, pfresgo_predictions]
+    scope: saved released-model outputs
+    aspects: [mf, bp, cc]
+    released: true
+  deepgo-released:
+    recipe: recipes/methods/deepgo.yaml
+    kind: method
+    stages: [score]
+    inputs: [deepgo_tables]
+    scope: published predictions
+    aspects: [mf, bp, cc]
+    released: true
+  deepfri2-sequence-released:
+    recipe: recipes/methods/deepfri2-sequence.yaml
+    kind: method
+    stages: [score]
+    inputs: [fri2_release]
+    scope: published predictions
+    aspects: [mf, bp, cc]
+    released: true
+  tale-released:
+    recipe: recipes/methods/tale.yaml
+    kind: tale
+    stages: [score]
+    inputs: [tale_data, tale_predictions, tale_hits]
+    scope: released weights and predictions
+    aspects: [mf, bp, cc]
+    released: true
+  deepgo-swiss:
+    recipe: recipes/methods/deepgo.yaml
+    kind: swiss
+    stages: [prepare, train, score]
+    inputs: [papers]
+    scope: journal architecture on archived Swiss-Prot
+    aspects: [mf, bp, cc]
+  comparisons-residue_models_deepfri-dilated:
+    recipe: recipes/comparisons/residue_models_deepfri.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [dilated]
+    only: [dilated]
+    scope: single predictor
+    workers: 4
+  comparisons-residue_models_deepfri-transformer:
+    recipe: recipes/comparisons/residue_models_deepfri.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [transformer]
+    only: [transformer]
+    scope: single predictor
+    workers: 4
+  deepgose_baselines-cpu:
+    recipe: recipes/deepgose_baselines.yaml
+    kind: experiment
+    stages: [run]
+    only: [naive, diamond_score, diamond_score_e10]
+    scope: non-neural predictors
+  deepgose_baselines-mlp_interpro:
+    recipe: recipes/deepgose_baselines.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp_interpro]
+    only: [mlp_interpro]
+    scope: single predictor
+    dense_graph: true
+  deepgose_baselines-mlp_esm2:
+    recipe: recipes/deepgose_baselines.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp_esm2]
+    only: [mlp_esm2]
+    scope: single predictor
+    dense_graph: true
+  deepgose_mlp_seeds-mlp_interpro_s1:
+    recipe: recipes/deepgose_mlp_seeds.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp_interpro_s1]
+    only: [mlp_interpro_s1]
+    scope: single predictor
+    dense_graph: true
+  deepgose_mlp_seeds-mlp_interpro_s2:
+    recipe: recipes/deepgose_mlp_seeds.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp_interpro_s2]
+    only: [mlp_interpro_s2]
+    scope: single predictor
+    dense_graph: true
+  deepgozero_swissprot_baselines-cpu:
+    recipe: recipes/deepgozero_swissprot_baselines.yaml
+    kind: experiment
+    stages: [run]
+    only: [diamond_score, naive]
+    scope: non-neural predictors
+  embedding_mlp_cafa3-mlp_esm2:
+    recipe: recipes/embedding_mlp_cafa3.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp_esm2]
+    only: [mlp_esm2]
+    scope: single predictor
+    dense_graph: true
+  embedding_mlp_cafa3-mlp_prot_t5:
+    recipe: recipes/embedding_mlp_cafa3.yaml
+    kind: experiment
+    stages: [train, score]
+    train: [mlp_prot_t5]
+    only: [mlp_prot_t5]
+    scope: single predictor
+    dense_graph: true
+  genemania-calibrated:
+    recipe: recipes/methods/genemania.yaml
+    kind: yeast
+    stages: [run]
+    inputs: [yeast]
+    calibrated: true
+    trials: 10
+    scope: nested validation with sigmoid calibration

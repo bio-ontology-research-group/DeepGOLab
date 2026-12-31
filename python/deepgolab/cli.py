@@ -314,6 +314,15 @@ def rebase_cmd(old: Path, new: Path, annotations: Path | None, lift: bool, relat
         pass
 
 
+@main.command("reproduce", context_settings={"ignore_unknown_options": True}, add_help_option=False)
+@click.argument("args", nargs=-1, type=click.UNPROCESSED)
+def reproduce_cmd(args):
+    """Run a versioned reproduction from the checkout."""
+    from deepgolab.reproduce import main as reproduce
+
+    reproduce(list(args))
+
+
 @main.command("method", context_settings={"ignore_unknown_options": True}, add_help_option=False)
 @click.argument("args", nargs=-1, type=click.UNPROCESSED)
 def method_cmd(args):

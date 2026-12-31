@@ -68,6 +68,41 @@ class Progress(tf.keras.callbacks.Callback):
             print("batch", batch, logs, flush=True)
 
 
+class SelectBest(tf.keras.callbacks.Callback):
+    """Persist best loss and patience before Keras backs up each completed epoch."""
+
+    def __init__(self, out):
+        super().__init__()
+        self.out = out
+
+    def on_epoch_begin(self, epoch, logs=None):
+        if epoch:
+            previous = json.loads((self.out / f"selection-{epoch - 1}.json").read_text())
+            if epoch - 1 - previous["epoch"] >= 5:
+                self.model.stop_training = True
+
+    def on_epoch_end(self, epoch, logs=None):
+        from deepgolab.fri1 import selection
+
+        best = selection(self.out, epoch, float(logs["val_loss"]))
+        if best["epoch"] == epoch:
+            pending = self.out / "pending.h5"
+            self.model.save_weights(str(pending))
+            pending.replace(self.out / f"weights-{epoch}.h5")
+        target = self.out / f"weights-{best['epoch']}.h5"
+        if not target.is_file():
+            raise FileNotFoundError(target)
+        temp = self.out / "selection.partial"
+        temp.write_text(json.dumps(best))
+        temp.replace(self.out / f"selection-{epoch}.json")
+        link = self.out / "next-best"
+        link.unlink(missing_ok=True)
+        link.symlink_to(target.name)
+        link.replace(self.out / "best.h5")
+        if epoch - best["epoch"] >= 5:
+            self.model.stop_training = True
+
+
 def train(root, aspect, out, pilot, merged=False, graph_activation="elu"):
     if not tf.config.list_physical_devices("GPU"):
         raise RuntimeError("Cluster GPU required")
@@ -92,10 +127,7 @@ def train(root, aspect, out, pilot, merged=False, graph_activation="elu"):
     callbacks = [
         Progress(),
         tf.keras.callbacks.TerminateOnNaN(),
-        tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=5, mode="min"),
-        tf.keras.callbacks.ModelCheckpoint(
-            str(out / "best.h5"), monitor="val_loss", mode="min", save_weights_only=True, save_best_only=True
-        ),
+        SelectBest(out),
         tf.keras.callbacks.CSVLogger(str(out / "history.csv"), append=True),
         tf.keras.callbacks.BackupAndRestore(str(out / "backup"), delete_checkpoint=False),
     ]

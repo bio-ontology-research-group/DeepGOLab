@@ -55,3 +55,16 @@ def check_prediction(dest, aspect, protocol, released, graph_activation="elu"):
         if bool(data["pilot"]):
             raise ValueError("A pilot cannot count as a reproduction")
         return actual
+
+
+def selection(out, epoch, loss):
+    """Continue selection from the last backed-up epoch, discarding an interrupted future."""
+    import math
+
+    if not math.isfinite(loss):
+        raise ValueError("Non-finite validation loss")
+    if epoch:
+        previous = json.loads((out / f"selection-{epoch - 1}.json").read_text())
+        if previous["loss"] <= loss:
+            return previous
+    return {"epoch": epoch, "loss": loss}

@@ -12,6 +12,9 @@ DeepGO Lab is a Python library for building and evaluating protein function pred
 - [Compare results](reports/library-status.md) from fresh training, released weights and saved predictions.
 - [Investigate score differences](reports/score-discrepancies.md) involving data releases, model settings and evaluation code.
 
+[Reproduce a paper from its recipe](docs/reproduce.md) or [check the latest recipe audit](reports/recipe-runs.md).
+The [catalogue](reproductions/catalog.yaml) separates training, released predictions and component checks.
+
 ## Install from source
 
 Use Python 3.12, Rust and uv. Run these commands in the repository root.

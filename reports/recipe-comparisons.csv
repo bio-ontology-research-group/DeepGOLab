@@ -1,0 +1,254 @@
+recipe,mode,branch or table,metric,published,obtained,result
+baselines-cafa3_deepgoplus,baseline,mf,naive_max deepgo_eval fmax,0.290,0.290,pass
+baselines-cafa3_deepgoplus,baseline,bp,naive_max deepgo_eval fmax,0.357,0.357,pass
+baselines-cafa3_deepgoplus,baseline,cc,naive_max deepgo_eval fmax,0.562,0.562,pass
+baselines-cafa3_deepgoplus,baseline,mf,diamond_blast deepgo_eval fmax,0.431,0.431,pass
+baselines-cafa3_deepgoplus,baseline,bp,diamond_blast deepgo_eval fmax,0.399,0.399,pass
+baselines-cafa3_deepgoplus,baseline,cc,diamond_blast deepgo_eval fmax,0.506,0.505,pass
+baselines-cafa3_deepgoplus,baseline,mf,diamond_score deepgo_eval fmax,0.509,0.509,pass
+baselines-cafa3_deepgoplus,baseline,bp,diamond_score deepgo_eval fmax,0.427,0.427,pass
+baselines-cafa3_deepgoplus,baseline,cc,diamond_score deepgo_eval fmax,0.557,0.557,pass
+baselines-deepgozero_swissprot,baseline,mf,diamond_score deepgo_eval fmax,0.623,0.623,pass
+baselines-deepgozero_swissprot,baseline,bp,diamond_score deepgo_eval fmax,0.444,0.444,pass
+baselines-deepgozero_swissprot,baseline,cc,diamond_score deepgo_eval fmax,0.581,0.581,pass
+cafa3official_baselines_lk,baseline,mf,naive full fmax,0.246,0.255,miss
+cafa3official_baselines_lk,baseline,bp,naive full fmax,0.364,0.366,pass
+cafa3official_baselines_lk,baseline,cc,naive full fmax,0.504,0.521,miss
+cafa3official_baselines_lk,baseline,mf,naive full smin,7.692,7.305,miss
+cafa3official_baselines_lk,baseline,bp,naive full smin,11.563,11.647,miss
+cafa3official_baselines_lk,baseline,cc,naive full smin,5.792,5.881,miss
+cafa3official_baselines_lk,baseline,mf,naive partial fmax,0.250,0.255,miss
+cafa3official_baselines_lk,baseline,bp,naive partial fmax,0.366,0.366,pass
+cafa3official_baselines_lk,baseline,cc,naive partial fmax,0.525,0.521,pass
+cafa3official_baselines_lk,baseline,mf,naive partial smin,7.644,7.305,miss
+cafa3official_baselines_lk,baseline,bp,naive partial smin,11.548,11.647,miss
+cafa3official_baselines_lk,baseline,cc,naive partial smin,5.887,5.881,pass
+cafa3official_baselines_lk,baseline,mf,blast full fmax,0.398,0.373,miss
+cafa3official_baselines_lk,baseline,bp,blast full fmax,0.247,0.254,miss
+cafa3official_baselines_lk,baseline,cc,blast full fmax,0.431,0.440,miss
+cafa3official_baselines_lk,baseline,mf,blast full smin,7.579,7.247,miss
+cafa3official_baselines_lk,baseline,bp,blast full smin,12.957,13.048,miss
+cafa3official_baselines_lk,baseline,cc,blast full smin,6.257,6.349,miss
+cafa3official_baselines_lk,baseline,mf,blast partial fmax,0.402,0.373,miss
+cafa3official_baselines_lk,baseline,bp,blast partial fmax,0.248,0.254,miss
+cafa3official_baselines_lk,baseline,cc,blast partial fmax,0.446,0.440,miss
+cafa3official_baselines_lk,baseline,mf,blast partial smin,7.546,7.239,miss
+cafa3official_baselines_lk,baseline,bp,blast partial smin,12.958,13.049,miss
+cafa3official_baselines_lk,baseline,cc,blast partial smin,6.376,6.349,pass
+cafa3official_baselines_nk,baseline,mf,naive full fmax,0.327,0.345,miss
+cafa3official_baselines_nk,baseline,bp,naive full fmax,0.259,0.263,pass
+cafa3official_baselines_nk,baseline,cc,naive full fmax,0.542,0.553,miss
+cafa3official_baselines_nk,baseline,mf,naive full smin,8.854,8.106,miss
+cafa3official_baselines_nk,baseline,bp,naive full smin,16.205,16.283,miss
+cafa3official_baselines_nk,baseline,cc,naive full smin,5.864,5.919,miss
+cafa3official_baselines_nk,baseline,mf,naive partial fmax,0.343,0.345,pass
+cafa3official_baselines_nk,baseline,bp,naive partial fmax,0.263,0.263,pass
+cafa3official_baselines_nk,baseline,cc,naive partial fmax,0.552,0.553,pass
+cafa3official_baselines_nk,baseline,mf,naive partial smin,8.935,8.106,miss
+cafa3official_baselines_nk,baseline,bp,naive partial smin,16.276,16.283,pass
+cafa3official_baselines_nk,baseline,cc,naive partial smin,5.863,5.919,miss
+cafa3official_baselines_nk,baseline,mf,blast full fmax,0.416,0.398,miss
+cafa3official_baselines_nk,baseline,bp,blast full fmax,0.263,0.268,miss
+cafa3official_baselines_nk,baseline,cc,blast full fmax,0.458,0.462,pass
+cafa3official_baselines_nk,baseline,mf,blast full smin,8.093,7.802,miss
+cafa3official_baselines_nk,baseline,bp,blast full smin,16.869,16.912,pass
+cafa3official_baselines_nk,baseline,cc,blast full smin,5.979,6.074,miss
+cafa3official_baselines_nk,baseline,mf,blast partial fmax,0.432,0.399,miss
+cafa3official_baselines_nk,baseline,bp,blast partial fmax,0.266,0.269,pass
+cafa3official_baselines_nk,baseline,cc,blast partial fmax,0.465,0.462,pass
+cafa3official_baselines_nk,baseline,mf,blast partial smin,8.063,7.778,miss
+cafa3official_baselines_nk,baseline,bp,blast partial smin,16.933,16.884,pass
+cafa3official_baselines_nk,baseline,cc,blast partial smin,5.991,6.074,miss
+deepgoplus_cafa3_baselines,baseline,mf,naive deepgo_eval fmax,0.290,0.290,pass
+deepgoplus_cafa3_baselines,baseline,bp,naive deepgo_eval fmax,0.357,0.357,pass
+deepgoplus_cafa3_baselines,baseline,cc,naive deepgo_eval fmax,0.562,0.562,pass
+deepgoplus_cafa3_baselines,baseline,mf,naive deepgo_eval smin,10.733,10.733,pass
+deepgoplus_cafa3_baselines,baseline,bp,naive deepgo_eval smin,25.028,25.028,pass
+deepgoplus_cafa3_baselines,baseline,cc,naive deepgo_eval smin,8.465,8.465,pass
+deepgoplus_cafa3_baselines,baseline,mf,naive deepgo_eval aupr,0.130,0.130,pass
+deepgoplus_cafa3_baselines,baseline,bp,naive deepgo_eval aupr,0.254,0.254,pass
+deepgoplus_cafa3_baselines,baseline,cc,naive deepgo_eval aupr,0.456,0.456,pass
+deepgoplus_cafa3_baselines,baseline,mf,diamond_blast deepgo_eval fmax,0.431,0.431,pass
+deepgoplus_cafa3_baselines,baseline,bp,diamond_blast deepgo_eval fmax,0.399,0.399,pass
+deepgoplus_cafa3_baselines,baseline,cc,diamond_blast deepgo_eval fmax,0.506,0.505,pass
+deepgoplus_cafa3_baselines,baseline,mf,diamond_blast deepgo_eval smin,10.233,10.238,pass
+deepgoplus_cafa3_baselines,baseline,bp,diamond_blast deepgo_eval smin,25.320,25.293,pass
+deepgoplus_cafa3_baselines,baseline,cc,diamond_blast deepgo_eval smin,8.800,8.779,pass
+deepgoplus_cafa3_baselines,baseline,mf,diamond_blast deepgo_eval aupr,0.178,0.177,pass
+deepgoplus_cafa3_baselines,baseline,bp,diamond_blast deepgo_eval aupr,0.116,0.116,pass
+deepgoplus_cafa3_baselines,baseline,cc,diamond_blast deepgo_eval aupr,0.142,0.142,pass
+deepgoplus_cafa3_baselines,baseline,mf,diamond_score deepgo_eval fmax,0.509,0.509,pass
+deepgoplus_cafa3_baselines,baseline,bp,diamond_score deepgo_eval fmax,0.427,0.427,pass
+deepgoplus_cafa3_baselines,baseline,cc,diamond_score deepgo_eval fmax,0.557,0.557,pass
+deepgoplus_cafa3_baselines,baseline,mf,diamond_score deepgo_eval smin,9.031,9.031,pass
+deepgoplus_cafa3_baselines,baseline,bp,diamond_score deepgo_eval smin,22.860,22.860,pass
+deepgoplus_cafa3_baselines,baseline,cc,diamond_score deepgo_eval smin,8.198,8.198,pass
+deepgoplus_cafa3_baselines,baseline,mf,diamond_score deepgo_eval aupr,0.340,0.340,pass
+deepgoplus_cafa3_baselines,baseline,bp,diamond_score deepgo_eval aupr,0.267,0.267,pass
+deepgoplus_cafa3_baselines,baseline,cc,diamond_score deepgo_eval aupr,0.335,0.335,pass
+deepgose_baselines-cpu,baseline,mf,naive deepgo_eval fmax,0.321,0.321,pass
+deepgose_baselines-cpu,baseline,mf,naive deepgo_eval smin,14.568,14.559,pass
+deepgose_baselines-cpu,baseline,mf,naive deepgo_eval aupr,0.180,0.180,pass
+deepgose_baselines-cpu,baseline,bp,naive deepgo_eval fmax,0.294,0.294,pass
+deepgose_baselines-cpu,baseline,bp,naive deepgo_eval smin,43.934,43.907,pass
+deepgose_baselines-cpu,baseline,bp,naive deepgo_eval aupr,0.195,0.195,pass
+deepgose_baselines-cpu,baseline,cc,naive deepgo_eval fmax,0.620,0.620,pass
+deepgose_baselines-cpu,baseline,cc,naive deepgo_eval smin,11.879,11.877,pass
+deepgose_baselines-cpu,baseline,cc,naive deepgo_eval aupr,0.490,0.490,pass
+deepgozero_swissprot_baselines-cpu,baseline,mf,diamond_score deepgo_eval fmax,0.623,0.623,pass
+deepgozero_swissprot_baselines-cpu,baseline,mf,diamond_score deepgo_eval smin,10.145,10.134,pass
+deepgozero_swissprot_baselines-cpu,baseline,mf,diamond_score deepgo_eval aupr,0.380,0.381,pass
+deepgozero_swissprot_baselines-cpu,baseline,bp,diamond_score deepgo_eval fmax,0.444,0.444,pass
+deepgozero_swissprot_baselines-cpu,baseline,bp,diamond_score deepgo_eval smin,45.040,45.008,pass
+deepgozero_swissprot_baselines-cpu,baseline,bp,diamond_score deepgo_eval aupr,0.313,0.313,pass
+deepgozero_swissprot_baselines-cpu,baseline,cc,diamond_score deepgo_eval fmax,0.581,0.581,pass
+deepgozero_swissprot_baselines-cpu,baseline,cc,diamond_score deepgo_eval smin,11.092,11.090,pass
+deepgozero_swissprot_baselines-cpu,baseline,cc,diamond_score deepgo_eval aupr,0.352,0.352,pass
+clean-replay,replay,ec,weighted_f1,0.497,0.49668132265781667,pass
+deepfri2-sequence-released,replay,bp,Fmax,0.379,0.37907223878472507,pass
+deepfri2-sequence-released,replay,bp,Weighted Fmax,0.352,0.35220273128285,pass
+deepfri2-sequence-released,replay,cc,Fmax,0.703,0.7034237756141386,pass
+deepfri2-sequence-released,replay,cc,Weighted Fmax,0.586,0.5859226817708232,pass
+deepfri2-sequence-released,replay,mf,Fmax,0.772,0.7715250412407825,pass
+deepfri2-sequence-released,replay,mf,Weighted Fmax,0.709,0.7088101993437327,pass
+deepgo-released,replay,bp,fmax,0.34,0.33633964024076723,pass
+deepgo-released,replay,bp,precision,0.31,0.3111117820530645,pass
+deepgo-released,replay,bp,recall,0.37,0.3660199686487862,pass
+deepgo-released,replay,bp,auc,0.88,0.8825656611003627,pass
+deepgo-released,replay,bp,mcc,0.32,0.3234562721811748,pass
+deepgo-released,replay,cc,fmax,0.52,0.520162610766818,pass
+deepgo-released,replay,cc,precision,0.55,0.5549662284629833,pass
+deepgo-released,replay,cc,recall,0.49,0.4894666693536276,pass
+deepgo-released,replay,cc,auc,0.95,0.9514070563653533,pass
+deepgo-released,replay,cc,mcc,0.5,0.5013079403301977,pass
+deepgo-released,replay,mf,fmax,0.47,0.4725246172921772,pass
+deepgo-released,replay,mf,precision,0.61,0.6051206277082432,pass
+deepgo-released,replay,mf,recall,0.39,0.3875937971935211,pass
+deepgo-released,replay,mf,auc,0.9,0.8971750026932805,pass
+deepgo-released,replay,mf,mcc,0.37,0.37062762800202714,pass
+deepgose,replay,bp,fmax,0.432,0.42851882593592827,pass
+deepgose,replay,bp,smin,39.419,39.38685593666832,pass
+deepgose,replay,bp,aupr,0.401,0.3992924436366444,pass
+deepgose,replay,bp,auc,0.864,0.8653936067533595,pass
+deepgose,replay,cc,fmax,0.721,0.7202639776592928,pass
+deepgose,replay,cc,smin,9.499,9.508827096503666,pass
+deepgose,replay,cc,aupr,0.73,0.7294714450980142,pass
+deepgose,replay,cc,auc,0.914,0.9134802424583425,pass
+deepgose,replay,mf,fmax,0.554,0.5548614518774275,pass
+deepgose,replay,mf,smin,11.681,11.65021855607995,pass
+deepgose,replay,mf,aupr,0.552,0.5540393558850142,pass
+deepgose,replay,mf,auc,0.874,0.8762665344989855,pass
+deepgozero-table8,replay,bp,"GO:0000381 held out, test",0.855,0.8548265649314793,pass
+deepgozero-table8,replay,bp,"GO:0000381 held out, all",0.865,0.8645302977660505,pass
+deepgozero-table8,replay,bp,GO:0000381 trained,0.906,0.9059618827702759,pass
+deepgozero-table8,replay,bp,GO:0000381 trained MLP,0.886,0.8862674229874672,pass
+deepgozero-table8,replay,bp,"GO:0032729 held out, test",0.87,0.8699274251252171,pass
+deepgozero-table8,replay,bp,"GO:0032729 held out, all",0.919,0.9191550585433119,pass
+deepgozero-table8,replay,bp,GO:0032729 trained,0.932,0.932260042931616,pass
+deepgozero-table8,replay,bp,GO:0032729 trained MLP,0.906,0.9059082081161197,pass
+deepgozero-table8,replay,bp,"GO:0032755 held out, test",0.719,0.7189307983236226,pass
+deepgozero-table8,replay,bp,"GO:0032755 held out, all",0.819,0.818585861541011,pass
+deepgozero-table8,replay,bp,GO:0032755 trained,0.884,0.8838290912807931,pass
+deepgozero-table8,replay,bp,GO:0032755 trained MLP,0.873,0.8728917509966267,pass
+deepgozero-table8,replay,bp,"GO:0032760 held out, test",0.861,0.8608784364261168,pass
+deepgozero-table8,replay,bp,"GO:0032760 held out, all",0.906,0.9064997244188536,pass
+deepgozero-table8,replay,bp,GO:0032760 trained,0.925,0.9248511904761906,pass
+deepgozero-table8,replay,bp,GO:0032760 trained MLP,0.867,0.8668921821305842,pass
+deepgozero-table8,replay,bp,"GO:0046330 held out, test",0.855,0.8551875702749668,pass
+deepgozero-table8,replay,bp,"GO:0046330 held out, all",0.894,0.8941496916476023,pass
+deepgozero-table8,replay,bp,GO:0046330 trained,0.904,0.9041602780333231,pass
+deepgozero-table8,replay,bp,GO:0046330 trained MLP,0.916,0.9163242359194521,pass
+deepgozero-table8,replay,bp,"GO:0051897 held out, test",0.772,0.7720516121122962,pass
+deepgozero-table8,replay,bp,"GO:0051897 held out, all",0.864,0.8641481057303206,pass
+deepgozero-table8,replay,bp,GO:0051897 trained,0.888,0.8878110825058232,pass
+deepgozero-table8,replay,bp,GO:0051897 trained MLP,0.915,0.9152721588819419,pass
+deepgozero-table8,replay,bp,"GO:0120162 held out, test",0.637,0.6367503679175864,pass
+deepgozero-table8,replay,bp,"GO:0120162 held out, all",0.789,0.7887038837435405,pass
+deepgozero-table8,replay,bp,GO:0120162 trained,0.738,0.7379966887417219,pass
+deepgozero-table8,replay,bp,GO:0120162 trained MLP,0.835,0.834782008830022,pass
+deepgozero-table8,replay,cc,"GO:0005762 held out, test",0.889,0.8892488676396578,pass
+deepgozero-table8,replay,cc,"GO:0005762 held out, all",0.975,0.9751541729023622,pass
+deepgozero-table8,replay,cc,GO:0005762 trained,0.874,0.8741087904713973,pass
+deepgozero-table8,replay,cc,GO:0005762 trained MLP,0.916,0.9160690320416038,pass
+deepgozero-table8,replay,cc,"GO:0022625 held out, test",0.898,0.8981672038209141,pass
+deepgozero-table8,replay,cc,"GO:0022625 held out, all",0.969,0.9686688461390502,pass
+deepgozero-table8,replay,cc,GO:0022625 trained,0.893,0.8925950374713625,pass
+deepgozero-table8,replay,cc,GO:0022625 trained MLP,0.849,0.8487554847978876,pass
+deepgozero-table8,replay,cc,"GO:0042788 held out, test",0.858,0.8579465035384429,pass
+deepgozero-table8,replay,cc,"GO:0042788 held out, all",0.95,0.950032609392019,pass
+deepgozero-table8,replay,cc,GO:0042788 trained,0.889,0.8885810243492863,pass
+deepgozero-table8,replay,cc,GO:0042788 trained MLP,0.78,0.780280676502339,pass
+deepgozero-table8,replay,cc,"GO:1904813 held out, test",0.653,0.6527264842482232,pass
+deepgozero-table8,replay,cc,"GO:1904813 held out, all",0.782,0.7816941361818044,pass
+deepgozero-table8,replay,cc,GO:1904813 trained,0.792,0.7919464495551451,pass
+deepgozero-table8,replay,cc,GO:1904813 trained MLP,0.9,0.9004042862738515,pass
+deepgozero-table8,replay,mf,"GO:0001227 held out, test",0.257,0.2567034841954023,pass
+deepgozero-table8,replay,mf,"GO:0001227 held out, all",0.405,0.4048105938644776,pass
+deepgozero-table8,replay,mf,GO:0001227 trained,0.932,0.9323949353448275,pass
+deepgozero-table8,replay,mf,GO:0001227 trained MLP,0.926,0.9262916068007663,pass
+deepgozero-table8,replay,mf,"GO:0001228 held out, test",0.574,0.5742226792140733,pass
+deepgozero-table8,replay,mf,"GO:0001228 held out, all",0.699,0.6991299946856463,pass
+deepgozero-table8,replay,mf,GO:0001228 trained,0.948,0.947756890269799,pass
+deepgozero-table8,replay,mf,GO:0001228 trained MLP,0.944,0.9440865502827637,pass
+deepgozero-table8,replay,mf,"GO:0003735 held out, test",0.4,0.4002156436343238,pass
+deepgozero-table8,replay,mf,"GO:0003735 held out, all",0.194,0.19446652982805587,pass
+deepgozero-table8,replay,mf,GO:0003735 trained,0.94,0.9395432871812245,pass
+deepgozero-table8,replay,mf,GO:0003735 trained MLP,0.942,0.9419109960040362,pass
+deepgozero-table8,replay,mf,"GO:0004867 held out, test",0.972,0.9716411112797935,pass
+deepgozero-table8,replay,mf,"GO:0004867 held out, all",0.967,0.966966962874121,pass
+deepgozero-table8,replay,mf,GO:0004867 trained,0.985,0.9852132989221193,pass
+deepgozero-table8,replay,mf,GO:0004867 trained MLP,0.984,0.9835433429482314,pass
+deepgozero-table8,replay,mf,"GO:0005096 held out, test",0.847,0.8467469822260243,pass
+deepgozero-table8,replay,mf,"GO:0005096 held out, all",0.87,0.8698631371079305,pass
+deepgozero-table8,replay,mf,GO:0005096 trained,0.938,0.937987120996103,pass
+deepgozero-table8,replay,mf,GO:0005096 trained MLP,0.96,0.9604659728162722,pass
+pfresgo-replay,replay,bp,fmax,0.5678,0.5682912168453584,pass
+pfresgo-replay,replay,cc,fmax,0.6737,0.6516430968690385,miss
+pfresgo-replay,replay,mf,fmax,0.6917,0.7000119111341916,miss
+protnote,replay,go,macro_map,0.6018,0.6018596605498965,pass
+protnote,replay,go,micro_map,0.9042,0.9042250322108926,pass
+deepgo-swiss,fresh,mf,fmax,0.47,0.4647536451349488,miss
+deepgo-swiss,fresh,mf,precision,0.577,0.5484399703224067,miss
+deepgo-swiss,fresh,mf,recall,0.397,0.4032255534306657,miss
+deepgo-swiss,fresh,mf,auc,0.928,0.9307105552632526,pass
+deepgo-swiss,fresh,mf,mcc,0.438,0.42402214225730905,miss
+deepgo-swiss,fresh,bp,fmax,0.395,0.39758090931954765,pass
+deepgo-swiss,fresh,bp,precision,0.412,0.4117017867164618,pass
+deepgo-swiss,fresh,bp,recall,0.379,0.38439656816301354,miss
+deepgo-swiss,fresh,bp,auc,0.896,0.9012891668579264,miss
+deepgo-swiss,fresh,bp,mcc,0.397,0.40097928871730526,pass
+deepgo-swiss,fresh,cc,fmax,0.633,0.647183748410174,miss
+deepgo-swiss,fresh,cc,precision,0.643,0.6628037299663229,miss
+deepgo-swiss,fresh,cc,recall,0.624,0.6322830336475366,miss
+deepgo-swiss,fresh,cc,auc,0.967,0.9693306091677639,pass
+deepgo-swiss,fresh,cc,mcc,0.592,0.6031601726573292,miss
+tale-released,replay,mf,DIAMONDScore tale.fmax,0.582,0.5853324199606537,pass
+tale-released,replay,mf,DIAMONDScore tale.auprc,0.505,0.5069683539520473,pass
+tale-released,replay,mf,TALE tale.fmax,0.578,0.554959888695031,miss
+tale-released,replay,mf,TALE tale.auprc,0.514,0.5089657656709279,miss
+tale-released,replay,mf,TALE+ tale.fmax,0.667,0.6688531452780883,pass
+tale-released,replay,mf,TALE+ tale.auprc,0.604,0.6026991975827883,pass
+tale-released,replay,bp,DIAMONDScore tale.fmax,0.359,0.3609439289860548,pass
+tale-released,replay,bp,DIAMONDScore tale.auprc,0.207,0.20956678089109454,pass
+tale-released,replay,bp,TALE tale.fmax,0.336,0.33483604672360906,pass
+tale-released,replay,bp,TALE tale.auprc,0.247,0.24231133865658194,pass
+tale-released,replay,bp,TALE+ tale.fmax,0.459,0.42146388684961994,miss
+tale-released,replay,bp,TALE+ tale.auprc,0.326,0.2857673688636698,miss
+tale-released,replay,cc,DIAMONDScore tale.fmax,0.548,0.5496857838042993,pass
+tale-released,replay,cc,DIAMONDScore tale.auprc,0.448,0.44573475907944327,pass
+tale-released,replay,cc,TALE tale.fmax,0.658,0.6559796372543549,pass
+tale-released,replay,cc,TALE tale.auprc,0.635,0.6321079735350852,pass
+tale-released,replay,cc,TALE+ tale.fmax,0.677,0.6754195790396087,pass
+tale-released,replay,cc,TALE+ tale.auprc,0.643,0.6399278254060352,pass
+wei2go-paper,released curve,table3_bp,fmax,0.52,0.5220109717894573,pass
+wei2go-paper,released curve,table3_bp,smin,53.08,53.076595201054694,pass
+wei2go-paper,released curve,table4_bp,fmax,0.39,0.38934491982695246,pass
+wei2go-paper,released curve,table3_mf,fmax,0.58,0.5781199563143055,pass
+wei2go-paper,released curve,table3_mf,smin,8.87,8.873278009411257,pass
+wei2go-paper,released curve,table4_mf,fmax,0.52,0.5183807697583961,pass
+wei2go-paper,released curve,table3_cc,fmax,0.39,0.3892769789210459,pass
+wei2go-paper,released curve,table3_cc,smin,23.03,23.025837524902958,pass
+wei2go-paper,released curve,table4_cc,fmax,0.57,0.5662407590569085,pass
+netgo-paper,frequency only,bp,fmax,0.255,0.254722507114499,pass
+netgo-paper,frequency only,mf,fmax,0.317,0.31683868620772854,pass
+netgo-paper,frequency only,cc,fmax,0.604,0.6073344095026354,pass

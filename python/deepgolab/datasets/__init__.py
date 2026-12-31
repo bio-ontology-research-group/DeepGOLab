@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from deepgolab._checkout import ROOT as CHECKOUT
 from deepgolab.datasets.base import Dataset, SparseView  # noqa: F401
 from deepgolab.snapshot import Snapshot
 
-SNAPSHOT_DIR = Path(__file__).resolve().parents[3] / "snapshots"
+SNAPSHOT_DIR = CHECKOUT / "snapshots"
 
 from deepgolab.datasets import (
     cafa3,  # noqa: F401  (registers the builder)

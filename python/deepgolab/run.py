@@ -33,6 +33,7 @@ import polars as pl
 import scipy.sparse as sparse
 
 from deepgolab import metrics as M
+from deepgolab._checkout import ROOT as CHECKOUT
 from deepgolab._recipe import predictors as _extra_predictors  # noqa: F401  (registers naive_deepgo)
 from deepgolab._recipe.cache import Cache, content_key
 from deepgolab._recipe.weights import (
@@ -53,7 +54,7 @@ from deepgolab.types import OntologyMismatch, ProteinSet, ProteinTermMatrix, Spl
 LIBRARY_VERSION = "0.1.0"
 #: aspect code -> GO namespace, the `aspect` column of the evaluation blocks
 ASPECT_NAMESPACE = {"mf": "molecular_function", "bp": "biological_process", "cc": "cellular_component"}
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = CHECKOUT
 
 
 class RecipeError(RuntimeError):

@@ -39,6 +39,8 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from deepgolab._checkout import ROOT as CHECKOUT
+
 from .store import _HEADER_LEN, EmbeddingStore, seq_key
 
 MANIFEST = "manifest.json"
@@ -216,7 +218,7 @@ def fetch_store(resource: str, *, snapshot: str | os.PathLike | None = None,
     """
     from ..snapshot import Snapshot, data_root
 
-    snap = Snapshot.load(snapshot or Path(__file__).resolve().parents[3] / "snapshots" / SNAPSHOT)
+    snap = Snapshot.load(snapshot or CHECKOUT / "snapshots" / SNAPSHOT)
     r = snap.resource(resource)
     if r.url.startswith("PLACEHOLDER"):
         raise RuntimeError(

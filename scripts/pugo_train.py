@@ -7,11 +7,13 @@ import time
 from copy import deepcopy
 from pathlib import Path
 
-import numpy as np
 import deepgolab.recipe  # noqa: F401  registers recipe feature adapters
+import numpy as np
 import torch
+import yaml
 from deepgolab.nn.predictor import NeuralPredictor
 from deepgolab.nn.trainer import seed_everything
+from deepgolab.pugo_config import validate_config
 from deepgolab.registry import build
 from deepgolab.types import TermSpace
 
@@ -37,7 +39,10 @@ def rates(cfg, steps, epochs, cycle_up_epochs):
 
 def run_arm(data, tensors, loss, out, seed, go):
     start = time.monotonic()
-    cfg = json.loads(str(data["config"]))
+    cfg = validate_config(
+        json.loads(str(data["config"])),
+        yaml.safe_load((Path(__file__).resolve().parents[1] / "recipes/pugo/similarity.yaml").read_text()),
+    )
     opt_cfg = cfg["aspects"][str(data["aspect"])]
     bs = opt_cfg["batch_size"]
     x, y, valid, labels, test = tensors
@@ -111,7 +116,10 @@ def run(root, out, seed, end=None):
     if os.getenv("PROTFUNC_NO_TRAIN") or not torch.cuda.is_available():
         raise RuntimeError("Training requires a cluster GPU")
     data = np.load(root / "data.npz")
-    cfg = json.loads(str(data["config"]))
+    cfg = validate_config(
+        json.loads(str(data["config"])),
+        yaml.safe_load((Path(__file__).resolve().parents[1] / "recipes/pugo/similarity.yaml").read_text()),
+    )
     out.mkdir(parents=True, exist_ok=True)
     tensors = []
     for fold in ("train", "valid", "test"):

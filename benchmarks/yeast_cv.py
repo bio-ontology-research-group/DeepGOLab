@@ -66,8 +66,9 @@ def platt(train_scores, truth, test_scores):
     return result
 
 
-def study(root, method, level, trial, jobs):
-    out = root / f"results/{method}-{level}-{trial}"
+def study(root, method, level, trial, jobs, *, output=None, params=None):
+    params = params or {}
+    out = (output or root) / f"results/{method}-{level}-{trial}"
     out.mkdir(parents=True, exist_ok=True)
     labels = np.load(root / f"mashup/level{level}.npz")
     ids = np.flatnonzero(labels["labels"].any(1))
@@ -93,7 +94,7 @@ def study(root, method, level, trial, jobs):
 
         names = labels["genes"]
         nets = [sparse.load_npz(root / f"net{i}.npz") for i in range(6)]
-        model = GeneMANIA().fit(names, nets, names[ids[train]], y[train], labels["terms"])
+        model = GeneMANIA(**params).fit(names, nets, names[ids[train]], y[train], labels["terms"])
         if not model.converged_.all():
             raise ArithmeticError("CG did not converge")
         s = model.predict(names[ids[test]])
@@ -101,7 +102,7 @@ def study(root, method, level, trial, jobs):
         if method == "genemania_platt":
             oof = np.full(y.shape, np.nan)
             for t, v in nested:
-                inner = GeneMANIA().fit(names, nets, names[ids[t]], y[t], labels["terms"])
+                inner = GeneMANIA(**params).fit(names, nets, names[ids[t]], y[t], labels["terms"])
                 if not inner.converged_.all():
                     raise ArithmeticError("CG did not converge")
                 oof[v] = inner.predict_discriminants(names[ids[v]])
@@ -109,10 +110,10 @@ def study(root, method, level, trial, jobs):
             info["accuracy_subset"] = float(((s >= 0.5) == y[test]).all(1).mean())
     else:
         x = minmax_scale_columns(np.load(root / method / (method + ".npy")))[ids]
-        kernels = {g: kernel_gram(x, gamma=g) for g in (0.001, 0.01, 0.1, 1.0)}
-        cs = (0.1, 1.0, 10.0, 100.0)
+        kernels = {g: kernel_gram(x, gamma=g) for g in params.get("svm_gamma_grid", (0.001, 0.01, 0.1, 1.0))}
+        cs = params.get("svm_c_grid", (0.1, 1.0, 10.0, 100.0))
         grid = (
-            list(product(kernels, (0.01, *cs)))
+            list(product(kernels, cs if params else (0.01, *cs)))
             if method == "mashup"
             else [(g, c) for c, g in product(cs, kernels)]
         )
@@ -164,5 +165,24 @@ if __name__ == "__main__":
     parser.add_argument("method", choices=("mashup", "deepnf", "deepnf_s4", "genemania", "genemania_platt"))
     parser.add_argument("level", type=int, choices=(1, 2, 3))
     parser.add_argument("trial", type=int)
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--recipe", type=Path)
     args = parser.parse_args()
-    study(Path.cwd(), args.method, args.level, args.trial, int(os.getenv("SLURM_CPUS_PER_TASK", 1)))
+    params = {}
+    if args.recipe:
+        from deepgolab.methods import load_method
+
+        spec = load_method(args.recipe)
+        if spec.method != args.method.split("_")[0]:
+            parser.error("Wrong method for this study")
+        params = spec.params
+    study(
+        args.root,
+        args.method,
+        args.level,
+        args.trial,
+        int(os.getenv("SLURM_CPUS_PER_TASK", 1)),
+        output=args.out,
+        params=params,
+    )

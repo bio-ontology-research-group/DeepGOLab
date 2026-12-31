@@ -7,16 +7,17 @@ from pathlib import Path
 
 import numpy as np
 import yaml
+from deepgolab.pugo_config import validate_config
 from pugo import propagate, propagation, score, test_inputs
 
 
 def member(run, aspect, seed, cfg, metadata, truth, space, loss):
     data = json.loads((run / (loss + ".json")).read_text())
+    validate_config(data["config"], cfg)
     if (
         data["loss"] != loss
         or data["aspect"] != aspect
         or data["seed"] != seed
-        or data["config"] != cfg
         or any(data["datasets"][f] != str(metadata[f + "_sha256"]) for f in ("train", "valid", "test"))
     ):
         raise ValueError("Run metadata differs")

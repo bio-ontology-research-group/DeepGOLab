@@ -1,5 +1,6 @@
 """Training loop: Adam/AdamW/SGD, optional scheduler, AMP, gradient clipping, early stopping on the
 validation loss or on a metric supplied by the caller, restoring the best state."""
+
 from __future__ import annotations
 
 import copy
@@ -38,6 +39,7 @@ class TrainerConfig(BaseModel):
     seed: int = 0
     device: str = "auto"  # auto | cpu | cuda | cuda:N
     amp: bool = False  # float16 autocast + GradScaler on CUDA, bfloat16 autocast on CPU
+    dense_graph: bool = False
     num_workers: int = 0
     grad_clip: float | None = None
     valid_fraction: float = 0.0  # held out from train when no validation set is given
@@ -82,8 +84,12 @@ def make_optimizer(params, cfg: TrainerConfig):
     if cfg.optimizer == "adamw":
         return torch.optim.AdamW(params, lr=cfg.lr, weight_decay=cfg.weight_decay, eps=cfg.eps)
     if cfg.optimizer == "sgd":
-        return torch.optim.SGD(params, lr=cfg.lr, weight_decay=cfg.weight_decay,
-                               momentum=cfg.scheduler_params.get("momentum", 0.9))
+        return torch.optim.SGD(
+            params,
+            lr=cfg.lr,
+            weight_decay=cfg.weight_decay,
+            momentum=cfg.scheduler_params.get("momentum", 0.9),
+        )
     raise ValueError(f"unknown optimizer {cfg.optimizer!r}")
 
 
@@ -92,8 +98,9 @@ def make_scheduler(opt, cfg: TrainerConfig):
     if cfg.scheduler is None:
         return None
     if cfg.scheduler == "cosine":
-        return torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=p.get("T_max", cfg.epochs), **{
-            k: v for k, v in p.items() if k != "T_max"})
+        return torch.optim.lr_scheduler.CosineAnnealingLR(
+            opt, T_max=p.get("T_max", cfg.epochs), **{k: v for k, v in p.items() if k != "T_max"}
+        )
     if cfg.scheduler == "step":
         return torch.optim.lr_scheduler.StepLR(opt, **({"step_size": 10, "gamma": 0.1} | p))
     if cfg.scheduler == "multistep":  # DeepGOZero: milestones [5, 20], DeepGO2 MLP/CNN: [1, 3]; gamma 0.1
@@ -111,15 +118,47 @@ class Trainer:
     def _autocast(self):
         if not self.cfg.amp:
             return torch.autocast(self.device.type, enabled=False)
-        return torch.autocast(self.device.type, dtype=torch.float16 if self.device.type == "cuda" else torch.bfloat16)
+        return torch.autocast(
+            self.device.type, dtype=torch.float16 if self.device.type == "cuda" else torch.bfloat16
+        )
 
-    def run(self, net: torch.nn.Module, loss_fn: torch.nn.Module, train_loader, train_sampler, valid_loader=None,
-            metric_fn: Callable[[], float] | None = None, on_improve: Callable[[dict], None] | None = None) -> dict:
+    def run(
+        self,
+        net: torch.nn.Module,
+        loss_fn: torch.nn.Module,
+        train_loader,
+        train_sampler,
+        valid_loader=None,
+        metric_fn: Callable[[], float] | None = None,
+        on_improve: Callable[[dict], None] | None = None,
+    ) -> dict:
         """Train `net`; returns history. `metric_fn()` evaluates the (eval-mode) net on validation data."""
         cfg = self.cfg
         net.to(self.device)
         loss_fn.to(self.device)
-        opt = make_optimizer(net.parameters(), cfg)
+        if cfg.dense_graph:
+            from .scorers import FlatScorer
+
+            if type(getattr(net, "scorer", None)) is not FlatScorer:
+                raise ValueError("Dense graphs require a flat scorer without regularization")
+            if (
+                self.device.type != "cuda"
+                or cfg.optimizer != "adam"
+                or cfg.amp
+                or cfg.grad_clip
+                or cfg.scheduler not in (None, "multistep")
+            ):
+                raise ValueError("Dense graphs require CUDA Adam, full precision and no clipping")
+            opt = torch.optim.Adam(
+                net.parameters(),
+                lr=torch.tensor(cfg.lr, device=self.device),
+                eps=cfg.eps,
+                weight_decay=cfg.weight_decay,
+                fused=True,
+                capturable=True,
+            )
+        else:
+            opt = make_optimizer(net.parameters(), cfg)
         sched = make_scheduler(opt, cfg)
         scaler = torch.amp.GradScaler("cuda") if cfg.amp and self.device.type == "cuda" else None
         es = cfg.early_stopping if (valid_loader is not None or metric_fn is not None) else None
@@ -128,12 +167,31 @@ class Trainer:
             raise ValueError("early_stopping.metric='custom' needs a metric callable")
         sign = -1.0 if use_metric else 1.0  # we always minimise sign * score
         best, best_epoch, best_state, bad = math.inf, -1, None, 0
+        from .resume import EpochState
+
+        resume = EpochState(net, opt, sched, scaler, cfg, self.device)
         history = []
-        for epoch in range(cfg.epochs):
+        restored = resume.load()
+        if restored is not None:
+            history, best, best_epoch, best_state, bad = restored
+        graph = None
+        if cfg.dense_graph and len(history) < cfg.epochs and not (es and bad and bad >= es.patience):
+            from .dense_graph import DenseGraph
+
+            for group in opt.param_groups:
+                for key in ("lr", "initial_lr"):
+                    if isinstance(group.get(key), torch.Tensor):
+                        group[key] = group[key].to(self.device)
+            graph = DenseGraph(net, loss_fn, opt, train_loader, valid_loader, self.device, cfg.batch_size)
+        for epoch in range(len(history), cfg.epochs):
+            if es is not None and bad and bad >= es.patience:
+                break
             train_sampler.set_epoch(epoch)
             net.train()
             tot, cnt = 0.0, 0
-            for x, y in train_loader:
+            if graph is not None:
+                tot, cnt = graph.epoch(train_sampler), 1
+            for x, y in () if graph is not None else train_loader:
                 x = x.to(self.device, non_blocking=True).float()
                 y = y.to(self.device, non_blocking=True)
                 opt.zero_grad(set_to_none=True)
@@ -156,7 +214,9 @@ class Trainer:
                 cnt += len(y)
             rec = {"epoch": epoch, "train_loss": tot / max(cnt, 1)}
             if valid_loader is not None:
-                rec["val_loss"] = self.evaluate_loss(net, loss_fn, valid_loader)
+                rec["val_loss"] = (
+                    graph.validation() if graph else self.evaluate_loss(net, loss_fn, valid_loader)
+                )
             net.eval()
             if metric_fn is not None:
                 with torch.no_grad():
@@ -169,6 +229,14 @@ class Trainer:
                 else:
                     sched.step()
             if es is None:
+                resume.save(
+                    history,
+                    best,
+                    best_epoch,
+                    best_state,
+                    bad,
+                    final=epoch + 1 == cfg.epochs or bool(es and bad and bad >= es.patience),
+                )
                 continue
             score = sign * (rec["val_metric"] if use_metric else rec["val_loss"])
             if score < best - es.min_delta or best_state is None:
@@ -178,13 +246,22 @@ class Trainer:
                     on_improve(best_state)
             else:
                 bad += 1
-                if bad >= es.patience:
-                    break
+            resume.save(
+                history,
+                best,
+                best_epoch,
+                best_state,
+                bad,
+                final=epoch + 1 == cfg.epochs or bool(es and bad and bad >= es.patience),
+            )
         if best_state is not None:
             net.load_state_dict(best_state)
         net.eval()
-        return {"history": history, "best_epoch": best_epoch if es is not None else len(history) - 1,
-                "stopped_epoch": len(history) - 1}
+        return {
+            "history": history,
+            "best_epoch": best_epoch if es is not None else len(history) - 1,
+            "stopped_epoch": len(history) - 1,
+        }
 
     @torch.no_grad()
     def evaluate_loss(self, net, loss_fn, loader) -> float:

@@ -52,6 +52,16 @@ def test_tale_score_including_no_hit(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="Incompatible"):
         score_tale.score(tmp_path, tmp_path, "mf", released=True)
 
+    checkpoints = json.loads((root / "benchmarks/tale-checkpoints.json").read_text())
+    run.update(source="released", checkpoint=checkpoints[d.name], max_error=0.0)
+    run["recipe"] = {k: v for k, v in cfg.items() if k != "benchmark"}
+    (d / "run.json").write_text(json.dumps(run))
+    assert score_tale.score(tmp_path, tmp_path, "mf", single=3, released=True) == individual
+    for change in ({"benchmark": "tale-filtered"}, {"epochs": 1}):
+        (d / "run.json").write_text(json.dumps({**run, "recipe": {**run["recipe"], **change}}))
+        with pytest.raises(ValueError, match="Incompatible"):
+            score_tale.score(tmp_path, tmp_path, "mf", single=3, released=True)
+
 
 def test_tale_transfer_rounds_after_each_hit(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "benchmarks"))
