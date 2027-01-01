@@ -16,6 +16,11 @@ def inference_config(released: str, params: dict, weights: Path | None) -> str:
     if saved.exists():
         raw = saved.read_text()
         layers = json.loads(raw)["config"]["layers"]
+        masked = any(
+            layer.get("name") == "valid_residues" and layer["class_name"] == "Multiply" for layer in layers
+        )
+        if masked != trained.get("mask_padding", False):
+            raise ValueError("Saved graph padding policy differs from training parameters")
         activations = [
             layer["config"]["activation"] for layer in layers if layer["class_name"] == trained["gc_layer"]
         ]
@@ -30,7 +35,8 @@ def inference_config(released: str, params: dict, weights: Path | None) -> str:
     # Historical ORIX PDB runs used DeepFRI.py at 3bd6c7e, which applies ELU.
     # The released HDF5 config instead specifies ReLU. Weight shapes cannot detect this.
     if (
-        trained.get("split") != "PDB-GO"
+        trained.get("mask_padding", False)
+        or trained.get("split") != "PDB-GO"
         or trained["gc_layer"] != "MultiGraphConv"
         or trained.get("graph_activation", "elu") != "elu"
     ):

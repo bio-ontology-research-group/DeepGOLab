@@ -202,7 +202,10 @@ def method(run, recipe, dest, stage, paths, aspect, source, member, record):
         released=run.released and stage in ("predict", "score"),
         pilot=False,
         check=False,
+        catalogue_root=dest.parent,
     )
+    if "paused_epoch" in result:
+        record["paused_epoch"] = result["paused_epoch"]
     record["comparison"] = result.get("comparison")
 
 
@@ -335,7 +338,7 @@ def run_one(source, args, run, paths, stage, aspect, trial, code_hash):
             method(run, recipe, dest, stage, paths, aspect, source, args.member, record)
         else:
             paper(run, recipe, dest, stage, paths, aspect, source, trial)
-        record["completed"] = True
+        record["completed"] = "paused_epoch" not in record
     except BaseException as error:
         record["error"] = repr(error)
         raise
@@ -348,6 +351,7 @@ def run_one(source, args, run, paths, stage, aspect, trial, code_hash):
         finally:
             own.close()
             lock.close()
+    return record
 
 
 def main(argv=None):
@@ -398,7 +402,9 @@ def main(argv=None):
             aspects = [None]
         for aspect in aspects:
             for trial in [args.trial] if args.trial is not None else range(run.trials) or [None]:
-                run_one(source, args, run, paths, stage, aspect, trial, code.hexdigest())
+                result = run_one(source, args, run, paths, stage, aspect, trial, code.hexdigest())
+                if "paused_epoch" in result:
+                    return
 
 
 if __name__ == "__main__":

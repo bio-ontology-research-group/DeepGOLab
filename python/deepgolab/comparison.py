@@ -92,9 +92,17 @@ def write_comparison(dest, spec, aspect, report, released):
     ]
     if spec.method == "deepfri":
         lines += [
-            "GearNet reports an external comparison. The reference training set and weights are uncertain.",
+            "GearNet evaluated an official checkpoint. The exact file and preprocessing are uncertain.",
             "",
         ]
+        if not released:
+            activation = "ReLU" if spec.graph_activation == "relu" else "ELU"
+            pooling = "exclude padding" if spec.mask_padding else "include padding"
+            lines += [
+                f"Training used {activation} graph layers. "
+                f"Graph sums {pooling} during training and validation.",
+                "",
+            ]
         row = report[aspect]
         if row.get("initial_zero_denominators"):
             lines += [

@@ -1,0 +1,6 @@
+benchmark: deepfri-gearnet
+method: deepfri
+protocol: pdb
+evaluation: gearnet95
+graph_activation: elu
+mask_padding: true

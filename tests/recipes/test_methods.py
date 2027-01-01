@@ -528,3 +528,118 @@ def test_harmonic_bounds_and_disconnected_component():
     assert not approx.converged
     assert np.all(approx.scores <= exact.scores + 1e-12)
     assert np.all(exact.scores <= approx.upper_bounds + 1e-12)
+
+
+def test_fri1_padding_policy(tmp_path, monkeypatch):
+    import numpy as np
+    from deepgolab.fri1 import check_prediction, check_training
+
+    monkeypatch.syspath_prepend(str(ROOT / "benchmarks"))
+    from fri1_architecture import inference_config
+
+    spec = load_method(RECIPES / "deepfri-pdb-relu-masked.yaml")
+    (cmd,) = plan(spec, "train", tmp_path, tmp_path, "mf", ROOT)
+    assert cmd[-3:] == ["--graph-activation", "relu", "--mask-padding"]
+    with pytest.raises(ValueError, match="Released"):
+        plan(spec, "predict", tmp_path, tmp_path, "mf", ROOT, released=True)
+    cfg = dict(
+        split="PDB-GO",
+        ontology="mf",
+        graph_activation="relu",
+        gc_layer="MultiGraphConv",
+        goterms=["x"],
+        gc_dims=[512] * 3,
+        fc_dims=[1024],
+        cmap_type="ca",
+        cmap_thresh=10,
+    )
+    path = tmp_path / "params.json"
+    path.write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="padding"):
+        check_training(tmp_path, spec, "mf")
+    path.write_text(json.dumps(dict(cfg, mask_padding=True)))
+    check_training(tmp_path, spec, "mf")
+    layers = [dict(class_name=cfg["gc_layer"], config=dict(activation="relu"))] * 3
+    graph = tmp_path / "architecture.json"
+    graph.write_text(json.dumps(dict(config=dict(layers=layers))))
+    with pytest.raises(ValueError, match="padding"):
+        inference_config("", cfg, tmp_path / "best.h5")
+    layers.append(dict(name="valid_residues", class_name="Multiply"))
+    graph.write_text(json.dumps(dict(config=dict(layers=layers))))
+    assert inference_config("", cfg, tmp_path / "best.h5") == graph.read_text()
+    np.savez(
+        tmp_path / "mf.npz", graph_activation="relu", mask_padding=True, training_source="PDB-GO", pilot=False
+    )
+    with pytest.raises(ValueError, match="padding"):
+        check_prediction(tmp_path, "mf", "pdb", False, "relu")
+    assert check_prediction(tmp_path, "mf", "pdb", False, "relu", True) == "PDB-GO"
+    (tmp_path / "best.h5").write_bytes(b"replacement")
+    np.savez(
+        tmp_path / "mf.npz",
+        graph_activation="relu",
+        mask_padding=True,
+        training_source="PDB-GO",
+        pilot=False,
+        weights_sha256="another-fit",
+    )
+    with pytest.raises(ValueError, match="selected DeepFRI weights"):
+        check_prediction(tmp_path, "mf", "pdb", False, "relu", True)
+
+
+def test_fri2_main_test_independent_of_cazy(tmp_path):
+    from types import SimpleNamespace
+
+    from deepgolab import fri2
+
+    cfg = SimpleNamespace(use_distograms=True, datasets_dir=tmp_path, dataset_for=lambda name: name)
+    assert not fri2.test_available(cfg)
+    (tmp_path / "testset").mkdir()
+    (tmp_path / "testset/distograms.idx").touch()
+    assert fri2.test_available(cfg)
+    assert not (tmp_path / "cazyset").exists()
+
+
+def test_fri2_predict_and_score_guard(tmp_path):
+    import numpy as np
+    from deepgolab.fri2 import check_predictions, predict
+
+    spec = load_method(RECIPES / "deepfri2-sequence.yaml")
+    assert not plan(spec, "predict", tmp_path, tmp_path, "mf", ROOT)
+    cfg = spec.model_dump()
+    metadata = dict(recipe=cfg, aspect="MF", sha256="original")
+    (tmp_path / "model.json").write_text(json.dumps(metadata))
+    (tmp_path / "model.pth").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="weights changed"):
+        predict(tmp_path, tmp_path, "MF", cfg)
+    np.savez(tmp_path / "predictions.npz", aspect="MF", recipe=json.dumps(cfg), weights_sha256="original")
+    check_predictions(tmp_path, "MF", cfg)
+    with pytest.raises(ValueError, match="recipe"):
+        check_predictions(tmp_path, "MF", dict(cfg, seed=123))
+    (tmp_path / "model.json").write_text(json.dumps(dict(metadata, sha256="changed")))
+    with pytest.raises(ValueError, match="fit"):
+        check_predictions(tmp_path, "MF", cfg)
+
+
+@pytest.mark.parametrize("component", ["sequence", "structure"])
+def test_fri2_fusion_uses_sibling_runs(tmp_path, component):
+    from deepgolab.fri2 import component_dir
+
+    root = tmp_path / "inputs"
+    out = tmp_path / "results"
+    assert component_dir(root, None, component, "MF") == root / "branches" / component / "mf"
+    assert component_dir(root, out, component, "MF") == out / f"deepfri2-{component}" / "mf"
+
+
+def test_deepfri_csv_export_is_diagnostic(monkeypatch):
+    import numpy as np
+
+    monkeypatch.syspath_prepend(str(ROOT / "benchmarks"))
+    from score_fri_gearnet import csv_export_control, grouped_fmax
+
+    scores = np.array([[0.099999, 0.04], [0.100001, 0.1]], dtype="f4")
+    labels = np.array([[1, 0], [1, 0]], dtype=bool)
+    exported = np.array([[0, 0], [0.1, 0.1]], dtype="f4")
+    result = csv_export_control(scores, labels)
+    assert result["csv_empty_rows"] == 1
+    assert result["csv_grouped_fmax"] == grouped_fmax(exported, labels)
+    assert scores[0, 0] > 0

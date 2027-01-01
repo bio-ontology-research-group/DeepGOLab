@@ -47,14 +47,16 @@ Counts use each study’s own metrics and the tolerances in the [reproduction au
 | [PFresGO](pfresgo-released.json) | 1 of 3 released Fmax targets | Original evaluator agrees on all 3 |
 | [DeepGraphGO](deepgraphgo-mf.json) | 2 of 3 targets after retraining | [Averaging raises biological process Fmax](deepgraphgo-members.json) |
 | [ProtNote](protnote-released.json) | 2 of 2 from released outputs | Training and text aggregation unverified |
-| DeepFRI 1 | Three PDB-only fits and two merged fits | [ReLU scores 0.542 against GearNet’s 0.465](deepfri-merged-relu-mf.json) |
-| DeepFRI 2 | 6 of 6 released sequence scores | Two structure fits complete, test inputs missing |
+| DeepFRI 1 | [Four PDB molecular function controls](deepfri-pdb-controls.json) | ReLU 0.442, merged ReLU 0.542, GearNet 0.465 |
+| DeepFRI 2 | 6 of 6 released sequence scores | 1 of 6 after CPU retraining, AF3 test inputs missing |
 
 ProteInfer, GearNet-Edge and ProtBoost have partial checks. These cover individual steps such as preparing inputs, splitting data or evaluating predictions.
 
 ### DeepFRI
 
-The [new PDB-only results](deepfri-pdb-retrained.json) cover 3,415 structures. Fmax is the best balance of precision and recall across score thresholds. Higher is better.
+The [controlled comparison](score-discrepancies.md#deepfri-1-controlled-retraining) used the same 3,415 test chains for every fit. On molecular function, the PDB-only score rose from 0.223 to 0.442 when the graph layers used the activation found in the released weights. Excluding padded positions fixed a batch-length dependency and scored 0.221 with ELU and 0.409 with ReLU. Neither change recovered GearNet’s 0.465. The [released model](deepfri-released-gearnet.json) scored 0.557.
+
+The [earlier PDB-only results](deepfri-pdb-retrained.json) cover 3,415 structures. Fmax is the best balance of precision and recall across score thresholds. Higher is better.
 
 | Prediction | Retrained Fmax | GearNet reference |
 |---|---:|---:|
@@ -66,4 +68,4 @@ Our first replay loaded ELU-trained weights into the ReLU architecture from a di
 
 The [merged molecular function run](deepfri-merged-mf.json) stopped at epoch 12 with epoch 7 selected. Both scorers returned an undefined Fmax on the 98 tied maxima. Grouping ties gives 0.211 against 0.205 for the PDB-only fit under the same rule. The [second merged run](deepfri-merged-relu-mf.json) used the released model's ReLU activation throughout. Validation selected epoch 10 of 15. The original evaluator and library agreed on Fmax of 0.542, exceeding the GearNet reference of 0.465. The exact reference weights remain unknown.
 
-[DeepFRI 2 input preparation](../benchmarks/DeepFRI-runs.md) covers all 132,667 distinct training and validation proteins. The sequence and structure loaders passed forward checks. The molecular function and cellular component structure models each finished 20 epochs. The sequence retraining runs are separate from the published replay. The original AlphaFold 3 test structures are still missing. See the [training log and scoring instructions](../benchmarks/DeepFRI-runs.md#handoff-at-0024-riyadh-on-29-december) for the merged and structure fits.
+[DeepFRI 2 input preparation](../benchmarks/DeepFRI-runs.md) covers all 132,667 distinct training and validation proteins. The sequence and structure loaders passed forward checks. The molecular function and cellular component structure models each finished 20 epochs. A [new sequence fit on CPU](deepfri2-retrained-sequence.json) matches one of six measures within 0.005. Running prediction again from the three saved models reproduced all probabilities exactly. The independent CAFA evaluator agrees on unweighted Fmax to within 0.000015. The remaining differences from published scores are unexplained. The original AlphaFold 3 test structures are still missing. See the [training log and scoring instructions](../benchmarks/DeepFRI-runs.md#handoff-at-0024-riyadh-on-29-december) for the merged and structure fits.

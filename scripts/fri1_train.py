@@ -9,7 +9,6 @@ from pathlib import Path
 os.environ["TF_USE_LEGACY_KERAS"] = "1"
 import numpy as np
 import tensorflow as tf
-from deepfrier.DeepFRI import DeepFRI
 
 
 def decode(raw, aspect, size):
@@ -38,6 +37,8 @@ def dataset(root, aspect, size, split, batch, merged=False):
 
 
 def build(root, aspect, graph_activation="elu"):
+    from deepfrier.DeepFRI import DeepFRI
+
     configs = [json.loads(f.read_text()) for f in root.glob("DeepFRI*params.json")]
     (cfg,) = [c for c in configs if c["ontology"] == aspect]
     if cfg["cmap_type"] != "ca" or cfg["cmap_thresh"] != 10 or cfg["pad_len"] is not None:
@@ -103,7 +104,7 @@ class SelectBest(tf.keras.callbacks.Callback):
             self.model.stop_training = True
 
 
-def train(root, aspect, out, pilot, merged=False, graph_activation="elu"):
+def train(root, aspect, out, pilot, merged=False, graph_activation="elu", mask_padding=False):
     if not tf.config.list_physical_devices("GPU"):
         raise RuntimeError("Cluster GPU required")
     # Avoid the legacy Keras float-bound randint call on Python 3.12.
@@ -111,9 +112,17 @@ def train(root, aspect, out, pilot, merged=False, graph_activation="elu"):
     np.random.seed(42)
     tf.random.set_seed(42)
     cfg, model = build(root, aspect, graph_activation)
+    if mask_padding:
+        from deepgolab.fri1 import mask_pooling
+
+        upstream = model
+        model = mask_pooling(upstream)
+        model.compile(optimizer=upstream.optimizer, loss=upstream.loss, metrics=["acc"])
     out.mkdir(exist_ok=True, parents=True)
     split = "PDB-GO+SWISS-MODEL-GO" if merged else "PDB-GO"
     metadata = dict(cfg, split=split, seed=42, pilot=pilot, graph_activation=graph_activation)
+    if mask_padding:
+        metadata["mask_padding"] = True
     if (out / "params.json").exists() and {
         "graph_activation": "elu",
         **json.loads((out / "params.json").read_text()),
@@ -151,5 +160,6 @@ if __name__ == "__main__":
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--merged", action="store_true")
     parser.add_argument("--graph-activation", choices=["elu", "relu"], default="elu")
+    parser.add_argument("--mask-padding", action="store_true")
     args = parser.parse_args()
-    train(args.root, args.aspect, args.out, args.pilot, args.merged, args.graph_activation)
+    train(args.root, args.aspect, args.out, args.pilot, args.merged, args.graph_activation, args.mask_padding)

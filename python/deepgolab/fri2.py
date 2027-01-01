@@ -50,7 +50,21 @@ def training_loaders(cfg, targets):
     return SimpleNamespace(train=merged, eval=valid, test=None, emb_size=data.emb_size)
 
 
-def load_inputs(root, aspect, recipe):
+def test_available(cfg):
+    """CAZy is a separate benchmark. GO testing requires only its own features."""
+    if not cfg.use_distograms:
+        return True
+    return (cfg.datasets_dir / cfg.dataset_for("testset") / "distograms.idx").is_file()
+
+
+def component_dir(root, catalogue_root, component, aspect):
+    """Select both fusion inputs from the same workflow, with no implicit fallback."""
+    if catalogue_root is not None:
+        return catalogue_root / f"deepfri2-{component}" / aspect.lower()
+    return root / "branches" / component / aspect.lower()
+
+
+def load_inputs(root, aspect, recipe, catalogue_root=None):
     trainer = root / "trainer"
     if trainer_digest(trainer) != "3efcca2240c0e9fe6d28f50efe09cf7629cec6002988bea9af4d07e96b83c57d":
         raise ValueError("Expected deepFRI2-trainer 9edc355 source and configs")
@@ -80,7 +94,7 @@ def load_inputs(root, aspect, recipe):
         # Use the two corresponding completed fits, never an implicit released fallback.
         refs = {}
         for component in ("sequence", "structure"):
-            folder = root / "branches" / component / aspect.lower()
+            folder = component_dir(root, catalogue_root, component, aspect)
             reference = folder / "model.pth"
             metadata = json.loads((folder / "model.json").read_text())
             if (
@@ -92,11 +106,13 @@ def load_inputs(root, aspect, recipe):
                 raise ValueError(f"Invalid {component} branch")
             refs[component] = str(reference)
         cfg.raw["weights"] = {aspect: refs}
-    can_test = not cfg.use_distograms or all(
-        (cfg.datasets_dir / cfg.dataset_for(split) / "distograms.idx").is_file()
-        for split in ("testset", "cazyset")
-    )
-    loaders = build_loaders(cfg, targets) if can_test else training_loaders(cfg, targets)
+    can_test = test_available(cfg)
+    if can_test:
+        from dataclasses import replace
+
+        loaders = build_loaders(cfg, replace(targets, protein_vectors_cazy=None))
+    else:
+        loaders = training_loaders(cfg, targets)
     stage = root / "stage" if (root / "stage/inputs.json").exists() else root
     terms = json.loads((stage / "params" / aspect / "terms.json").read_text())
     if targets.go_indices != {term: i for i, term in enumerate(terms)} or targets.go_terms != terms:
@@ -123,11 +139,11 @@ def training_device(stage, check):
     return device
 
 
-def run(root, out, aspect, recipe, *, check=False, pilot=False):
+def run(root, out, aspect, recipe, *, check=False, pilot=False, catalogue_root=None):
     import numpy as np
     import torch
 
-    cfg, targets, loaders = load_inputs(root, aspect, recipe)
+    cfg, targets, loaders = load_inputs(root, aspect, recipe, catalogue_root)
     from deepfri2_trainer.load_model import build_model
     from deepfri2_trainer.train import build_loss_kwargs
     from deepfri2_trainer.utils.training import (
@@ -212,9 +228,9 @@ def run(root, out, aspect, recipe, *, check=False, pilot=False):
             out / "next.pt",
         )
         os.replace(out / "next.pt", checkpoint)
-    if stop < recipe["epochs"]:
+    if max(start, stop) < recipe["epochs"]:
         print("Paused at epoch", max(start, stop), flush=True)
-        return
+        return {"paused_epoch": max(start, stop)}
     torch.save(model.state_dict(), out / "model.pth")
     metadata = dict(
         device=device,
@@ -225,8 +241,53 @@ def run(root, out, aspect, recipe, *, check=False, pilot=False):
     )
     (out / "model.json").write_text(json.dumps(metadata, indent=2))
     if loaders.test is None:
-        print("Weights saved. Test and CAZy distograms are unavailable. No comparison was made.")
+        print("Weights saved. Test distograms are unavailable. No comparison was made.")
         return
+    if catalogue_root is None:
+        write_predictions(out, cfg, targets, loaders, model, device, metadata)
+
+
+def check_predictions(out, aspect, recipe):
+    """Do not score stale predictions from a different seed, stage or fit."""
+    import numpy as np
+
+    with np.load(out / "predictions.npz") as data:
+        if str(data["aspect"]) != aspect or json.loads(str(data["recipe"])) != recipe:
+            raise ValueError("DeepFRI2 predictions belong to another recipe or aspect")
+        if "weights_sha256" in data:
+            metadata = json.loads((out / "model.json").read_text())
+            if metadata["sha256"] != str(data["weights_sha256"]):
+                raise ValueError("Predictions differ from the selected fit")
+
+
+def predict(root, out, aspect, recipe, *, catalogue_root=None):
+    """Reopen a completed model on CPU, including fits saved before test features arrived."""
+    import torch
+
+    metadata = json.loads((out / "model.json").read_text())
+    path = out / "model.pth"
+    if metadata["aspect"] != aspect or metadata["recipe"] != recipe:
+        raise ValueError("DeepFRI2 weights belong to another recipe or aspect")
+    with path.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != metadata["sha256"]:
+            raise ValueError("DeepFRI2 weights changed")
+    cfg, targets, loaders = load_inputs(root, aspect, recipe, catalogue_root)
+    if loaders.test is None:
+        raise ValueError("Missing original AF3 test distograms")
+    if metadata["terms"] != targets.go_terms:
+        raise ValueError("DeepFRI2 label order changed")
+    from deepfri2_trainer.load_model import build_model
+
+    model = build_model(cfg, targets.num_labels, loaders.emb_size, "cpu", go_terms=targets.go_terms)
+    model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    write_predictions(out, cfg, targets, loaders, model, "cpu", metadata)
+
+
+def write_predictions(out, cfg, targets, loaders, model, device, metadata):
+    import numpy as np
+    import torch
+    from deepfri2_trainer.utils.training import process_batch
+
     ids, rows = [], []
     with torch.inference_mode():
         model.eval()
@@ -239,6 +300,7 @@ def run(root, out, aspect, recipe, *, check=False, pilot=False):
         ids=ids,
         terms=targets.go_terms,
         scores=np.concatenate(rows),
-        aspect=aspect,
-        recipe=json.dumps(recipe, sort_keys=True),
+        aspect=metadata["aspect"],
+        recipe=json.dumps(metadata["recipe"], sort_keys=True),
+        weights_sha256=metadata["sha256"],
     )

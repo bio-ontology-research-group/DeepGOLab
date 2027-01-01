@@ -146,22 +146,51 @@ runs:
     stages: [prepare, train, predict, score]
     aspects: [mf, bp, cc]
     inputs: [deepfri-gearnet]
+  deepfri-pdb-relu:
+    recipe: recipes/methods/deepfri-pdb-relu.yaml
+    kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri-gearnet]
+    scope: PDB-only activation and padding control
+  deepfri-pdb-masked:
+    recipe: recipes/methods/deepfri-pdb-masked.yaml
+    kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri-gearnet]
+    scope: PDB-only activation and padding control
+  deepfri-pdb-relu-masked:
+    recipe: recipes/methods/deepfri-pdb-relu-masked.yaml
+    kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri-gearnet]
+    scope: PDB-only activation and padding control
+  deepfri-released:
+    recipe: recipes/methods/deepfri-merged-relu.yaml
+    kind: method
+    stages: [predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [deepfri-merged-gearnet]
+    released: true
+    scope: Original MultiGraphConv weights on the GearNet test set
   deepfri2-fusion:
     recipe: recipes/methods/deepfri2-fusion.yaml
     kind: method
-    stages: [prepare, train, score]
+    stages: [prepare, train, predict, score]
     aspects: [mf, bp, cc]
     inputs: [deepfri2]
   deepfri2-sequence:
     recipe: recipes/methods/deepfri2-sequence.yaml
     kind: method
-    stages: [prepare, train, score]
+    stages: [prepare, train, predict, score]
     aspects: [mf, bp, cc]
     inputs: [deepfri2]
   deepfri2-structure:
     recipe: recipes/methods/deepfri2-structure.yaml
     kind: method
-    stages: [prepare, train, score]
+    stages: [prepare, train, predict, score]
     aspects: [mf, bp, cc]
     inputs: [deepfri2]
   deepgo:

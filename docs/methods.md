@@ -206,9 +206,46 @@ The 3,416 test chains have 489, 1,943 and 320 possible functions respectively. T
 
 ### DeepFRI 1
 
+GearNet [evaluated an official checkpoint](https://arxiv.org/pdf/2203.06125#page=21). To check its table, start with `deepfri-released`. Use a new output directory for each method when calling `deepgolab method`. The reproduction catalogue creates those directories automatically.
+
+| Catalogue entry | Training examples | Graph activation | Padded nodes in training sum |
+|---|---|---|---|
+| `deepfri-released` | Original weights | ReLU | Unknown |
+| `deepfri-merged-relu` | PDB and SWISS-MODEL | ReLU | Included |
+| `deepfri-merged` | PDB and SWISS-MODEL | ELU | Included |
+| `deepfri-pdb` | PDB | ELU | Included |
+| `deepfri-pdb-masked` | PDB | ELU | Excluded |
+| `deepfri-pdb-relu` | PDB | ReLU | Included |
+| `deepfri-pdb-relu-masked` | PDB | ReLU | Excluded |
+
+To train with the released architecture on PDB alone, choose [deepfri-pdb-relu](../recipes/methods/deepfri-pdb-relu.yaml). To include the additional SWISS-MODEL data, choose [deepfri-merged-relu](../recipes/methods/deepfri-merged-relu.yaml). The [controlled results](../reports/score-discrepancies.md#deepfri-1-controlled-retraining) separate these choices from the padding fix.
+
 Use `deepfri-merged.yaml` for the training source's ELU layers. The separate `deepfri-merged-relu.yaml` control changes all three graph layers to match the archived model's ReLU setting during training and inference. Keep separate output roots. A training pilot uses `train --pilot` and is ineligible for scoring. Give the method command the parent output directory, as it appends the aspect. When running `fri_gearnet.py` directly, pass the aspect directory itself.
 
 Use a TensorFlow environment with legacy Keras, h5py and Biopython for preparation and inference. Put the DeepFRI checkout under `ROOT/deepfri`, TorchDrug under `ROOT/torchdrug` and the released MultiGraphConv model directory contents directly under ROOT. Add `PDB-GO.tar.gz`, `GeneOntology.zip` and, for merged training, `SWISS-MODEL-GO.tar.gz`. Preparation is shared across aspects. It needs substantial CPU time and disk space. The trainer checks shard completeness in `packed` and, for merged training, `swiss-packed`.
+
+For example, point both keys in your local input map at the prepared directory. Run training on the GPU and the other stages on CPUs. Use the TensorFlow environment for prediction and the DeepGO Lab environment with PyTorch for scoring.
+
+```bash
+printf 'deepfri-gearnet: %s\ndeepfri-merged-gearnet: %s\n' "$ROOT" "$ROOT" > fri-inputs.yaml
+args=(--inputs fri-inputs.yaml --aspect mf --out results)
+python -m deepgolab.reproduce deepfri-released --stage predict "${args[@]}"
+python -m deepgolab.reproduce deepfri-released --stage score "${args[@]}"
+
+fit=deepfri-pdb-relu-masked
+python -m deepgolab.reproduce "$fit" --stage train "${args[@]}"
+python -m deepgolab.reproduce "$fit" --stage predict "${args[@]}"
+python -m deepgolab.reproduce "$fit" --stage score "${args[@]}"
+```
+
+The [combined recipe](../recipes/methods/deepfri-pdb-relu-masked.yaml) sets `graph_activation: relu` and `mask_padding: true`. The latter multiplies the final residue vectors by a mask derived from the one-hot sequence before summation. Padding rows contain only zeros. Real residues, including unknown amino acids, retain their full contribution. Published-source controls keep the original sum. For inference, all variants use the equivalent of a single unpadded protein and check this against Keras.
+
+To repeat the [fixed-weight check](../reports/deepfri-padding.json), first train `deepfri-pdb` and then run the following in the TensorFlow environment.
+
+```bash
+PYTHONPATH="scripts:${PYTHONPATH:-}" python benchmarks/fri1_padding.py \
+    "$ROOT/deepfri" "$ROOT" results/deepfri-pdb/mf
+```
 
 Use `python benchmarks/fri1_overlap.py "$ROOT" "$ROOT/deepfri/preprocessing/data/nrPDB-GO_2019.06.18_test_sequences.fasta"` after merged preparation to measure exact sequence overlap.
 
@@ -216,7 +253,7 @@ Training writes the serialized model architecture, run parameters, history and v
 
 ### DeepFRI 2
 
-Training defaults to CUDA. For the sequence model on a CPU partition, set `PROTFUNC_FRI2_DEVICE=cpu`. This uses the upstream trainer's CPU autocast and records the device. Numerical equivalence to CUDA is unverified. To fit a queue time limit, run successive jobs with `PROTFUNC_FRI2_STOP_EPOCH` set to 7, 14 and 20 on the same output. Each resumes at the last saved epoch with the optimizer, data order and device random state. Only the final job writes predictions. Never switch devices mid-run. See [the CPU job](../scripts/cluster/orix_fri2_cpu.sbatch).
+Training defaults to CUDA. For the sequence model on a CPU partition, set `PROTFUNC_FRI2_DEVICE=cpu`. This uses the upstream trainer's CPU autocast and records the device. Numerical equivalence to CUDA is unverified. To fit a queue time limit, run successive jobs with `PROTFUNC_FRI2_STOP_EPOCH` set to 7, 14 and 20 on the same output. Each resumes at the last saved epoch with the optimizer, data order and device random state. A paused job records the epoch it reached and leaves the training stage incomplete. The method command writes predictions at the final epoch if the test features exist. The reproduction catalogue runs prediction separately on CPU. Never switch devices mid-run. See [the CPU job](../scripts/cluster/orix_fri2_cpu.sbatch).
 
 Place the pinned inference checkout at `ROOT/deepFRI2`, trainer checkout at `ROOT/trainer` and verified `data.zip` at ROOT. The prepare action stages released sequence weights, test sequences, label order, information weights and scoring truth. It is shared across aspects. For training, also unpack the archived training tree into `ROOT/data/source_data/training` and build `ROOT/fridata` using the [feature preparation instructions](../benchmarks/DeepFRI-runs.md). The loader verifies the released columns and train/validation partitions.
 
@@ -240,7 +277,16 @@ python benchmarks/fri2_embed.py "$ROOT/fridata" "${files[@]}" --index
 deepgolab method recipes/methods/deepfri2-sequence.yaml train --check --root "$ROOT" --out "$ROOT/branches/sequence" --aspect mf
 ```
 
-The released training examples have usable AlphaFold v4 distances. Original AF3 test distances and CAZy structure inputs are missing. Structure and fusion runs can save fitted models without making a test claim. Substituting training-release coordinates would change the experiment.
+The catalogue separates `train`, `predict` and `score`. The following commands use a completed sequence fit. The fusion recipe reads both component models from the sibling catalogue outputs `deepfri2-sequence` and `deepfri2-structure`. For a fit outside the catalogue, use the method command with the same output parent used during training. Prediction verifies the saved weights, recipe, aspect and term order. Retain the input tree and the two component fits for fusion.
+
+```bash
+printf 'deepfri2: %s\n' "$ROOT" > fri2-inputs.yaml
+args=(--inputs fri2-inputs.yaml --aspect mf --out results)
+python -m deepgolab.reproduce deepfri2-sequence --stage predict "${args[@]}"
+python -m deepgolab.reproduce deepfri2-sequence --stage score "${args[@]}"
+```
+
+The released training examples have usable AlphaFold v4 distances. Original AF3 test distances and CAZy structure inputs are missing. Structure and fusion runs can save fitted models without making a test claim. Once the original AF3 test distances are available, run `predict` and `score` on the saved models. CAZy distances are unnecessary for the main GO test. Substituting training-release coordinates would change the experiment.
 
 ## Cluster policy and verification
 

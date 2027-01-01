@@ -1,0 +1,31 @@
+{
+  "weights_sha256": "0c81335df69fbbdf2b6c59b9a72d01e0ad4409cb040259b2af250374f01f62a6",
+  "aspect": "mf",
+  "proteins": 32,
+  "padding": {
+    "250": {
+      "original": {
+        "max_change": 0.09051154553890228,
+        "median_max_change": 0.016229091212153435,
+        "top_changed": 6
+      },
+      "masked": {
+        "max_change": 1.1920928955078125e-07,
+        "median_max_change": 2.7939677238464355e-08,
+        "top_changed": 0
+      }
+    },
+    "650": {
+      "original": {
+        "max_change": 0.09050747007131577,
+        "median_max_change": 0.016222046688199043,
+        "top_changed": 6
+      },
+      "masked": {
+        "max_change": 1.1920928955078125e-07,
+        "median_max_change": 3.5390257835388184e-08,
+        "top_changed": 0
+      }
+    }
+  }
+}

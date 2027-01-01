@@ -26,7 +26,7 @@ def test_catalogue_covers_all_recipe_files():
         if p.relative_to(ROOT).parts[1] not in ("pugo", "tale", "benchmarks")
     }
     assert {run.recipe for run in RUNS.values()} == expected
-    assert len(expected) == 54
+    assert len(expected) == 57
     with pytest.raises(ValidationError):
         reproduce.Run(recipe="x", kind="shell", stages=["run"])
     with pytest.raises(ValidationError):
@@ -138,3 +138,27 @@ def test_single_archive_run_locks_are_distinct(tmp_path, monkeypatch):
     reproduce.main(["deepec-paper", "--inputs", str(manifest), "--out", str(tmp_path)])
     assert calls == ["run"]
     assert json.loads((tmp_path / "deepec-paper/run.json").read_text())["completed"]
+
+
+def test_partial_fri2_job_does_not_finish_training(tmp_path, monkeypatch):
+    from deepgolab import fri2
+
+    monkeypatch.chdir(ROOT)
+    monkeypatch.delenv("PROTFUNC_NO_TRAIN", raising=False)
+
+    def paused(*args, **kwargs):
+        assert kwargs["catalogue_root"] == tmp_path
+        return {"paused_epoch": 7}
+
+    monkeypatch.setattr(fri2, "run", paused)
+    inputs = tmp_path / "inputs.yaml"
+    inputs.write_text(f"deepfri2: {tmp_path}\n")
+    name = "deepfri2-sequence"
+    reproduce.main(
+        [name, "--inputs", str(inputs), "--out", str(tmp_path), "--stage", "train", "--aspect", "mf"]
+    )
+    dest = tmp_path / name
+    for p in (dest / "train-mf.json", next((dest / "mf").glob("train-*.json"))):
+        record = json.loads(p.read_text())
+        assert not record["completed"] and record["paused_epoch"] == 7
+    assert not (dest / "predict-mf.json").exists()

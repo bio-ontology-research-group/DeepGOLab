@@ -88,6 +88,7 @@ class GraphRecipe(Method):
     protocol: Literal["pdb", "merged"]
     evaluation: Literal["gearnet95"]
     graph_activation: Literal["elu", "relu"] = "elu"
+    mask_padding: bool = False
 
 
 class InteractionRecipe(Method):
@@ -153,7 +154,10 @@ def load_method(path: Path):
         if key == "deepfri2":
             key += "-" + spec.stage
         if key == "deepfri":
-            key += "-" + spec.protocol + ("-relu" if spec.graph_activation == "relu" else "")
+            # The PDB benchmark is shared by activation and padding controls.
+            key += "-" + spec.protocol
+            if spec.protocol == "merged" and spec.graph_activation == "relu":
+                key += "-relu"
         if key == "tale" and spec.protocol == "filtered":
             key += "-filtered"
         if key == "deepgozero":
@@ -321,6 +325,8 @@ def plan(spec, action, root, out, aspect, source, *, member=None, released=False
         if action == "score":
             return [py(b / "score_pugo_run.py", root / "data", frozen, out, a, "--ensemble")]
     if isinstance(spec, GraphRecipe):
+        if released and spec.mask_padding:
+            raise ValueError("Released weights do not represent a masked training run")
         if action == "prepare":
             return [
                 py(b / "fri1_pack.py", root / "PDB-GO.tar.gz", root / "packed"),
@@ -341,6 +347,7 @@ def plan(spec, action, root, out, aspect, source, *, member=None, released=False
                     *(["--merged"] if spec.protocol == "merged" else []),
                     "--graph-activation",
                     spec.graph_activation,
+                    *(["--mask-padding"] if spec.mask_padding else []),
                     *(["--pilot"] if pilot else []),
                 )
             ]
@@ -374,7 +381,7 @@ def plan(spec, action, root, out, aspect, source, *, member=None, released=False
                     root / "data.zip",
                 )
             ]
-        if action == "train":
+        if action == "train" or (action == "predict" and not released):
             return []  # Calls the library directly in execute.
         if action == "predict" and released:
             return [py(b / "fri2_sequence.py", "infer", root / "stage")]
@@ -399,7 +406,7 @@ def plan(spec, action, root, out, aspect, source, *, member=None, released=False
     raise ValueError("This method predicts during training or has no separate prediction stage")
 
 
-def execute(recipe, action, root, out, aspect, source, **options):
+def execute(recipe, action, root, out, aspect, source, *, catalogue_root=None, **options):
     spec = load_method(recipe)
     root, out, source = root.resolve(), out.resolve(), source.resolve()
     benchmark_digest = None
@@ -412,8 +419,9 @@ def execute(recipe, action, root, out, aspect, source, **options):
         benchmark_digest = hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest()
         if (root / "inputs").is_dir():
             manifest = verify(root)
-            if (manifest["name"] != spec.benchmark or
-                    yaml.safe_load((root / "recipe.yaml").read_text()) != definition(spec.benchmark)):
+            if manifest["name"] != spec.benchmark or yaml.safe_load(
+                (root / "recipe.yaml").read_text()
+            ) != definition(spec.benchmark):
                 raise ValueError("Frozen benchmark does not match the method recipe")
             from deepgolab.bench.native import stage
 
@@ -526,19 +534,39 @@ def execute(recipe, action, root, out, aspect, source, **options):
         if isinstance(spec, DeepFRI2Recipe) and action == "train":
             from deepgolab.fri2 import run
 
-            run(
+            status = run(
                 root,
                 dest,
                 aspect.upper(),
                 spec.model_dump(),
                 check=options.get("check"),
                 pilot=options.get("pilot"),
+                catalogue_root=catalogue_root,
             )
+            if status and "paused_epoch" in status:
+                record.update(status, completed=False)
+                return record
+        if isinstance(spec, DeepFRI2Recipe) and not options.get("released"):
+            from deepgolab import fri2
+
+            if action == "predict":
+                fri2.predict(root, dest, aspect.upper(), spec.model_dump(), catalogue_root=catalogue_root)
+            elif action == "score":
+                fri2.check_predictions(dest, aspect.upper(), spec.model_dump())
+        if isinstance(spec, GraphRecipe) and action == "predict" and not options.get("released"):
+            from deepgolab.fri1 import check_training
+
+            check_training(dest, spec, aspect)
         if isinstance(spec, GraphRecipe) and action == "score":
             from deepgolab.fri1 import check_prediction
 
             record["training_source"] = check_prediction(
-                dest, aspect, spec.protocol, options.get("released", False), spec.graph_activation
+                dest,
+                aspect,
+                spec.protocol,
+                options.get("released", False),
+                spec.graph_activation,
+                spec.mask_padding,
             )
         for cmd in commands:
             capture = action == "score" and not isinstance(spec, DeepFRI2Recipe)

@@ -126,6 +126,53 @@ The [ReLU fit](deepfri-merged-relu-mf.json) used the activation in the released 
 
 The recipe preserves the supplied partition. Use [the overlap check](../benchmarks/fri1_overlap.py) with the directory containing both packed datasets and the original test FASTA to repeat the audit. A split that removes the 285 shared sequences would be a separate control.
 
+## DeepFRI 1 controlled retraining
+
+[GearNet, Table 2 and Appendix](https://arxiv.org/pdf/2203.06125) reports the result of evaluating an official DeepFRI checkpoint. The paper does not identify the exact file or its checksum. Its 0.465 for molecular function is an external baseline. A PDB-only fit has a different training set from the released PDB and SWISS-MODEL network. See the [recipe guide](../docs/methods.md#deepfri-1) to run either experiment.
+
+### What padding changes
+
+A contact map filled out with zeros disconnects padded residues from the real protein. The graph layers still add self-loops, and the language model can produce nonzero features at these positions. The upstream sum includes them. During training the same protein can therefore receive a different score simply because another protein in the batch is longer. During evaluation we already compare the batched implementation to individual unpadded proteins.
+
+The [paired check](deepfri-padding.json) used the first 32 proteins shorter than 320 residues in the first PDB validation shard. It took the weights from the 0.223 fit, held them fixed, and added 250 or 650 rows of zeros to each protein. Both padding lengths changed the highest-ranked function on 6 of 32 proteins. The largest change in any probability was 0.090512. Excluding padding before the graph sum reduced this to 0.00000012 and left all top functions unchanged. No test labels entered this check.
+
+### Matched PDB fits
+
+The [four molecular function fits](deepfri-pdb-controls.json) used seed 42, batches of 64 and the same PDB training shards. We compared the validation-selected weights against the original TorchDrug evaluator. All four predictions have identical test identifiers, term order and labels. The selected epoch in each run has the lowest validation loss across all restarts. Every fit stopped after five further epochs without improvement. Epochs below start at one.
+
+| Graph layers | Padding in training sum | Selected / total epochs | GearNet Fmax |
+|---|---|---:|---:|
+| ELU | Included | 34 / 39 | 0.223071 |
+| ELU | Excluded | 30 / 35 | 0.220919 |
+| ReLU | Included | 26 / 31 | 0.441749 |
+| ReLU | Excluded | 21 / 26 | 0.409373 |
+
+Switching to the released checkpoint’s activation reduced the gap from 0.241929 to 0.023251 with the original sum. ReLU also outscored ELU when both excluded padding. Masking restored invariance to batch length but did not improve Fmax in either pair. These are single fits per setting. Restart timing, random batch order and numerical differences may also contribute. None is within 0.005 of 0.465. We retained each recipe and the published threshold rule. These controls cover molecular function only.
+
+### Why the released weights still differ from GearNet
+
+The [released-weight replay](deepfri-released-gearnet.json) used all 3,415 parsed chains in the 95% identity subset. TorchDrug and the library agree, including on undefined values. For biological process and cellular component, separate sorts of the tied predictions leave 41 and 4 leading entries respectively with no defined precision. Grouping every equal score into one threshold avoids that division by zero. It changes the evaluation rule, so the grouped values remain diagnostics.
+
+| GO branch | GearNet | Grouped ties | Grouped after CSV export |
+|---|---:|---:|---:|
+| Molecular function | 0.465 | 0.557041 | 0.556084 |
+| Biological process | 0.399 | 0.450216 | 0.433674 |
+| Cellular component | 0.460 | 0.485738 | 0.434033 |
+
+The [upstream CSV writer](https://github.com/flatironinstitute/DeepFRI/blob/3bd6c7eae67894ccedbe1117e33b3abe544bca71/deepfrier/Predictor.py) keeps scores of at least 0.1 and prints five decimal places. Restoring omitted entries as zeros leaves 221, 37 and 518 proteins respectively with no positive scores. All proteins remain in the denominator. Neither representation recovers the published values. The [earlier parser and checkpoint checks](../benchmarks/DeepFRI-runs.md#gearnet) also show that the original DeepFRI reader cannot consume most files in this test archive unchanged. Resolving the residual gap requires the exact checkpoint and preprocessing or per-protein predictions used for the table. These results do not establish an error in the paper.
+
+## DeepFRI 2 checkpoint replay
+
+[Reopening all three CPU sequence fits](deepfri2-retrained-sequence.json) and predicting again gave identical probabilities, accessions and term order. The independent CAFA evaluator differs from the library by at most 0.000015 on unweighted Fmax. The published sequence weights reproduce all six measures within 0.005. Training again on CPU matches one of six. Numbers in each pair below give the paper first and the new fit second.
+
+| Branch | Test proteins | Fmax | Weighted Fmax |
+|---|---:|---:|---:|
+| Molecular function | 704 | 0.772 / 0.773 | 0.709 / 0.697 |
+| Biological process | 1,466 | 0.379 / 0.389 | 0.352 / 0.359 |
+| Cellular component | 634 | 0.703 / 0.715 | 0.586 / 0.603 |
+
+Training used seed 42, the combined training and validation set, and epoch 20. These checks isolate the difference to the fits or their inputs. They cannot separate training randomness from device precision or differences in the original training features. Structure and fusion still need the original AF3 test distances. CAZy is independent of this test.
+
 ## PFresGO
 
 The [released model replay](pfresgo-released.json) uses 3,416 chains passing the 95% identity filter, including proteins with no labels in the assessed branch. Predictions came from regenerated ProtT5 vectors and the three released checkpoints. The [original evaluator](../benchmarks/pfresgo_compare.py) agrees within 0.0000001 on every branch. It removes the branch root after expanding functions along all relationships in the supplied GO release.

@@ -30,6 +30,17 @@ def grouped_fmax(x, y):
     return float(np.max(2 * pr * rc / np.maximum(pr + rc, 1e-15)))
 
 
+def csv_export_control(scores, labels):
+    """Recreate Predictor.export_csv and treat omitted predictions as zeros."""
+    keep = scores >= 0.1
+    values = np.zeros_like(scores)
+    values[keep] = [float(f"{float(x):.5f}") for x in scores[keep]]
+    return dict(
+        csv_grouped_fmax=grouped_fmax(values, labels),
+        csv_empty_rows=int(np.sum(~keep.any(axis=1))),
+    )
+
+
 def first_active_index(scores):
     """First nonzero precision denominator in TorchDrug's two independent sorts."""
     x = torch.from_numpy(scores)
@@ -61,7 +72,13 @@ def score(path, a, repo=None):
         if not np.isclose(original, value, atol=1e-6, rtol=0, equal_nan=True):
             raise ValueError((original, value))
     defined = bool(np.isfinite(value))
+    extra = {}
+    if "weights_sha256" in data:
+        extra["weights_sha256"] = str(data["weights_sha256"])
+    if str(data.get("training_source", "")) == "released":
+        extra.update(csv_export_control(data["scores"], data["labels"]))
     return dict(
+        **extra,
         proteins=len(pred.proteins),
         terms=len(space),
         fmax=value if defined else None,

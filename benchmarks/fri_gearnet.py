@@ -197,6 +197,7 @@ def predict(inputs, rows, models, ref, a, out, *, align=False, weights=None):
         max_batch_error=error,
         training_source=run["split"] if weights else "released",
         graph_activation=conv[0].activation.__name__,
+        mask_padding=run.get("mask_padding", False),
         pilot=run.get("pilot", False),
         weights_sha256=digest,
     )
