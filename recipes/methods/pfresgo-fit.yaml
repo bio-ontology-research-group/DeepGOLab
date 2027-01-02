@@ -1,0 +1,69 @@
+benchmark: pfresgo-nrpdb
+method: pfresgo
+protocol: nrpdb95
+features:
+  sequences_file: nrPDB-GO_2019.06.18_sequences.fasta
+  annotations_file: nrPDB-GO_2019.06.18_annot.tsv
+  ontology_file: go-basic.obo
+  alphabet: "-DGULNTKHYWCPVSOIEFXQABZRM"
+  residue_source: per_residue
+  residue_embeddings_file: per_residue_embeddings.h5
+  protein_embeddings_file: per_protein_embeddings.h5
+  embedding_key_suffix: " nrPDB"
+  residue_dim: 1024
+  label_embedding_source: precomputed
+  label_embeddings_file: label-embedding-128.npy
+  verify_checksums: true
+split:
+  train_file: nrPDB-GO_2019.06.18_train.txt
+  valid_file: nrPDB-GO_2019.06.18_valid.txt
+  test_file: nrPDB-GO_2019.06.18_test.csv
+  test_cutoff: "<95%"
+model:
+  hidden_size: 128
+  num_layers:
+    mf: 2
+    bp: 1
+    cc: 2
+  num_heads: 8
+  dff: 1024
+  encoder_dims:
+    - 1024
+    - 256
+  embed_dropout: 0.3
+  decoder_dropout: 0.1
+  activation: relu
+  learn_queries: false
+  use_dense_output: true
+training:
+  enabled: true
+  pretrain_autoencoder_epochs: 0
+  autoencoder_batch_size: 256
+  autoencoder_lr: 0.0001
+  loss: bce
+  focal_gamma: 2.0
+  optimizer: adam
+  learning_rate: 0.0001
+  betas:
+    - 0.95
+    - 0.95
+  weight_decay: 0.0
+  batch_size: 32
+  epochs: 100
+  patience: 5
+  selection_metric: val_loss
+  max_len: 1000
+  seed: 42
+inference:
+  weights: trained
+  batch_size: 16
+  propagate: false
+evaluation:
+  metric: pfresgo_fmax
+  ontology_relations:
+    - is_a
+    - part_of
+    - regulates
+    - positively_regulates
+    - negatively_regulates
+  tolerance: 0.005

@@ -72,13 +72,13 @@ def prepare(root):
     )
 
 
-def example(root):
+def example(root, recipe=None):
     prepare(root)
     repo = Path(__file__).resolve().parents[1]
     with contextlib.redirect_stdout(sys.stderr):
-        results = execute(repo / "recipes/methods/deepec.yaml", "run", root, root / "example", "ec", repo)[
-            "result"
-        ]
+        results = execute(
+            recipe or repo / "recipes/methods/deepec.yaml", "run", root, root / "example", "ec", repo
+        )["result"]
     return {
         "source": SOURCE,
         "diamond": subprocess.check_output(["diamond", "version"], text=True).strip(),
@@ -89,4 +89,6 @@ def example(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    print(json.dumps(example(parser.parse_args().root), indent=2))
+    parser.add_argument("--recipe", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(example(args.root, args.recipe), indent=2))

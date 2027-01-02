@@ -39,6 +39,10 @@ ASPECT_ROOTS = {
     "cc": "GO:0005575",
 }
 
+ACTIVATIONS: tuple[str, ...] = ("relu", "elu", "tanh", "gelu", "leaky_relu")
+WEIGHT_INITS: tuple[str, ...] = ("auto", "xavier_uniform", "kaiming_normal", "pytorch_default")
+OPTIMIZERS: tuple[str, ...] = ("rmsprop", "adam", "adamw", "sgd")
+
 DEFAULT_PARAMS: dict[str, Any] = {
     "max_seq_len": 1002,
     "ngram_len": 3,
@@ -51,19 +55,202 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "conv_kernel": 128,
     "pool_length": 64,
     "pool_stride": 32,
+    "conv_activation": "relu",
+    "dense_activation": "relu",
     "use_ppi": True,
     "ppi_dim": 256,
     "hierarchical": True,
     "node_dim": 256,
     "architecture": "journal",
     "shared_dim": 1024,
+    "weight_init": "auto",
     "threshold": 0.3,
+    "round_scores": True,
+    "propagate_train_labels": True,
+    "propagate_eval_labels": True,
+    "optimizer": "rmsprop",
+    "rmsprop_alpha": 0.9,
+    "weight_decay": 0.0,
+    "patience": 0,
     "batch_size": 128,
     "learning_rate": 0.001,
     "epochs": 20,
     "val_fraction": 0.2,
     "seed": 0,
+    "train": False,
+    "evaluate_only": False,
+    "device": "cpu",
 }
+
+_EVAL_ONLY_EDITABLE_KEYS: frozenset[str] = frozenset(
+    {"evaluate_only", "threshold", "round_scores", "propagate_eval_labels", "device"}
+)
+
+
+def _apply_activation(x: torch.Tensor, name: str) -> torch.Tensor:
+    if name == "relu":
+        return F.relu(x)
+    if name == "elu":
+        return F.elu(x)
+    if name == "tanh":
+        return torch.tanh(x)
+    if name == "gelu":
+        return F.gelu(x)
+    if name == "leaky_relu":
+        return F.leaky_relu(x, negative_slope=0.01)
+    raise ValueError(f"Unsupported activation {name!r}; expected one of {ACTIVATIONS}")
+
+
+def validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Strictly validate DeepGO configuration keys, types, domains, and no-op combinations."""
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
+    raw = dict(config or {})
+    unknown = set(raw) - DEFAULT_PARAMS.keys()
+    if unknown:
+        raise ValueError(f"Unknown configuration parameters: {sorted(unknown)}")
+    cfg = dict(DEFAULT_PARAMS)
+    cfg.update(raw)
+
+    for bool_key in (
+        "strict_sequences",
+        "use_ppi",
+        "hierarchical",
+        "round_scores",
+        "propagate_train_labels",
+        "propagate_eval_labels",
+        "train",
+        "evaluate_only",
+    ):
+        if not isinstance(cfg[bool_key], bool):
+            raise ValueError(f"{bool_key} must be a boolean")
+
+    for pos_int_key in (
+        "max_seq_len",
+        "ngram_len",
+        "max_ngrams",
+        "embedding_dim",
+        "conv_filters",
+        "conv_kernel",
+        "pool_length",
+        "pool_stride",
+        "ppi_dim",
+        "node_dim",
+        "shared_dim",
+        "batch_size",
+        "epochs",
+    ):
+        val = cfg[pos_int_key]
+        if isinstance(val, bool) or not isinstance(val, int) or val < 1:
+            raise ValueError(f"{pos_int_key} must be a positive integer, got {val!r}")
+
+    for nonneg_int_key in ("patience",):
+        val = cfg[nonneg_int_key]
+        if isinstance(val, bool) or not isinstance(val, int) or val < 0:
+            raise ValueError(f"{nonneg_int_key} must be a non-negative integer, got {val!r}")
+
+    if isinstance(cfg["seed"], bool) or not isinstance(cfg["seed"], int):
+        raise ValueError(f"seed must be an integer, got {cfg['seed']!r}")
+
+    for float_key in (
+        "embedding_dropout",
+        "threshold",
+        "rmsprop_alpha",
+        "weight_decay",
+        "learning_rate",
+        "val_fraction",
+    ):
+        val = cfg[float_key]
+        if isinstance(val, bool) or not isinstance(val, (int, float)) or not np.isfinite(float(val)):
+            raise ValueError(f"{float_key} must be a finite number, got {val!r}")
+        cfg[float_key] = float(val)
+
+    if not (0.0 <= cfg["embedding_dropout"] < 1.0):
+        raise ValueError("embedding_dropout must lie in [0, 1)")
+    if not (0.0 <= cfg["threshold"] <= 1.0):
+        raise ValueError("threshold must lie in [0, 1]")
+    if cfg["learning_rate"] <= 0.0:
+        raise ValueError("learning_rate must be > 0")
+    if not (0.0 < cfg["rmsprop_alpha"] < 1.0):
+        raise ValueError("rmsprop_alpha must lie in (0, 1)")
+    if cfg["weight_decay"] < 0.0:
+        raise ValueError("weight_decay must be >= 0")
+    if not (0.0 <= cfg["val_fraction"] < 1.0):
+        raise ValueError("val_fraction must lie in [0, 1)")
+
+    if cfg["pad_mode"] not in ("pre", "post"):
+        raise ValueError(f"pad_mode must be 'pre' or 'post', got {cfg['pad_mode']!r}")
+    if cfg["architecture"] not in ("journal", "preprint"):
+        raise ValueError(f"architecture must be 'journal' or 'preprint', got {cfg['architecture']!r}")
+    for act_key in ("conv_activation", "dense_activation"):
+        if cfg[act_key] not in ACTIVATIONS:
+            raise ValueError(f"{act_key} must be one of {ACTIVATIONS}, got {cfg[act_key]!r}")
+    if cfg["weight_init"] not in WEIGHT_INITS:
+        raise ValueError(f"weight_init must be one of {WEIGHT_INITS}, got {cfg['weight_init']!r}")
+    if cfg["optimizer"] not in OPTIMIZERS:
+        raise ValueError(f"optimizer must be one of {OPTIMIZERS}, got {cfg['optimizer']!r}")
+    if not isinstance(cfg["device"], str) or not cfg["device"].strip():
+        raise ValueError("device must be a non-empty string")
+
+    if cfg["max_seq_len"] < cfg["ngram_len"]:
+        raise ValueError("max_seq_len must be >= ngram_len")
+    if cfg["max_ngrams"] < cfg["conv_kernel"]:
+        raise ValueError(f"max_ngrams ({cfg['max_ngrams']}) must be >= conv_kernel ({cfg['conv_kernel']})")
+    conv_len = cfg["max_ngrams"] - cfg["conv_kernel"] + 1
+    if conv_len < cfg["pool_length"]:
+        raise ValueError(f"Convolved length ({conv_len}) must be >= pool_length ({cfg['pool_length']})")
+
+    if cfg["train"] and cfg["evaluate_only"]:
+        raise ValueError("Cannot set both train=True and evaluate_only=True")
+    if not cfg["use_ppi"] and "ppi_dim" in raw and cfg["ppi_dim"] != DEFAULT_PARAMS["ppi_dim"]:
+        raise ValueError("ppi_dim has no effect when use_ppi=False")
+    if (
+        cfg["architecture"] == "journal"
+        and "architecture" in raw
+        and cfg["shared_dim"] == DEFAULT_PARAMS["shared_dim"]
+        and "node_dim" in raw
+        and cfg["node_dim"] != DEFAULT_PARAMS["node_dim"]
+    ):
+        raise ValueError(
+            "node_dim has no effect when architecture='journal' (edit shared_dim or set architecture='preprint')"
+        )
+    if (
+        cfg["architecture"] == "preprint"
+        and cfg["node_dim"] == DEFAULT_PARAMS["node_dim"]
+        and "shared_dim" in raw
+        and cfg["shared_dim"] != DEFAULT_PARAMS["shared_dim"]
+    ):
+        raise ValueError(
+            "shared_dim has no effect when architecture='preprint' (edit node_dim or set architecture='journal')"
+        )
+    if (
+        cfg["optimizer"] != "rmsprop"
+        and "rmsprop_alpha" in raw
+        and cfg["rmsprop_alpha"] != DEFAULT_PARAMS["rmsprop_alpha"]
+    ):
+        raise ValueError("rmsprop_alpha only applies when optimizer='rmsprop'")
+    if cfg["evaluate_only"]:
+        ignored = sorted(
+            k for k in raw if k not in _EVAL_ONLY_EDITABLE_KEYS and cfg[k] != DEFAULT_PARAMS[k]
+        )
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}; "
+                "set evaluate_only=False for live inference or train=True to fit a new model"
+            )
+    return cfg
+
+
+def validate_table3_replay_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Ensure Table 3 ``score --released`` archival replay is not invoked with overridden params."""
+    cfg = validate_params(config)
+    changed = sorted(k for k, v in cfg.items() if v != DEFAULT_PARAMS[k])
+    if changed:
+        raise ValueError(
+            f"DeepGO Table 3 'score --released' replays frozen archival predictions from eval_data.tar.gz "
+            f"and cannot apply modified parameters {changed}; use action 'run' for live inference or training"
+        )
+    return cfg
 
 
 def build_trigram_vocab(ngram_len: int = 3, alphabet: str = AA20) -> dict[str, int]:
@@ -345,12 +532,15 @@ class DeepGONetwork(nn.Module):
         conv_kernel: int = 128,
         pool_length: int = 64,
         pool_stride: int = 32,
+        conv_activation: str = "relu",
+        dense_activation: str = "relu",
         use_ppi: bool = True,
         ppi_dim: int = 256,
         hierarchical: bool = True,
         node_dim: int = 256,
         architecture: str = "journal",
         shared_dim: int = 1024,
+        weight_init: str = "auto",
     ):
         super().__init__()
         if max_ngrams < conv_kernel:
@@ -358,6 +548,12 @@ class DeepGONetwork(nn.Module):
         conv_len = max_ngrams - conv_kernel + 1
         if conv_len < pool_length:
             raise ValueError(f"Convolved length ({conv_len}) must be >= pool_length ({pool_length})")
+        if conv_activation not in ACTIVATIONS:
+            raise ValueError(f"Unsupported conv_activation {conv_activation!r}")
+        if dense_activation not in ACTIVATIONS:
+            raise ValueError(f"Unsupported dense_activation {dense_activation!r}")
+        if weight_init not in WEIGHT_INITS:
+            raise ValueError(f"Unsupported weight_init {weight_init!r}")
         pool_steps = (conv_len - pool_length) // pool_stride + 1
 
         self.hierarchy = hierarchy
@@ -369,6 +565,9 @@ class DeepGONetwork(nn.Module):
         self.conv_kernel = int(conv_kernel)
         self.pool_length = int(pool_length)
         self.pool_stride = int(pool_stride)
+        self.conv_activation = str(conv_activation)
+        self.dense_activation = str(dense_activation)
+        self.weight_init = str(weight_init)
         self.use_ppi = bool(use_ppi)
         self.ppi_dim = int(ppi_dim)
         self.hierarchical = bool(hierarchical)
@@ -404,18 +603,34 @@ class DeepGONetwork(nn.Module):
             width = self.shared_dim if architecture == "journal" else self.node_dim
             self.flat_hidden = nn.Linear(self.merged_dim, width)
             self.flat_out = nn.Linear(width, num_terms)
-        if architecture == "journal":
+
+        effective_init = (
+            ("xavier_uniform" if architecture == "journal" else "pytorch_default")
+            if self.weight_init == "auto"
+            else self.weight_init
+        )
+        if effective_init == "xavier_uniform":
             nn.init.uniform_(self.embedding.weight, -0.05, 0.05)
+            with torch.no_grad():
+                self.embedding.weight[0].zero_()
             for layer in self.modules():
                 if isinstance(layer, (nn.Conv1d, nn.Linear)):
                     nn.init.xavier_uniform_(layer.weight)
+                    nn.init.zeros_(layer.bias)
+        elif effective_init == "kaiming_normal":
+            nn.init.normal_(self.embedding.weight, 0.0, 0.05)
+            with torch.no_grad():
+                self.embedding.weight[0].zero_()
+            for layer in self.modules():
+                if isinstance(layer, (nn.Conv1d, nn.Linear)):
+                    nn.init.kaiming_normal_(layer.weight, nonlinearity="relu")
                     nn.init.zeros_(layer.bias)
 
     def encode_sequence(self, ngrams: torch.Tensor) -> torch.Tensor:
         if ngrams.ndim != 2 or ngrams.shape[1] != self.max_ngrams:
             raise ValueError(f"Expected ngrams of shape (B, {self.max_ngrams}), got {tuple(ngrams.shape)}")
         emb = self.dropout(self.embedding(ngrams))
-        conv_out = F.relu(self.conv(emb.transpose(1, 2)))
+        conv_out = _apply_activation(self.conv(emb.transpose(1, 2)), self.conv_activation)
         pooled = self.pool(conv_out)
         # Time-major flatten matches Keras channels-last Flatten() layout (26 x 32 -> 832).
         return pooled.transpose(1, 2).reshape(ngrams.shape[0], -1)
@@ -445,7 +660,7 @@ class DeepGONetwork(nn.Module):
 
         if self.flat_hidden is not None:
             assert self.flat_hidden is not None and self.flat_out is not None
-            h = F.relu(self.flat_hidden(merged))
+            h = _apply_activation(self.flat_hidden(merged), self.dense_activation)
             probs = torch.sigmoid(self.flat_out(h))
             if not self.hierarchical:
                 return (probs, probs) if return_raw else probs
@@ -463,7 +678,7 @@ class DeepGONetwork(nn.Module):
                 node_in = torch.cat([merged, *[t for t in p_tensors if t is not None]], dim=1)
             else:
                 node_in = merged
-            h_idx = F.relu(self.node_hidden[idx](node_in))
+            h_idx = _apply_activation(self.node_hidden[idx](node_in), self.dense_activation)
             hidden[idx] = h_idx
             raw[idx] = torch.sigmoid(self.node_out[idx](h_idx))
 
@@ -497,6 +712,8 @@ def save_weights_npz(model: DeepGONetwork, path: str | Path) -> None:
         "terms": np.asarray(model.hierarchy.terms, dtype="U32"),
         "is_a_edges": model.hierarchy.edges_array(),
         "architecture": np.asarray(model.architecture),
+        "conv_activation": np.asarray(model.conv_activation),
+        "dense_activation": np.asarray(model.dense_activation),
         "meta_ints": np.asarray(
             [
                 model.vocab_size,
@@ -510,6 +727,7 @@ def save_weights_npz(model: DeepGONetwork, path: str | Path) -> None:
                 model.ppi_dim,
                 int(model.hierarchical),
                 model.node_dim,
+                model.shared_dim,
             ],
             dtype=np.int64,
         ),
@@ -523,10 +741,45 @@ def save_weights_npz(model: DeepGONetwork, path: str | Path) -> None:
 def load_weights_npz(model: DeepGONetwork, path: str | Path) -> None:
     """Load DeepGONetwork weights from an ``allow_pickle=False`` NPZ file with strict validation."""
     with np.load(Path(path), allow_pickle=False) as data:
-        if "architecture" in data and data["architecture"].item() != model.architecture:
+        if "architecture" in data and str(data["architecture"].item()) != model.architecture:
             raise ValueError("DeepGO checkpoint architecture mismatch")
-        if "meta_ints" in data and bool(data["meta_ints"][9]) != model.hierarchical:
-            raise ValueError("DeepGO checkpoint hierarchy mode mismatch")
+        if "conv_activation" in data and str(data["conv_activation"].item()) != model.conv_activation:
+            raise ValueError(
+                f"DeepGO checkpoint conv_activation mismatch: saved {data['conv_activation'].item()!r} "
+                f"vs configured {model.conv_activation!r}"
+            )
+        if "dense_activation" in data and str(data["dense_activation"].item()) != model.dense_activation:
+            raise ValueError(
+                f"DeepGO checkpoint dense_activation mismatch: saved {data['dense_activation'].item()!r} "
+                f"vs configured {model.dense_activation!r}"
+            )
+        if "meta_ints" in data:
+            meta = [int(v) for v in data["meta_ints"].tolist()]
+            if bool(meta[9]) != model.hierarchical:
+                raise ValueError("DeepGO checkpoint hierarchy mode mismatch")
+            if bool(meta[7]) != model.use_ppi:
+                raise ValueError(
+                    f"DeepGO checkpoint use_ppi mismatch: saved use_ppi={bool(meta[7])} "
+                    f"vs configured use_ppi={model.use_ppi}"
+                )
+            checks = (
+                ("vocab_size", meta[0], model.vocab_size),
+                ("max_ngrams", meta[1], model.max_ngrams),
+                ("embedding_dim", meta[2], model.embedding_dim),
+                ("conv_filters", meta[3], model.conv_filters),
+                ("conv_kernel", meta[4], model.conv_kernel),
+                ("pool_length", meta[5], model.pool_length),
+                ("pool_stride", meta[6], model.pool_stride),
+            )
+            for label, saved_val, cur_val in checks:
+                if saved_val != cur_val:
+                    raise ValueError(
+                        f"DeepGO checkpoint {label} mismatch: saved {saved_val} vs configured {cur_val}"
+                    )
+            if model.use_ppi and meta[8] != model.ppi_dim:
+                raise ValueError(
+                    f"DeepGO checkpoint ppi_dim mismatch: saved {meta[8]} vs configured {model.ppi_dim}"
+                )
         if "terms" in data:
             saved_terms = tuple(str(t) for t in data["terms"].tolist())
             if saved_terms != model.hierarchy.terms:
@@ -703,11 +956,16 @@ def fit_deepgo(
     epochs: int = 20,
     batch_size: int = 128,
     learning_rate: float = 0.001,
+    optimizer_name: str = "rmsprop",
+    rmsprop_alpha: float = 0.9,
+    weight_decay: float = 0.0,
+    patience: int = 0,
+    propagate_train_labels: bool = True,
     val_fraction: float = 0.2,
     seed: int = 0,
     device: str = "cpu",
 ) -> dict[str, Any]:
-    """Train DeepGONetwork with RMSprop and multi-output binary cross-entropy (Section 2.7).
+    """Train DeepGONetwork with configurable optimizer and multi-output BCE (Section 2.7).
 
     Respects ``PROTFUNC_NO_TRAIN=1``. Restores the epoch with lowest validation loss.
     """
@@ -715,13 +973,16 @@ def fit_deepgo(
         raise RuntimeError("Training disabled with PROTFUNC_NO_TRAIN")
     if epochs < 1 or batch_size < 1:
         raise ValueError("epochs and batch_size must be >= 1")
+    if patience < 0:
+        raise ValueError("patience must be >= 0")
 
     t0 = time.perf_counter()
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
 
     x_seq = np.asarray(train_ngrams, dtype=np.int64)
-    y = propagate_labels(np.asarray(train_labels, dtype=np.float32), model.hierarchy)
+    raw_y = np.asarray(train_labels, dtype=np.float32)
+    y = propagate_labels(raw_y, model.hierarchy) if propagate_train_labels else raw_y.copy()
     if len(x_seq) != len(y) or len(x_seq) == 0:
         raise ValueError("train_ngrams and train_labels must be non-empty and match in row count")
     x_ppi = (
@@ -744,7 +1005,8 @@ def fit_deepgo(
             v_seq, v_y, v_ppi = x_seq, y, x_ppi
     else:
         v_seq = np.asarray(val_ngrams, dtype=np.int64)
-        v_y = propagate_labels(np.asarray(val_labels, dtype=np.float32), model.hierarchy)
+        raw_vy = np.asarray(val_labels, dtype=np.float32)
+        v_y = propagate_labels(raw_vy, model.hierarchy) if propagate_train_labels else raw_vy.copy()
         v_ppi = (
             np.zeros((len(v_seq), model.ppi_dim), dtype=np.float32)
             if (model.use_ppi and val_ppi is None)
@@ -753,11 +1015,26 @@ def fit_deepgo(
 
     dev = torch.device(device)
     model = model.to(dev)
-    optimizer = torch.optim.RMSprop(model.parameters(), lr=learning_rate, alpha=0.9)
+    opt_key = optimizer_name.lower()
+    if opt_key == "rmsprop":
+        optimizer: torch.optim.Optimizer = torch.optim.RMSprop(
+            model.parameters(), lr=learning_rate, alpha=rmsprop_alpha, weight_decay=weight_decay
+        )
+    elif opt_key == "adam":
+        optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
+    elif opt_key == "adamw":
+        optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
+    elif opt_key == "sgd":
+        optimizer = torch.optim.SGD(
+            model.parameters(), lr=learning_rate, momentum=0.9, weight_decay=weight_decay
+        )
+    else:
+        raise ValueError(f"Unsupported DeepGO optimizer {optimizer_name!r}; expected one of {OPTIMIZERS}")
 
     best_val = float("inf")
     best_epoch = 0
     best_state = copy.deepcopy(model.state_dict())
+    stale_epochs = 0
     train_losses: list[float] = []
     val_losses: list[float] = []
 
@@ -803,14 +1080,20 @@ def fit_deepgo(
             best_val = val_loss
             best_epoch = epoch
             best_state = copy.deepcopy(model.state_dict())
+            stale_epochs = 0
+        else:
+            stale_epochs += 1
+            if patience > 0 and stale_epochs >= patience:
+                break
 
     model.load_state_dict(best_state)
     model.eval()
     return {
-        "epochs_ran": int(epochs),
+        "epochs_ran": int(len(train_losses)),
         "best_epoch": int(best_epoch),
         "best_val_loss": float(best_val),
         "final_train_loss": float(train_losses[-1]),
+        "optimizer": opt_key,
         "train_examples": int(len(x_seq)),
         "val_examples": int(len(v_seq)),
         "device": str(dev),
@@ -974,14 +1257,8 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
     if not out.is_dir():
         raise FileNotFoundError(f"Output directory {out} does not exist")
 
-    unknown = set(config or {}) - DEFAULT_PARAMS.keys() - {"train", "device"}
-    if unknown:
-        raise ValueError(f"Unknown configuration parameters: {sorted(unknown)}")
-    cfg = dict(DEFAULT_PARAMS)
-    cfg.update(config or {})
-    if not isinstance(cfg.get("train", False), bool):
-        raise ValueError("train must be a boolean")
-    device = str(cfg.get("device", "cpu"))
+    cfg = validate_params(config)
+    device = str(cfg["device"])
     ngram_len = int(cfg["ngram_len"])
     max_seq_len = int(cfg["max_seq_len"])
     max_ngrams = int(cfg["max_ngrams"])
@@ -990,6 +1267,80 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
     use_ppi = bool(cfg["use_ppi"])
     ppi_dim = int(cfg["ppi_dim"])
     threshold = float(cfg["threshold"])
+    round_scores = bool(cfg["round_scores"])
+    prop_eval = bool(cfg["propagate_eval_labels"])
+
+    if bool(cfg["evaluate_only"]):
+        pred_path = out / "predictions.npz"
+        if not pred_path.is_file():
+            for alt_name in (f"{aspect}_predictions.npz", "predictions.npz"):
+                alt = root / alt_name
+                if alt.is_file():
+                    pred_path = alt
+                    break
+            else:
+                raise FileNotFoundError(
+                    f"evaluate_only=True requires {out / 'predictions.npz'} or "
+                    f"{root / (aspect + '_predictions.npz')}"
+                )
+        with np.load(pred_path, allow_pickle=False) as pz:
+            valid_ids = [str(x) for x in pz["ids"].tolist()]
+            terms_saved = [str(x) for x in pz["terms"].tolist()]
+            scores = np.asarray(pz["scores"], dtype=np.float32)
+            ppi_mapped_mask = (
+                np.asarray(pz["ppi_mapped"], dtype=bool)
+                if "ppi_mapped" in pz
+                else np.zeros(len(valid_ids), dtype=bool)
+            )
+            saved_truth = np.asarray(pz["truth"], dtype=np.float32) if "truth" in pz else None
+
+        eval_labels_replay = saved_truth
+        labels_npz = root / f"{aspect}_labels.npz"
+        if eval_labels_replay is None and labels_npz.is_file():
+            with np.load(labels_npz, allow_pickle=False) as ldata:
+                l_ids = [str(x) for x in ldata["ids"].tolist()]
+                if l_ids == valid_ids:
+                    eval_labels_replay = np.asarray(ldata["labels"], dtype=np.float32)
+
+        replay_metrics: dict[str, float] | None = None
+        if eval_labels_replay is not None and len(valid_ids) > 0:
+            if prop_eval and (
+                (root / f"{aspect}_terms.npz").is_file()
+                or (root / f"{aspect}_weights.npz").is_file()
+                or (root / "go.obo").is_file()
+            ):
+                try:
+                    h_rep, _ = _load_hierarchy_and_vocab(root, aspect, cfg)
+                    if list(h_rep.terms) == terms_saved:
+                        eval_labels_replay = propagate_labels(eval_labels_replay, h_rep)
+                except FileNotFoundError:
+                    pass
+            replay_metrics = protein_centric_fmax(scores, eval_labels_replay, round_scores=round_scores)
+
+        binary_calls = (scores >= threshold).astype(np.uint8)
+        summary_replay: dict[str, Any] = {
+            "method": "deepgo",
+            "protocol": "reference",
+            "aspect": aspect,
+            "mode": "evaluate_only",
+            "valid_sequences": int(len(valid_ids)),
+            "num_terms": int(len(terms_saved)),
+            "threshold": threshold,
+            "round_scores": round_scores,
+            "positive_calls_at_threshold": int(binary_calls.sum()),
+            "proteins_with_calls": int(np.any(binary_calls > 0, axis=1).sum()) if len(valid_ids) > 0 else 0,
+            "metrics": replay_metrics,
+            "training": None,
+            "hardware": _hardware_info(device),
+            "elapsed_seconds": float(time.perf_counter() - t0),
+            "limitations": [
+                "Replay mode (evaluate_only=True): rescored pre-existing predictions.npz without running the neural network."
+            ],
+        }
+        (out / "summary.json").write_text(
+            json.dumps(summary_replay, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        return summary_replay
 
     hierarchy, vocab = _load_hierarchy_and_vocab(root, aspect, cfg)
     torch.manual_seed(int(cfg["seed"]))
@@ -1005,20 +1356,24 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
         conv_kernel=int(cfg["conv_kernel"]),
         pool_length=int(cfg["pool_length"]),
         pool_stride=int(cfg["pool_stride"]),
+        conv_activation=str(cfg["conv_activation"]),
+        dense_activation=str(cfg["dense_activation"]),
         use_ppi=use_ppi,
         ppi_dim=ppi_dim,
         hierarchical=bool(cfg["hierarchical"]),
         node_dim=int(cfg["node_dim"]),
+        weight_init=str(cfg["weight_init"]),
     )
 
     train_summary: dict[str, Any] | None = None
     mode = "inference"
+    checkpoint_source = "trained"
     weights_npz = root / f"{aspect}_weights.npz"
     weights_pt = root / f"{aspect}_weights.pt"
     weights_h5 = root / f"model_{aspect}.h5"
     train_npz = root / f"{aspect}_train.npz"
 
-    if bool(cfg.get("train", False)):
+    if bool(cfg["train"]):
         mode = "train_and_predict"
         if os.environ.get("PROTFUNC_NO_TRAIN"):
             raise RuntimeError("Training disabled with PROTFUNC_NO_TRAIN")
@@ -1048,17 +1403,25 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
             epochs=int(cfg["epochs"]),
             batch_size=int(cfg["batch_size"]),
             learning_rate=float(cfg["learning_rate"]),
+            optimizer_name=str(cfg["optimizer"]),
+            rmsprop_alpha=float(cfg["rmsprop_alpha"]),
+            weight_decay=float(cfg["weight_decay"]),
+            patience=int(cfg["patience"]),
+            propagate_train_labels=bool(cfg["propagate_train_labels"]),
             val_fraction=float(cfg["val_fraction"]),
             seed=int(cfg["seed"]),
             device=device,
         )
         save_weights_npz(model, out / f"{aspect}_weights.npz")
     elif weights_npz.is_file():
+        checkpoint_source = "npz"
         load_weights_npz(model, weights_npz)
     elif weights_pt.is_file():
+        checkpoint_source = "pt"
         state = torch.load(weights_pt, map_location="cpu", weights_only=True)
         model.load_state_dict(state, strict=True)
     elif weights_h5.is_file():
+        checkpoint_source = "keras_h5"
         load_keras_weights(model, weights_h5)
     else:
         raise FileNotFoundError(
@@ -1213,8 +1576,8 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
             if l_ids == valid_ids:
                 eval_labels = np.asarray(ldata["labels"], dtype=np.float32)
     if eval_labels is not None and len(valid_ids) > 0:
-        propagated_truth = propagate_labels(eval_labels, hierarchy)
-        metrics = protein_centric_fmax(scores, propagated_truth)
+        truth_for_eval = propagate_labels(eval_labels, hierarchy) if prop_eval else eval_labels
+        metrics = protein_centric_fmax(scores, truth_for_eval, round_scores=round_scores)
 
     elapsed = float(time.perf_counter() - t0)
     summary: dict[str, Any] = {
@@ -1222,6 +1585,7 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
         "protocol": "reference",
         "aspect": aspect,
         "mode": mode,
+        "checkpoint_source": checkpoint_source,
         "total_input_sequences": int(total_inputs),
         "valid_sequences": int(len(valid_ids)),
         "skipped_empty": int(skip_counts["empty"]),
@@ -1237,6 +1601,9 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
         "ppi_mapped_count": int(ppi_mapped_mask.sum()),
         "ppi_zero_filled_count": int(len(valid_ids) - int(ppi_mapped_mask.sum())) if use_ppi else 0,
         "threshold": threshold,
+        "round_scores": round_scores,
+        "conv_activation": model.conv_activation,
+        "dense_activation": model.dense_activation,
         "positive_calls_at_threshold": int(binary_calls.sum()),
         "proteins_with_calls": int(np.any(binary_calls > 0, axis=1).sum()) if len(valid_ids) > 0 else 0,
         "metrics": metrics,

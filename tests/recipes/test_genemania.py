@@ -106,7 +106,10 @@ def _bruteforce_genemania_weights(
 )
 def test_recipe_yaml_strict_top_keys_and_defaults(recipe_path: Path, expected_method: str, defaults: dict):
     raw = yaml.safe_load(recipe_path.read_text(encoding="utf-8"))
-    assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
+    expected = {"method", "protocol", "params", "benchmark"}
+    if expected_method == "genemania":
+        expected.add("mips_split")
+    assert set(raw) == expected
     assert raw["method"] == expected_method
     assert raw["protocol"] == "reference"
     assert raw["params"] == defaults
@@ -475,10 +478,7 @@ def test_youngs_non_ancestral_negatives_and_tsv_loading(tmp_path: Path):
     root.mkdir()
     out.mkdir(parents=True)
     (root / "network.tsv").write_text(
-        "source\ttarget\tweight\n"
-        "p1\tq1\t0.9\n"
-        "p2\tq2\t0.9\n"
-        "q1\tq2\t0.1\n",
+        "source\ttarget\tweight\np1\tq1\t0.9\np2\tq2\t0.9\nq1\tq2\t0.1\n",
         encoding="utf-8",
     )
     np.savez_compressed(

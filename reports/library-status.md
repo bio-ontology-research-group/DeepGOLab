@@ -1,5 +1,7 @@
 # Protein function library status, 30 December 2026
 
+See the [2 January recipe validation](recipe-validation.md) for the current training and replay checks. The table below records the earlier results.
+
 All seven core areas have implementations and tests. The [recipe guide](../docs/methods.md) distinguishes training, released-weight inference and saved predictions. The [full design](../docs/LIBRARY_OUTLINE.md) still has gaps. A method counts as reproduced from training only when a fresh run meets its published targets under a comparable protocol.
 
 ## What works

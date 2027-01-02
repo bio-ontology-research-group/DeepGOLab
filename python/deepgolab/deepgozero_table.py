@@ -18,7 +18,10 @@ def curve_auc(curve):
     return float(np.diff(x) @ ((y[1:] + y[:-1]) / 2))
 
 
-def score(root, aspect, targets):
+def score(root, aspect, targets, *, columns=COLUMNS, verify_curve=True):
+    if not columns or len(set(columns)) != len(columns):
+        raise ValueError("Specify distinct Table 8 columns")
+    indices = [COLUMNS.index(col) for col in columns]
     from sklearn.metrics import roc_auc_score
 
     folder = root / aspect
@@ -52,7 +55,7 @@ def score(root, aspect, targets):
                     curve_auc(frame_columns(folder / f"zero_{term}_auc{suffix}.pkl"))
                     for suffix in ("", "_all", "_train")
                 ]
-                if abs(value - curves[2]) > 1e-9:
+                if verify_curve and abs(value - curves[2]) > 1e-9:
                     raise ValueError("Archived trained ROC disagrees with predictions")
                 result[term] = dict(
                     published=refs,
@@ -66,4 +69,7 @@ def score(root, aspect, targets):
                     raise ValueError("Mismatched test labels")
                 result[term]["obtained"].append(value)
         del x, data
-    return dict(test_proteins=len(roster), columns=COLUMNS, terms=result)
+    for row in result.values():
+        for key in ("published", "obtained"):
+            row[key] = [row[key][i] for i in indices]
+    return dict(test_proteins=len(roster), columns=columns, terms=result)

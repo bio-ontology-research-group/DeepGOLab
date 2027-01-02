@@ -7,6 +7,7 @@ import copy
 import logging
 import math
 from collections.abc import Callable
+from typing import Literal
 
 import numpy as np
 import torch
@@ -42,6 +43,8 @@ class TrainerConfig(BaseModel):
     dense_graph: bool = False
     num_workers: int = 0
     grad_clip: float | None = None
+    validation_average: Literal["example", "batch"] = "example"
+    regularizer_weight: float = Field(default=1.0, ge=0, allow_inf_nan=False)
     valid_fraction: float = 0.0  # held out from train when no validation set is given
 
 
@@ -137,6 +140,8 @@ class Trainer:
         net.to(self.device)
         loss_fn.to(self.device)
         if cfg.dense_graph:
+            if cfg.validation_average != "example":
+                raise ValueError("Dense graphs require example-weighted validation")
             from .scorers import FlatScorer
 
             if type(getattr(net, "scorer", None)) is not FlatScorer:
@@ -197,7 +202,9 @@ class Trainer:
                 opt.zero_grad(set_to_none=True)
                 with self._autocast():
                     logits = net(x)
-                loss = loss_fn(logits.float(), y) + net.regularizer().to(self.device)
+                loss = loss_fn(logits.float(), y)
+                if cfg.regularizer_weight:
+                    loss = loss + cfg.regularizer_weight * net.regularizer().to(self.device)
                 if scaler is not None:
                     scaler.scale(loss).backward()
                     if cfg.grad_clip:
@@ -272,8 +279,9 @@ class Trainer:
             y = y.to(self.device)
             with self._autocast():
                 logits = net(x)
-            tot += float(loss_fn(logits.float(), y)) * len(y)
-            cnt += len(y)
+            weight = len(y) if self.cfg.validation_average == "example" else 1
+            tot += float(loss_fn(logits.float(), y)) * weight
+            cnt += weight
         return tot / max(cnt, 1)
 
 

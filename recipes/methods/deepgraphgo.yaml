@@ -1,9 +1,37 @@
 benchmark: ppi-deepgraphgo
 method: deepgraphgo
-top: 100
-hidden: 512
-depth: 2
-dropout: 0.5
-epochs: 10
-batch_size: 40
-seeds: [0, 1, 2]
+inputs:
+  features: interpro
+  feature_file: ppi_interpro.npz
+  network_file: ppi_mat.npz
+  network_ids_file: ppi_pid_list.txt
+  homology: matched_hits
+  hits_file: matched.tsv
+  min_hit_score: 0.0
+  top: 100
+  normalization: asymmetric
+  self_loop: 1.0
+model:
+  encoder: interaction_gcn
+  hidden: 512
+  depth: 2
+  dropout: 0.5
+  residual: true
+  activation: relu
+  input_pooling: sum
+training:
+  loss: bce
+  optimizer: adamw
+  learning_rate: 0.001
+  weight_decay: 0.01
+  epochs: 10
+  batch_size: 40
+  selection: val_fmax
+  seeds: [0, 1, 2]
+inference:
+  ensemble: mean
+evaluation:
+  metric: deepgraphgo.fmax
+  exclude_roots: true
+  top_pair_aupr: 200
+  postprocess: []

@@ -43,3 +43,4 @@ transfer-validation: data/transfer-validation
 wei_archive: data/papers/wei.tar.gz
 yeast: data/yeast
 yeast-mips: data/yeast-mips
+protnote-training: data/protnote-training

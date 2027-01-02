@@ -49,9 +49,12 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "use_negatives": False,
     "negative_mode": "all_other_train",
     "normalize_networks": False,
+    "normalize_composite": False,
+    "top_k": 0,
     "solver": "power",
     "tol": 1e-6,
     "max_iters": 500,
+    "evaluate_only": False,
 }
 
 
@@ -68,6 +71,8 @@ class TermPropagationResult:
 
 
 def _validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     raw = dict(config or {})
     allowed = set(DEFAULT_PARAMS) | {"network_weights"}
     unknown = sorted(set(raw) - allowed)
@@ -76,25 +81,35 @@ def _validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     params = dict(DEFAULT_PARAMS)
     params.update(raw)
 
+    if isinstance(params["alpha"], bool) or not isinstance(params["alpha"], (int, float)):
+        raise ValueError("alpha must satisfy 0 < alpha <= 1")
     alpha = float(params["alpha"])
     if not np.isfinite(alpha) or not (0.0 < alpha <= 1.0):
         raise ValueError("alpha must satisfy 0 < alpha <= 1")
     params["alpha"] = alpha
 
+    if isinstance(params["lambda_sink"], bool) or not isinstance(params["lambda_sink"], (int, float)):
+        raise ValueError("lambda_sink must be finite and >= 0")
     lambda_sink = float(params["lambda_sink"])
     if not np.isfinite(lambda_sink) or lambda_sink < 0.0:
         raise ValueError("lambda_sink must be finite and >= 0")
     params["lambda_sink"] = lambda_sink
 
-    if not isinstance(params["use_negatives"], bool):
-        raise ValueError("use_negatives must be a boolean")
+    for bkey in ("use_negatives", "normalize_networks", "normalize_composite", "evaluate_only"):
+        if not isinstance(params[bkey], bool):
+            raise ValueError(f"{bkey} must be a boolean")
+
+    top_k = params["top_k"]
+    if top_k is not None and (isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 0):
+        raise ValueError("top_k must be None or a non-negative integer")
+
     if params["negative_mode"] not in NEGATIVE_MODES:
         raise ValueError(f"negative_mode must be one of {NEGATIVE_MODES}")
-    if not isinstance(params["normalize_networks"], bool):
-        raise ValueError("normalize_networks must be a boolean")
     if params["solver"] not in SOLVERS:
         raise ValueError(f"solver must be one of {SOLVERS}")
 
+    if isinstance(params["tol"], bool) or not isinstance(params["tol"], (int, float)):
+        raise ValueError("tol must be > 0")
     tol = float(params["tol"])
     if not np.isfinite(tol) or tol <= 0.0:
         raise ValueError("tol must be > 0")
@@ -109,7 +124,28 @@ def _validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
             "Positive-only SinkSource+ at alpha=1.0 requires lambda_sink > 0 "
             "(or alpha < 1.0 for FastSinkSource+)"
         )
+    if (
+        not params["use_negatives"]
+        and "negative_mode" in raw
+        and params["negative_mode"] != DEFAULT_PARAMS["negative_mode"]
+    ):
+        raise ValueError("negative_mode has no effect when use_negatives=False; set use_negatives=True")
+    if params["solver"] == "direct":
+        for skey in ("tol", "max_iters"):
+            if skey in raw and params[skey] != DEFAULT_PARAMS[skey]:
+                raise ValueError(f"{skey} has no effect when solver='direct'")
+    if params["evaluate_only"]:
+        ignored = sorted(
+            k for k in raw if k != "evaluate_only" and params[k] != DEFAULT_PARAMS.get(k)
+        )
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}"
+            )
     return params
+
+
+validate_params = _validate_params
 
 
 def select_non_ancestral_negatives(
@@ -164,18 +200,21 @@ def prepare_composite_graph(
     *,
     network_weights: Sequence[float] | np.ndarray | None = None,
     normalize_networks: bool = False,
+    normalize_composite: bool = False,
+    top_k: int | None = None,
 ) -> tuple[sp.csr_matrix, np.ndarray]:
     """Symmetrize and combine one or more input networks into a single FastSinkSource graph."""
     if len(networks) < 1:
         raise ValueError("At least one network is required")
-    clean = [sanitize_network(net, top_k=None, normalize=normalize_networks) for net in networks]
-    if len(clean) == 1:
+    eff_top_k = top_k if top_k else None
+    clean = [sanitize_network(net, top_k=eff_top_k, normalize=normalize_networks) for net in networks]
+    if len(clean) == 1 and not normalize_composite:
         return clean[0], np.ones(1, dtype=np.float64)
     if network_weights is not None:
         w = validate_precomputed_weights(network_weights, len(clean))
     else:
         w = np.full(len(clean), 1.0 / len(clean), dtype=np.float64)
-    return combine_networks(clean, w, normalize_composite=False), w
+    return combine_networks(clean, w, normalize_composite=normalize_composite), w
 
 
 def build_transition_matrix(weights: sp.spmatrix, *, lambda_sink: float = 1.0) -> sp.csr_matrix:
@@ -389,6 +428,8 @@ class FastSinkSource:
             networks,
             network_weights=supplied,
             normalize_networks=self.params["normalize_networks"],
+            normalize_composite=self.params["normalize_composite"],
+            top_k=self.params["top_k"],
         )
         transition = build_transition_matrix(composite, lambda_sink=self.params["lambda_sink"])
 
@@ -477,13 +518,55 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         JSON-serializable summary dictionary with input counts, convergence statistics, timing,
         hardware metadata, optional evaluation diagnostics and explicit method limitations.
     """
-    _check_no_train()
     started = time.perf_counter()
     root_path = Path(root)
     out_path = Path(out)
     out_path.mkdir(parents=True, exist_ok=True)
 
     params = _validate_params(config)
+    if params["evaluate_only"]:
+        pred_path = out_path / "predictions.npz"
+        if not pred_path.is_file():
+            alt = root_path / f"{aspect}_predictions.npz"
+            if alt.is_file():
+                pred_path = alt
+            else:
+                raise FileNotFoundError(
+                    f"evaluate_only=True requires {pred_path} or {alt}"
+                )
+        with np.load(pred_path, allow_pickle=False) as pz:
+            q_ids = [str(x) for x in pz["ids"].tolist()]
+            terms_saved = [str(x) for x in pz["terms"].tolist()]
+            scores_saved = np.asarray(pz["scores"], dtype=np.float64)
+        dataset_rep = load_inputs(root_path, aspect)
+        metrics_rep = (
+            evaluate_predictions(dataset_rep.test_labels, scores_saved)
+            if dataset_rep.test_labels is not None
+            else None
+        )
+        serializable_rep = {
+            k: (list(v) if isinstance(v, (np.ndarray, tuple)) else v) for k, v in params.items()
+        }
+        summary_rep: dict[str, Any] = {
+            "method": "fastsinksource",
+            "protocol": "reference",
+            "aspect": aspect,
+            "mode": "evaluate_only",
+            "params": serializable_rep,
+            "counts": {"test_proteins": len(q_ids), "terms": len(terms_saved)},
+            "metrics": metrics_rep,
+            "timing_seconds": float(time.perf_counter() - started),
+            "outputs": ["summary.json"],
+            "limitations": [
+                "Replay mode (evaluate_only=True): rescored pre-existing predictions.npz without graph propagation."
+            ],
+        }
+        (out_path / "summary.json").write_text(
+            json.dumps(summary_rep, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        return summary_rep
+
+    _check_no_train()
     dataset = load_inputs(root_path, aspect)
 
     supplied_weights = params.get("network_weights")
@@ -493,6 +576,8 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         dataset.networks,
         network_weights=supplied_weights,
         normalize_networks=params["normalize_networks"],
+        normalize_composite=params["normalize_composite"],
+        top_k=params["top_k"],
     )
 
     node_index = {p: i for i, p in enumerate(dataset.nodes.tolist())}
@@ -575,6 +660,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         "protocol": "reference",
         "variant": variant,
         "aspect": aspect,
+        "mode": "propagate",
         "params": serializable_params,
         "counts": {
             "nodes": int(dataset.nodes.size),

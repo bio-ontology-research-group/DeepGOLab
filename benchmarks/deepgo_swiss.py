@@ -101,11 +101,11 @@ def prepare(root, out):
                 np.savez(out / f"{a}_{split}.npz", ids=ids, ngrams=ngrams, ppi=ppi, labels=y, outside=outside)
 
 
-def compare(a, x, labels, outside):
+def compare(a, x, labels, outside, *, rounded=True):
     if x.shape != labels.shape or not np.isfinite(x).all() or (x < 0).any() or (x > 1).any():
         raise ValueError("Expected one finite probability per test label")
     target = dict(zip(METRICS, PAPER[a], strict=True))
-    values = scores(x, labels.astype(bool), outside, rounded=True)
+    values = scores(x, labels.astype(bool), outside, rounded=rounded)
     return dict(
         rows=len(x),
         terms=x.shape[1],
@@ -146,6 +146,7 @@ if __name__ == "__main__":
     p.add_argument("--aspect", choices=list(PAPER), required=False)
     p.add_argument("--scores", type=Path)
     p.add_argument("--zero-ppi", action="store_true", help="Diagnostic for the released models only")
+    p.add_argument("--unrounded", action="store_true")
     args = p.parse_args()
     if args.action == "score" and (args.aspect is None or args.scores is None):
         p.error("score requires --scores and --aspect")
@@ -166,4 +167,15 @@ if __name__ == "__main__":
         )
     else:
         with np.load(args.out / f"{args.aspect}_test.npz") as d:
-            print(json.dumps(compare(args.aspect, np.load(args.scores), d["labels"], d["outside"]), indent=2))
+            print(
+                json.dumps(
+                    compare(
+                        args.aspect,
+                        np.load(args.scores),
+                        d["labels"],
+                        d["outside"],
+                        rounded=not args.unrounded,
+                    ),
+                    indent=2,
+                )
+            )

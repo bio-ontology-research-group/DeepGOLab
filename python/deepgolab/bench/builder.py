@@ -339,7 +339,7 @@ def build(recipe, out, *, cache=None, root=None, trust_plugins=False):
             report = published(spec, dest, cache)
         elif spec["kind"] == "custom":
             report = _custom(spec, base, work, dest, Path(cache) if cache else data_root() / "features")
-        elif spec["kind"] == "native":
+        elif spec["kind"] in ("native", "supplied"):
             from .native import build_native
 
             report = build_native(spec, root, dest, hashes)

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import copy
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -23,16 +23,20 @@ from torch import nn
 from torch.nn import functional as F
 
 from .mashup import (
+    _validate_common_svm_and_replay_params,
     check_training_allowed,
     evaluate_saved_predictions,
     load_aspect_annotations,
     load_multinetwork_inputs,
     minmax_scale_columns,
     prepare_adjacency,
-    resolve_params,
     save_method_outputs,
     select_and_evaluate_svm,
 )
+
+MDA_ACTIVATIONS: tuple[str, ...] = ("sigmoid", "relu", "tanh", "elu")
+MDA_LOSSES: tuple[str, ...] = ("bce", "mse")
+MDA_OPTIMIZERS: tuple[str, ...] = ("sgd", "adam", "adamw")
 
 DEFAULT_PARAMS: dict[str, Any] = {
     "walk_steps": 3,
@@ -40,27 +44,159 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "branch_dim": 2000,
     "shared_dims": [],
     "bottleneck_dim": 600,
+    "activation": "sigmoid",
+    "loss": "bce",
     "noise_factor": 0.5,
     "noise_std": 1.0,
     "epochs": 80,
     "batch_size": 64,
     "learning_rate": 0.01,
     "momentum": 0.9,
+    "nesterov": False,
+    "weight_decay": 0.0,
     "optimizer": "sgd",
     "valid_fraction": 0.2,
     "patience": 5,
     "min_delta": 0.0001,
+    "scale_embeddings": True,
     "svm_kernel": "rbf",
     "svm_c_grid": [0.1, 1.0, 10.0, 100.0],
     "svm_gamma_grid": [0.001, 0.01, 0.1, 1.0],
     "cv_folds": 5,
     "top_k_f1": 3,
+    "decision_threshold": 0.5,
     "split": "auto",
     "use_precomputed_embeddings": False,
     "evaluate_only": False,
     "device": "cpu",
     "seed": 123,
 }
+
+_MDA_ONLY_KEYS: tuple[str, ...] = (
+    "walk_steps",
+    "alpha",
+    "branch_dim",
+    "shared_dims",
+    "activation",
+    "loss",
+    "noise_factor",
+    "noise_std",
+    "epochs",
+    "batch_size",
+    "learning_rate",
+    "momentum",
+    "nesterov",
+    "weight_decay",
+    "optimizer",
+    "valid_fraction",
+    "patience",
+    "min_delta",
+)
+
+
+def _mda_act(x: torch.Tensor, name: str) -> torch.Tensor:
+    if name == "sigmoid":
+        return torch.sigmoid(x)
+    if name == "relu":
+        return F.relu(x)
+    if name == "tanh":
+        return torch.tanh(x)
+    if name == "elu":
+        return F.elu(x)
+    raise ValueError(f"Unsupported deepNF activation {name!r}; expected one of {MDA_ACTIVATIONS}")
+
+
+def validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Strictly validate deepNF configuration keys, types, domains, and no-op combinations."""
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
+    raw = dict(config or {})
+    unknown = sorted(set(raw) - set(DEFAULT_PARAMS))
+    if unknown:
+        raise ValueError(f"Unknown configuration parameters: {unknown}")
+    merged: dict[str, Any] = {k: (list(v) if isinstance(v, list) else v) for k, v in DEFAULT_PARAMS.items()}
+    merged.update(raw)
+    _validate_common_svm_and_replay_params(merged, raw, DEFAULT_PARAMS)
+
+    if not isinstance(merged["nesterov"], bool):
+        raise ValueError(f"nesterov must be a boolean, got {merged['nesterov']!r}")
+
+    for pos_int in ("walk_steps", "branch_dim", "bottleneck_dim", "epochs", "batch_size"):
+        v = merged[pos_int]
+        if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+            raise ValueError(f"{pos_int} must be a positive integer, got {v!r}")
+
+    if isinstance(merged["patience"], bool) or not isinstance(merged["patience"], int) or merged["patience"] < 0:
+        raise ValueError("patience must be a non-negative integer")
+
+    sdims = merged["shared_dims"]
+    if isinstance(sdims, (str, bytes)) or not isinstance(sdims, Sequence):
+        raise ValueError("shared_dims must be a list of positive integers")
+    clean_sdims: list[int] = []
+    for d in sdims:
+        if isinstance(d, bool) or not isinstance(d, int) or d < 1:
+            raise ValueError(f"shared_dims entries must be positive integers, got {d!r}")
+        clean_sdims.append(int(d))
+    merged["shared_dims"] = clean_sdims
+
+    for fkey in (
+        "alpha",
+        "noise_factor",
+        "noise_std",
+        "learning_rate",
+        "momentum",
+        "weight_decay",
+        "valid_fraction",
+        "min_delta",
+    ):
+        v = merged[fkey]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(float(v)):
+            raise ValueError(f"{fkey} must be a finite number, got {v!r}")
+        merged[fkey] = float(v)
+
+    if not (0.0 < merged["alpha"] <= 1.0):
+        raise ValueError("alpha must lie in (0, 1]")
+    if merged["noise_factor"] < 0.0 or merged["noise_std"] < 0.0:
+        raise ValueError("noise_factor and noise_std must be >= 0")
+    if merged["learning_rate"] <= 0.0:
+        raise ValueError("learning_rate must be > 0")
+    if not (0.0 <= merged["momentum"] < 1.0):
+        raise ValueError("momentum must lie in [0, 1)")
+    if merged["weight_decay"] < 0.0:
+        raise ValueError("weight_decay must be >= 0")
+    if not (0.0 <= merged["valid_fraction"] < 1.0):
+        raise ValueError("valid_fraction must lie in [0, 1)")
+    if merged["min_delta"] < 0.0:
+        raise ValueError("min_delta must be >= 0")
+
+    if merged["activation"] not in MDA_ACTIVATIONS:
+        raise ValueError(f"activation must be one of {MDA_ACTIVATIONS}, got {merged['activation']!r}")
+    if merged["loss"] not in MDA_LOSSES:
+        raise ValueError(f"loss must be one of {MDA_LOSSES}, got {merged['loss']!r}")
+    opt_key = str(merged["optimizer"]).lower()
+    if opt_key not in MDA_OPTIMIZERS:
+        raise ValueError(f"optimizer must be one of {MDA_OPTIMIZERS}, got {merged['optimizer']!r}")
+    merged["optimizer"] = opt_key
+    if not isinstance(merged["device"], str) or not merged["device"].strip():
+        raise ValueError("device must be a non-empty string")
+
+    if opt_key != "sgd":
+        if "momentum" in raw and merged["momentum"] != DEFAULT_PARAMS["momentum"]:
+            raise ValueError(f"momentum only applies when optimizer='sgd', not {opt_key!r}")
+        if "nesterov" in raw and merged["nesterov"]:
+            raise ValueError(f"nesterov only applies when optimizer='sgd', not {opt_key!r}")
+    elif merged["nesterov"] and merged["momentum"] <= 0.0:
+        raise ValueError("nesterov=True requires momentum > 0")
+
+    if merged["use_precomputed_embeddings"]:
+        ignored = sorted(
+            k for k in _MDA_ONLY_KEYS if k in raw and merged[k] != DEFAULT_PARAMS[k]
+        )
+        if ignored:
+            raise ValueError(
+                f"use_precomputed_embeddings=True skips RWR/MDA fitting and cannot apply {ignored}"
+            )
+    return merged
 
 LIMITATIONS: tuple[str, ...] = (
     "Transductive single-species representation: the Multimodal Deep Autoencoder (MDA) takes "
@@ -174,18 +310,22 @@ class MultimodalAutoencoder(nn.Module):
         branch_dim: int = 2000,
         shared_dims: Sequence[int] = (),
         bottleneck_dim: int = 600,
+        activation: str = "sigmoid",
     ) -> None:
         super().__init__()
         if n_nodes < 1 or n_networks < 1:
             raise ValueError("n_nodes and n_networks must be >= 1")
         if branch_dim < 1 or bottleneck_dim < 1 or any(int(d) < 1 for d in shared_dims):
             raise ValueError("All autoencoder layer dimensions must be >= 1")
+        if activation not in MDA_ACTIVATIONS:
+            raise ValueError(f"Unsupported activation {activation!r}; expected one of {MDA_ACTIVATIONS}")
 
         self.n_nodes = int(n_nodes)
         self.n_networks = int(n_networks)
         self.branch_dim = int(branch_dim)
         self.shared_dims = [int(d) for d in shared_dims]
         self.bottleneck_dim = int(bottleneck_dim)
+        self.activation = str(activation)
 
         self.branch_encoders = nn.ModuleList(
             [nn.Linear(self.n_nodes, self.branch_dim) for _ in range(self.n_networks)]
@@ -217,26 +357,26 @@ class MultimodalAutoencoder(nn.Module):
         )
 
     def encode(self, inputs: Sequence[torch.Tensor]) -> torch.Tensor:
-        """Return shared sigmoid bottleneck embeddings of shape ``(batch, bottleneck_dim)``."""
+        """Return shared bottleneck embeddings of shape ``(batch, bottleneck_dim)``."""
         if len(inputs) != self.n_networks:
             raise ValueError(f"Expected {self.n_networks} network tensors, got {len(inputs)}")
-        branches = [torch.sigmoid(layer(x)) for layer, x in zip(self.branch_encoders, inputs, strict=True)]
+        branches = [_mda_act(layer(x), self.activation) for layer, x in zip(self.branch_encoders, inputs, strict=True)]
         hidden = branches[0] if self.n_networks == 1 else torch.cat(branches, dim=-1)
         for layer in self.shared_encoders:
-            hidden = torch.sigmoid(layer(hidden))
-        return torch.sigmoid(self.bottleneck(hidden))
+            hidden = _mda_act(layer(hidden), self.activation)
+        return _mda_act(self.bottleneck(hidden), self.activation)
 
     def decode(self, z: torch.Tensor) -> list[torch.Tensor]:
-        """Decode bottleneck embeddings into per-network PPMI reconstructions."""
+        """Decode bottleneck embeddings into per-network PPMI reconstructions in ``(0, 1)``."""
         hidden = z
         for layer in self.shared_decoders:
-            hidden = torch.sigmoid(layer(hidden))
+            hidden = _mda_act(layer(hidden), self.activation)
         if self.concat_decoder is not None:
-            hidden = torch.sigmoid(self.concat_decoder(hidden))
+            hidden = _mda_act(self.concat_decoder(hidden), self.activation)
         assert self.branch_decoders is not None
         outputs: list[torch.Tensor] = []
         for dec_layer, out_layer in zip(self.branch_decoders, self.output_layers, strict=True):
-            h_j = torch.sigmoid(dec_layer(hidden))
+            h_j = _mda_act(dec_layer(hidden), self.activation)
             outputs.append(torch.sigmoid(out_layer(h_j)))
         return outputs
 
@@ -251,12 +391,16 @@ def train_autoencoder(
     branch_dim: int = 2000,
     shared_dims: Sequence[int] = (),
     bottleneck_dim: int = 600,
+    activation: str = "sigmoid",
+    loss_name: str = "bce",
     noise_factor: float = 0.5,
     noise_std: float = 1.0,
     epochs: int = 80,
     batch_size: int = 64,
     learning_rate: float = 0.01,
     momentum: float = 0.9,
+    nesterov: bool = False,
+    weight_decay: float = 0.0,
     optimizer_name: str = "sgd",
     valid_fraction: float = 0.2,
     patience: int = 5,
@@ -274,6 +418,8 @@ def train_autoencoder(
         raise ValueError("noise_factor and noise_std must be non-negative")
     if not (0.0 <= valid_fraction < 1.0):
         raise ValueError("valid_fraction must lie in [0, 1)")
+    if loss_name not in MDA_LOSSES:
+        raise ValueError(f"Unsupported loss {loss_name!r}; expected one of {MDA_LOSSES}")
 
     n_nodes = ppmi_matrices[0].shape[0]
     n_nets = len(ppmi_matrices)
@@ -290,17 +436,28 @@ def train_autoencoder(
         branch_dim=branch_dim,
         shared_dims=shared_dims,
         bottleneck_dim=bottleneck_dim,
+        activation=activation,
     ).to(dev)
 
     opt_key = optimizer_name.lower()
     if opt_key == "sgd":
         opt: torch.optim.Optimizer = torch.optim.SGD(
-            model.parameters(), lr=float(learning_rate), momentum=float(momentum), nesterov=False
+            model.parameters(),
+            lr=float(learning_rate),
+            momentum=float(momentum),
+            nesterov=bool(nesterov),
+            weight_decay=float(weight_decay),
         )
     elif opt_key == "adam":
-        opt = torch.optim.Adam(model.parameters(), lr=float(learning_rate))
+        opt = torch.optim.Adam(
+            model.parameters(), lr=float(learning_rate), weight_decay=float(weight_decay)
+        )
+    elif opt_key == "adamw":
+        opt = torch.optim.AdamW(
+            model.parameters(), lr=float(learning_rate), weight_decay=float(weight_decay)
+        )
     else:
-        raise ValueError(f"Unsupported optimizer {optimizer_name!r}; expected 'sgd' or 'adam'")
+        raise ValueError(f"Unsupported optimizer {optimizer_name!r}; expected one of {MDA_OPTIMIZERS}")
 
     clean = [np.clip(np.asarray(m, dtype=np.float32), 0.0, 1.0) for m in ppmi_matrices]
     noisy = [
@@ -324,11 +481,14 @@ def train_autoencoder(
     clean_tensors = [torch.as_tensor(m, dtype=torch.float32, device=dev) for m in clean]
     noisy_tensors = [torch.as_tensor(m, dtype=torch.float32, device=dev) for m in noisy]
 
-    def bce_sum(recons: Sequence[torch.Tensor], targets: Sequence[torch.Tensor]) -> torch.Tensor:
-        losses = [
-            F.binary_cross_entropy(r_j, t_j, reduction="mean")
-            for r_j, t_j in zip(recons, targets, strict=True)
-        ]
+    def recon_loss_sum(recons: Sequence[torch.Tensor], targets: Sequence[torch.Tensor]) -> torch.Tensor:
+        if loss_name == "mse":
+            losses = [F.mse_loss(r_j, t_j, reduction="mean") for r_j, t_j in zip(recons, targets, strict=True)]
+        else:
+            losses = [
+                F.binary_cross_entropy(r_j, t_j, reduction="mean")
+                for r_j, t_j in zip(recons, targets, strict=True)
+            ]
         return torch.stack(losses).sum()
 
     best_loss = float("inf")
@@ -350,7 +510,7 @@ def train_autoencoder(
             x_clean = [t[batch_idx] for t in clean_tensors]
             opt.zero_grad(set_to_none=True)
             recons, _ = model(x_noisy)
-            loss = bce_sum(recons, x_clean)
+            loss = recon_loss_sum(recons, x_clean)
             loss.backward()
             opt.step()
             bs = int(batch_idx.numel())
@@ -366,7 +526,7 @@ def train_autoencoder(
             with torch.no_grad():
                 val_idx = torch.as_tensor(val_rows, dtype=torch.long, device=dev)
                 v_recons, _ = model([t[val_idx] for t in noisy_tensors])
-                monitored = float(bce_sum(v_recons, [t[val_idx] for t in clean_tensors]).item())
+                monitored = float(recon_loss_sum(v_recons, [t[val_idx] for t in clean_tensors]).item())
         else:
             monitored = final_train_loss
 
@@ -405,7 +565,8 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
     started = time.time()
     root_path, out_path = Path(root), Path(out)
     out_path.mkdir(parents=True, exist_ok=True)
-    params = resolve_params(config, DEFAULT_PARAMS)
+    raw_cfg = dict(config or {})
+    params = validate_params(raw_cfg)
 
     if bool(params["evaluate_only"]):
         return evaluate_saved_predictions(
@@ -431,6 +592,10 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
                 if "network_names" in z
                 else ["precomputed"]
             )
+        if "bottleneck_dim" in raw_cfg and embeddings.shape[1] != int(params["bottleneck_dim"]):
+            raise ValueError(
+                f"Configured bottleneck_dim={params['bottleneck_dim']} does not match precomputed embeddings width {embeddings.shape[1]}"
+            )
         edges_by_net: dict[str, int] = {}
         isolated_by_net: dict[str, int] = {}
     else:
@@ -454,12 +619,16 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             branch_dim=int(params["branch_dim"]),
             shared_dims=[int(d) for d in params["shared_dims"]],
             bottleneck_dim=int(params["bottleneck_dim"]),
+            activation=str(params["activation"]),
+            loss_name=str(params["loss"]),
             noise_factor=float(params["noise_factor"]),
             noise_std=float(params["noise_std"]),
             epochs=int(params["epochs"]),
             batch_size=int(params["batch_size"]),
             learning_rate=float(params["learning_rate"]),
             momentum=float(params["momentum"]),
+            nesterov=bool(params["nesterov"]),
+            weight_decay=float(params["weight_decay"]),
             optimizer_name=str(params["optimizer"]),
             valid_fraction=float(params["valid_fraction"]),
             patience=int(params["patience"]),
@@ -468,7 +637,9 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             seed=int(params["seed"]),
         )
 
-    scaled_embeddings = minmax_scale_columns(embeddings)
+    scaled_embeddings = (
+        minmax_scale_columns(embeddings) if bool(params["scale_embeddings"]) else embeddings.copy()
+    )
     annot = load_aspect_annotations(root_path, aspect, proteins)
     svm_result = select_and_evaluate_svm(
         scaled_embeddings,
@@ -487,6 +658,11 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         "method": "deepnf",
         "protocol": "reference",
         "aspect": str(aspect),
+        "mode": (
+            "precomputed_embeddings_svm"
+            if bool(params["use_precomputed_embeddings"])
+            else "train_and_predict"
+        ),
         "split_mode": str(svm_result["split_mode"]),
         "embedding_mode": (
             "precomputed"

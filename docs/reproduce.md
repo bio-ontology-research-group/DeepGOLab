@@ -2,6 +2,28 @@
 
 Run these commands in a trusted DeepGO Lab checkout with the matching Python package. The [catalogue](../reproductions/catalog.yaml) names the model recipe, stages and inputs for each run. Some entries call Python adapters from this checkout. A separate [location file](../reproductions/inputs.example.yaml) maps input names to local files or directories. Relative paths start at the location file. You only need the keys for the selected run.
 
+## Inspect or change a method
+
+```bash
+deepgolab reproduce deepgose --describe
+deepgolab reproduce deepgose-released --describe
+```
+
+The plan selects stages and data inputs. The configuration supplies parameters to the components. The benchmark section expands the named dataset and split. Neither command opens the dataset. A single `run` stage can fit a classifier or perform a lookup. Check the method’s parameters and the [coverage guide](recipe-coverage.md). A comparison with archived predictions establishes scoring parity only.
+
+Keep an edited copy under `recipes/` with the same file name so the catalogue can check its method and protocol. For example, to test a three-member DeepGO-SE ensemble, change `ensemble.keep` to 3 in the copy. Leave the training seeds alone to keep the same candidate set.
+
+```bash
+mkdir -p recipes/local
+cp recipes/methods/deepgose.yaml recipes/local/deepgose.yaml
+# Edit recipes/local/deepgose.yaml before continuing.
+deepgolab reproduce deepgose --recipe recipes/local/deepgose.yaml --describe
+deepgolab reproduce deepgose --recipe recipes/local/deepgose.yaml --inputs se-inputs.yaml \
+  --out runs-three --stage prepare --aspect mf
+```
+
+Use the same override at every stage. The runner records the plan and configuration in `recipe.json` and refuses to mix different configurations, including parallel ensemble members, in the same run directory. For a different protocol, use the [method entry point](methods.md) or [build a new predictor](tutorial.md). Follow the [DeepGO-SE walkthrough](methods.md#deepgo-se) to prepare the inputs and run training.
+
 ## Start with a baseline
 
 Install [from source](../README.md#install-from-source), including DIAMOND for this example. The command below builds the frozen benchmark from the recipe, runs the predictors without reading a cache of earlier predictions and checks the paper targets.

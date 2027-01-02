@@ -8,16 +8,20 @@ import torch
 from torch import nn
 
 
-def incoming(graph, top):
-    """Keep the strongest row edges, then follow the release's asymmetric degree order."""
+def incoming(graph, top, *, normalization="asymmetric", self_loop=1.0):
+    """Keep the strongest row edges, then normalize with the requested degree order."""
     if (
         graph.shape[0] != graph.shape[1]
         or top <= 0
+        or not np.isfinite(self_loop)
+        or self_loop <= 0
         or not np.isfinite(graph.data).all()
         or (graph.data < 0).any()
     ):
-        raise ValueError("Expected square nonnegative interaction matrix and positive fan-in")
-    graph = (graph + sp.eye(graph.shape[0], format="csr")).tocsr()
+        raise ValueError("Expected square nonnegative interaction matrix, positive self-loop and positive fan-in")
+    if normalization not in ("asymmetric", "symmetric", "row", "none"):
+        raise ValueError(f"Unsupported graph normalization {normalization!r}")
+    graph = (graph + sp.eye(graph.shape[0], format="csr") * float(self_loop)).tocsr()
     graph.sort_indices()
     # Stable descending order by (weight, index). Preserve ties at the cutoff exactly.
     col = np.empty(min(graph.nnz, graph.shape[0] * top), dtype=np.int32)
@@ -32,9 +36,17 @@ def incoming(graph, top):
     trimmed = sp.csr_matrix((values[: ends[-1]], col[: ends[-1]], ends), shape=graph.shape)
     if (trimmed.diagonal() <= 0).any():
         raise ValueError("Missing residual edge after trimming")
-    left = np.asarray(trimmed.sum(axis=0)).ravel() ** -0.5
-    right = np.asarray(trimmed.sum(axis=1)).ravel() ** -0.5
-    return (sp.diags(left) @ trimmed @ sp.diags(right)).astype("f4").tocsr()
+    if normalization == "asymmetric":
+        left = np.asarray(trimmed.sum(axis=0)).ravel() ** -0.5
+        right = np.asarray(trimmed.sum(axis=1)).ravel() ** -0.5
+        return (sp.diags(left) @ trimmed @ sp.diags(right)).astype("f4").tocsr()
+    if normalization == "symmetric":
+        deg = np.asarray(trimmed.sum(axis=1)).ravel() ** -0.5
+        return (sp.diags(deg) @ trimmed @ sp.diags(deg)).astype("f4").tocsr()
+    if normalization == "row":
+        inv = np.asarray(trimmed.sum(axis=1)).ravel() ** -1.0
+        return (sp.diags(inv) @ trimmed).astype("f4").tocsr()
+    return trimmed.astype("f4").tocsr()
 
 
 def neighbourhood(graph, features, nodes, depth):
@@ -55,16 +67,45 @@ def neighbourhood(graph, features, nodes, depth):
     return [(x.indices.astype("i8"), x.indptr.astype("i8"), x.data.astype("f4")), *reversed(blocks)]
 
 
-class InteractionNetwork(nn.Module):
-    """Domain embeddings followed by residual graph convolutions and independent term logits."""
+ACTIVATIONS = {
+    "relu": torch.relu,
+    "elu": nn.functional.elu,
+    "gelu": nn.functional.gelu,
+    "silu": nn.functional.silu,
+    "tanh": torch.tanh,
+}
 
-    def __init__(self, domains, terms, hidden=512, depth=2, dropout=0.5):
+
+class InteractionNetwork(nn.Module):
+    """Domain embeddings followed by optional graph convolutions and independent term logits."""
+
+    def __init__(
+        self,
+        domains,
+        terms,
+        hidden=512,
+        depth=2,
+        dropout=0.5,
+        *,
+        residual=True,
+        activation="relu",
+        input_pooling="sum",
+    ):
         super().__init__()
-        self.domains = nn.EmbeddingBag(domains, hidden, mode="sum", include_last_offset=True)
+        if depth < 0:
+            raise ValueError("depth must be nonnegative")
+        if activation not in ACTIVATIONS:
+            raise ValueError(f"Unsupported activation {activation!r}")
+        if input_pooling not in ("sum", "mean", "max"):
+            raise ValueError(f"Unsupported input pooling {input_pooling!r}")
+        self.domains = nn.EmbeddingBag(domains, hidden, mode=input_pooling, include_last_offset=True)
         self.bias = nn.Parameter(torch.zeros(hidden))
         self.layers = nn.ModuleList(nn.Linear(hidden, hidden) for _ in range(depth))
         self.head = nn.Linear(hidden, terms)
         self.dropout = nn.Dropout(dropout)
+        self.residual = bool(residual)
+        self.act = ACTIVATIONS[activation]
+        self.input_pooling = input_pooling
         for layer in [self.domains, *self.layers, self.head]:
             nn.init.xavier_uniform_(layer.weight)
 
@@ -74,13 +115,21 @@ class InteractionNetwork(nn.Module):
         device = self.bias.device
 
         def move(block):
-            return (torch.as_tensor(array, device=device) for array in block)
+            return list(torch.as_tensor(array, device=device) for array in block)
 
-        h = self.dropout(torch.relu(self.domains(*move(blocks[0])) + self.bias))
+        first = move(blocks[0])
+        if self.input_pooling != "sum":
+            if len(first) == 3 and not torch.all(first[2] == 1):
+                raise ValueError(f"input_pooling={self.input_pooling!r} requires binary/unit feature weights")
+            raw = self.domains(first[0], first[1])
+        else:
+            raw = self.domains(*first)
+        h = self.dropout(self.act(raw + self.bias))
         for layer, block in zip(self.layers, blocks[1:], strict=True):
             edges, offsets, weights, own = move(block)
             aggregated = nn.functional.embedding_bag(
                 edges, h, offsets, mode="sum", per_sample_weights=weights, include_last_offset=True
             )
-            h = h[own] + self.dropout(torch.relu(layer(aggregated)))
+            updated = self.dropout(self.act(layer(aggregated)))
+            h = h[own] + updated if self.residual else updated
         return self.head(h)

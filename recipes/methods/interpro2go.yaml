@@ -15,3 +15,5 @@ params:
   max_evalue: -1.0
   combine: max
   min_train_proteins: 1
+  min_empirical_prob: 0.0
+  evaluate_only: false

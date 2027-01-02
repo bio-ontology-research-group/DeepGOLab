@@ -15,6 +15,7 @@ from deepgolab.datasets._unpickle import Unpickler
 from deepgolab.metrics import deepgo_eval
 from deepgolab.nn.predictor import NeuralPredictor
 from deepgolab.ontology import Ontology
+from deepgolab.pugo_config import normalize_pugo_dict
 from deepgolab.recipe import DEEPGO_RELATIONS
 from deepgolab.types import ProteinTermMatrix, TermSpace
 
@@ -86,25 +87,34 @@ def propagate(values, descendants):
     return result.T
 
 
-def score(values, space, truth, go):
-    scores = np.where(values >= 0.01, values, 0)
+def score(values, space, truth, go, *, floor=0.01):
+    scores = np.where(values >= floor, values, 0) if floor > 0 else values
     pred = ProteinTermMatrix(truth.proteins, space, scores)
     rows = deepgo_eval(pred, truth, go, propagate_pred=False, propagate_truth=False, dense_zero=True)
     row = rows.row(0, named=True)
     return {k: row[k] for k in ("fmax", "fmax_threshold", "aupr", "n_proteins")}
 
 
-def test_inputs(root, aspect):
-    cfg = yaml.safe_load((HERE.parent / "recipes/pugo/similarity.yaml").read_text())
+def load_pugo_cfg(recipe=None):
+    raw = yaml.safe_load((recipe or HERE.parent / "recipes/pugo/similarity.yaml").read_text())
+    if not isinstance(raw, dict):
+        raise ValueError("Invalid PU-GO recipe YAML")
+    clean = {k: v for k, v in raw.items() if k not in ("method", "protocol")}
+    return normalize_pugo_dict(clean)
+
+
+def test_inputs(root, aspect, recipe=None):
+    cfg = load_pugo_cfg(recipe)
     go = Ontology.load(root / "go-basic.obo", relations=DEEPGO_RELATIONS)
     path = root / aspect
     names = frame_columns(path / "terms.pkl")["gos"]
     assert len(names) == cfg["aspects"][aspect]["terms"] == len(set(names))
     space = TermSpace(go.release_id, names)
     frame = read_frame(path / "test_data.pkl")
+    expected_dim = cfg["network"]["featurizer"]["shape"][0]
     features = torch.from_numpy(np.stack(frame.esm2))
     if (
-        features.shape != (len(frame), 5120)
+        features.shape != (len(frame), expected_dim)
         or not torch.isfinite(features).all()
         or not frame.proteins.is_unique
     ):
@@ -122,14 +132,30 @@ def test_inputs(root, aspect):
 
 
 @torch.no_grad()
-def replay(root, aspect, out):
-    cfg, go, space, features, truth = test_inputs(root, aspect)
+def replay(root, aspect, out, *, recipe=None, report_mode=False):
+    cfg, go, space, features, truth = test_inputs(root, aspect, recipe=recipe)
+    released_ref = load_pugo_cfg(None)
+    if (
+        cfg["network"] != released_ref["network"]
+        or cfg["aspects"][aspect] != released_ref["aspects"][aspect]
+        or cfg.get("loss", "pu_ranking_multi") != "pu_ranking_multi"
+        or cfg.get("baseline", "bce") != "bce"
+    ):
+        raise ValueError(
+            "Released PU-GO checkpoints require the original architecture, aspect terms, and arms"
+        )
+    floor = float(cfg.get("score_floor", 0.01))
+    prop_mode = cfg.get("propagation_mode", "raw_mean")
     path = root / aspect
     tree = propagation(go, space)
     net = NeuralPredictor(**cfg["network"])._build_net(space).eval()
     result = {"aspect": aspect, "test": len(truth.proteins), "terms": len(space), "width": features.shape[1]}
     targets = yaml.safe_load((HERE / "next.yaml").read_text())["pugo"]["targets"]
-    with tarfile.open(path / "models.tar.gz", "r|gz", bufsize=1024**2) as archive:
+    archive_path = path / "models.tar.gz"
+    if not archive_path.is_file():
+        raise FileNotFoundError(f"Released PU-GO checkpoints require {archive_path} from Zenodo 11079885")
+    wanted_members = set(cfg["members"])
+    with tarfile.open(archive_path, "r|gz", bufsize=1024**2) as archive:
         sums = {}
         hashes = {}
         for member in archive:
@@ -138,7 +164,10 @@ def replay(root, aspect, out):
             group, _, num = member.name[:-3].partition("_")
             if group not in ("pu", "mlp") or not num.isdigit():
                 continue
-            if int(num) not in cfg["members"] or member.name in hashes or member.size > 300_000_000:
+            m_id = int(num)
+            if m_id not in wanted_members:
+                continue
+            if member.name in hashes or member.size > 300_000_000:
                 raise ValueError(member.name)
             raw = archive.extractfile(member).read()
             hashes[member.name] = hashlib.sha256(raw).hexdigest()
@@ -154,22 +183,47 @@ def replay(root, aspect, out):
             total, expanded = sums[group]
             total += vals
             expanded += propagate(vals, tree)
-            print(aspect, member.name, flush=True)
+            if not report_mode:
+                print(aspect, member.name, flush=True)
             if all(f"{group}_{i}.th" in hashes for i in cfg["members"]):
                 total /= len(cfg["members"])
                 expanded /= len(cfg["members"])
+                raw_s = score(total, space, truth, go, floor=floor)
+                mtp_s = score(propagate(total, tree), space, truth, go, floor=floor)
+                ptm_s = score(expanded, space, truth, go, floor=floor)
+                target = targets["fmax" if group == "pu" else "mlp_fmax"][aspect]
+                chosen = {"raw_mean": raw_s, "mean_then_propagate": mtp_s, "propagate_then_mean": ptm_s}[
+                    prop_mode
+                ]
                 result[group] = {
-                    "mean_then_propagate": score(propagate(total, tree), space, truth, go),
-                    "propagate_then_mean": score(expanded, space, truth, go),
-                    "raw_mean": score(total, space, truth, go),
-                    "target_fmax": targets["fmax" if group == "pu" else "mlp_fmax"][aspect],
+                    "mean_then_propagate": mtp_s,
+                    "propagate_then_mean": ptm_s,
+                    "raw_mean": raw_s,
+                    "selected_mode": prop_mode,
+                    "selected_scores": chosen,
+                    "target_fmax": target,
+                    "within_tolerance": abs(chosen["fmax"] - target) <= 0.005,
                 }
-                print(result[group], flush=True)
+                if not report_mode:
+                    print(result[group], flush=True)
                 del sums[group], total, expanded
     if sums or not {"pu", "mlp"}.issubset(result):
         raise ValueError("Incomplete ensemble")
     result["checkpoints"] = hashes
+    if report_mode:
+        # Emit comparison-compatible structure (`pu_ranking_multi` & `bce` keys) for `deepgolab method score --released`
+        return {
+            "aspect": aspect,
+            "source": "released",
+            "members": cfg["members"],
+            "propagation_mode": prop_mode,
+            "score_floor": floor,
+            "pu_ranking_multi": result["pu"],
+            "bce": result["mlp"],
+            "checkpoints": hashes,
+        }
     (out / f"pugo-{aspect}.json").write_text(json.dumps(result, indent=2) + "\n")
+    return result
 
 
 if __name__ == "__main__":
@@ -177,6 +231,7 @@ if __name__ == "__main__":
     p.add_argument("root", type=Path)
     p.add_argument("--out", type=Path, default=HERE)
     p.add_argument("--aspects", nargs="+", default=["mf", "cc", "bp"])
+    p.add_argument("--recipe", type=Path)
     args = p.parse_args()
     for aspect in args.aspects:
-        replay(args.root, aspect, args.out)
+        replay(args.root, aspect, args.out, recipe=args.recipe)

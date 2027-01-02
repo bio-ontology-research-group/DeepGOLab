@@ -112,7 +112,7 @@ def test_recipe_yaml_contracts(tmp_path, monkeypatch):
     for name, mod in [("mashup", mashup), ("deepnf", deepnf)]:
         recipe_path = RECIPES / f"{name}.yaml"
         raw = yaml.safe_load(recipe_path.read_text())
-        assert set(raw.keys()) == {"method", "protocol", "params", "benchmark"}
+        assert set(raw.keys()) == {"method", "protocol", "params", "benchmark", "mips_split"}
         assert raw["method"] == name
         assert raw["protocol"] == "reference"
         assert raw["params"] == mod.DEFAULT_PARAMS
@@ -457,9 +457,7 @@ def test_edgelist_tsv_cross_validation_and_precomputed_embeddings(tmp_path, monk
     sp.save_npz(nets_dir / "02_coexpression.npz", sp.csr_matrix(mat2))
 
     # Plain-text BP annotations without split file -> triggers 4-fold cross-validation
-    ann_lines = [f"GENE_{i}\tGO:0008152" for i in range(8)] + [
-        f"GENE_{i}\tGO:0009987" for i in range(8, 16)
-    ]
+    ann_lines = [f"GENE_{i}\tGO:0008152" for i in range(8)] + [f"GENE_{i}\tGO:0009987" for i in range(8, 16)]
     (root / "bp_annotations.tsv").write_text("\n".join(ann_lines) + "\n")
 
     out_cv = tmp_path / "out_cv"

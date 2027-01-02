@@ -119,10 +119,10 @@ def export_hits(directory, aspect, train, test):
     return {p: restored[p] for p in train}, {p: restored[p] for p in test}
 
 
-def predict(z, root, a, terms, queries, export):
-    from deepgolab.methods import load_method
+def predict(z, root, a, terms, queries, export, recipe=None):
+    from deepgolab.paper_profiles import parameters
 
-    params = load_method(Path(__file__).resolve().parents[1] / "recipes/methods/domainpfp.yaml").params
+    params = parameters("domainpfp",recipe)
     import scipy.sparse as sp
     import torch
     from deepgolab.domainpfp import (
@@ -153,13 +153,13 @@ def predict(z, root, a, terms, queries, export):
         raise ValueError("Unexpected test split")
 
     def embed(ids, hits):
-        return compute_protein_embeddings_from_domains(ids, {p: sorted(d) for p, d in hits.items()}, table)[0]
+        return compute_protein_embeddings_from_domains(ids, {p: sorted(d) for p, d in hits.items()}, table,deduplicate_domains=params["deduplicate_domains"],rounding_decimals=params["rounding_decimals"])[0]
 
     col = {t: i for i, t in enumerate(terms)}
     indices = [(i, col[t]) for i, p in enumerate(ids) for t in set(labels[p]) if t in col]
     y = sp.csr_matrix((np.ones(len(indices)), tuple(zip(*indices))), shape=(len(ids), len(terms)))
     # Upstream indexes distance[k] in a zero-based sorted array, retaining ties.
-    k = params["k_neighbors_by_aspect"][a]
+    k = params["k_neighbors"] or params["k_neighbors_by_aspect"][a]
     model = WeightedDomainKNN(
         k_neighbors=k,
         tie_policy=params["tie_policy"],
@@ -171,7 +171,7 @@ def predict(z, root, a, terms, queries, export):
     return np.round(model.predict_scores(embed(queries, test)).astype(float), 6)
 
 
-def report(data, weights=None, export=None):
+def report(data, weights=None, export=None, recipe=None):
     if digest(data) != ARCHIVE:
         raise ValueError("Unexpected Domain-PFP data.zip")
     result = {}
@@ -199,7 +199,7 @@ def report(data, weights=None, export=None):
                     t: math.log2(min((freq[p] for p in parents.get(t, ()) if p in ns), default=c) / c)
                     for t, c in freq.items()
                 }
-                scores = predict(z, weights, a, terms, list(df.proteins), export) if weights else df.preds
+                scores = predict(z, weights, a, terms, list(df.proteins), export,recipe) if weights else df.preds
                 n, obtained = measure(zip(df.prop_annotations, scores, strict=True), terms, vocab, ic)
                 target = values[i::3]
                 result[f"{model}_{a}"] = dict(
@@ -217,9 +217,10 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path)
     parser.add_argument("--from-weights", type=Path)
     parser.add_argument("--export-features", type=Path)
+    parser.add_argument("--recipe",type=Path)
     args = parser.parse_args()
     if args.export_features and not args.from_weights:
         parser.error("Export requires --from-weights")
     print(
-        json.dumps(report(args.archive, args.from_weights, args.export_features), indent=2, allow_nan=False)
+        json.dumps(report(args.archive, args.from_weights, args.export_features, args.recipe), indent=2, allow_nan=False)
     )

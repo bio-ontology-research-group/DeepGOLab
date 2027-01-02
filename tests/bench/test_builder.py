@@ -23,7 +23,7 @@ def test_existing_recipes_use_definitions():
         spec, _ = read_spec(path)
         source = yaml.safe_load(path.read_text())
         assert source["benchmark"] == spec["name"]
-        if spec["kind"] == "published":
+        if spec["kind"] == "published" and "method" not in source:
             recipe = Recipe.load(path)
             assert recipe.dataset.name == spec["dataset"]["name"]
             assert Recipe.model_validate(recipe.as_dict()).as_dict() == recipe.as_dict()
@@ -171,3 +171,35 @@ def test_cross_release_domain_order():
     new = ds(["future", "a"], [1, 1])
     _align_features(old, new)
     assert new.proteins.views["domains"].get(["p"]).toarray().tolist() == [[1, 0]]
+
+
+def test_yeast_method_inputs_share_an_annotated_holdout(tmp_path):
+    import numpy as np
+    from deepgolab.bench.yeast import export
+    from deepgolab.genemania import load_inputs
+    from deepgolab.mashup import load_aspect_annotations, load_multinetwork_inputs
+    from scipy import sparse
+
+    inputs = tmp_path / "inputs"
+    (inputs / "labels").mkdir(parents=True)
+    genes = np.array([f"g{i}" for i in range(11)])
+    y = np.eye(2)[np.arange(11) % 2]
+    y[-1] = 0
+    np.savez(inputs / "labels/level2.npz", genes=genes, terms=["x", "y"], labels=y)
+    for i in range(6):
+        sparse.save_npz(inputs / f"net{i}.npz", sparse.eye(11, format="csr"))
+
+    def build_input(name):
+        spec = load_method(ROOT / f"recipes/methods/{name}.yaml")
+        return export(inputs, tmp_path / name, "level2", name, spec.mips_split)
+
+    gm = load_inputs(build_input("genemania"), "level2")
+    assert len(gm.test_ids) == 2 and len(gm.train_ids) == 8 and len(gm.nodes) == 11
+    for name in ("mashup", "deepnf"):
+        path = build_input(name)
+        net = load_multinetwork_inputs(path)
+        labels = load_aspect_annotations(path, "level2", net.proteins)
+        assert len(net.adjacencies) == 6
+        assert set(genes[labels.test_idx]) == set(gm.test_ids)
+        assert set(genes[labels.train_idx]) == set(gm.train_ids)
+        assert "g10" not in gm.test_ids and "g10" not in gm.train_ids

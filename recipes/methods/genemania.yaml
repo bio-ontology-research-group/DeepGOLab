@@ -1,6 +1,7 @@
 benchmark: yeast-mips
 method: genemania
 protocol: reference
+mips_split: {seed: 4900, test_fraction: 0.2}
 params:
   weighting: auto
   normalize_networks: true
@@ -9,6 +10,8 @@ params:
   reg_scale: 1.0
   negative_mode: all_other_train
   score_scale: unit_interval
+  unknown_query_policy: prior
   solver: cg
   tol: 1.0e-10
   max_iters: 500
+  evaluate_only: false

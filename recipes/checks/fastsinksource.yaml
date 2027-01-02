@@ -1,0 +1,9 @@
+benchmark: fastsinksource-core
+kind: fastsinksource
+# Leave-one-species-out diffusion with curated negatives on the two supplied SSNs.
+alpha: 0.99
+lambda_sink: 0.0
+max_iters: 20
+tol: 0.0
+solver: power
+min_positives: 10

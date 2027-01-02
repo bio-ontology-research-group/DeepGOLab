@@ -1,0 +1,119 @@
+{
+  "deepfri-pdb": {
+    "mf": {
+      "after": {
+        "GearNet Fmax": 0.22307109832763672
+      },
+      "before": {
+        "GearNet Fmax": 0.22307109832763672
+      },
+      "maximum_absolute_difference": 0.0
+    }
+  },
+  "deepgraphgo": {
+    "bp": {
+      "after": {
+        "fmax": 0.3358634825474787
+      },
+      "before": {
+        "fmax": 0.3358634825474787
+      },
+      "maximum_absolute_difference": 0.0
+    },
+    "cc": {
+      "after": {
+        "fmax": 0.6935292804685478
+      },
+      "before": {
+        "fmax": 0.693529280468548
+      },
+      "maximum_absolute_difference": 2.220446049250313e-16
+    },
+    "mf": {
+      "after": {
+        "fmax": 0.6206941045949668
+      },
+      "before": {
+        "fmax": 0.6206941045949667
+      },
+      "maximum_absolute_difference": 1.1102230246251565e-16
+    }
+  },
+  "pugo": {
+    "bp": {
+      "after": {
+        "BCE Fmax": 0.43570214206064284,
+        "PU-GO Fmax": 0.43503207748244355
+      },
+      "before": {
+        "BCE Fmax": 0.43570214206064284,
+        "PU-GO Fmax": 0.43503207748244355
+      },
+      "maximum_absolute_difference": 0.0
+    },
+    "cc": {
+      "after": {
+        "BCE Fmax": 0.7213779304252567,
+        "PU-GO Fmax": 0.7207612239240472
+      },
+      "before": {
+        "BCE Fmax": 0.7213779304252567,
+        "PU-GO Fmax": 0.7207612239240472
+      },
+      "maximum_absolute_difference": 0.0
+    },
+    "mf": {
+      "after": {
+        "BCE Fmax": 0.5285932451630416,
+        "PU-GO Fmax": 0.5270647962471056
+      },
+      "before": {
+        "BCE Fmax": 0.5285932451630416,
+        "PU-GO Fmax": 0.5270647962471056
+      },
+      "maximum_absolute_difference": 0.0
+    }
+  },
+  "tale": {
+    "mf": {
+      "after": {
+        "DIAMONDScore auprc": 0.5069683539520473,
+        "DIAMONDScore fmax": 0.5853324199606535,
+        "TALE auprc": 0.498216094689072,
+        "TALE fmax": 0.5436780434557084,
+        "TALE+ auprc": 0.6001667006482749,
+        "TALE+ fmax": 0.6637014444097326
+      },
+      "before": {
+        "DIAMONDScore auprc": 0.5069683539520473,
+        "DIAMONDScore fmax": 0.5853324199606537,
+        "TALE auprc": 0.498216094689072,
+        "TALE fmax": 0.5436780434557084,
+        "TALE+ auprc": 0.6001667006482749,
+        "TALE+ fmax": 0.6637014444097326
+      },
+      "maximum_absolute_difference": 1.1102230246251565e-16
+    }
+  },
+  "tale-filtered": {
+    "mf": {
+      "after": {
+        "DIAMONDScore auprc": 0.5069683539520473,
+        "DIAMONDScore fmax": 0.5853324199606537,
+        "TALE auprc": 0.5065514332219927,
+        "TALE fmax": 0.5477306612879471,
+        "TALE+ auprc": 0.6042680641450068,
+        "TALE+ fmax": 0.6668862285568675
+      },
+      "before": {
+        "DIAMONDScore auprc": 0.5069683539520473,
+        "DIAMONDScore fmax": 0.5853324199606534,
+        "TALE auprc": 0.5065514332219927,
+        "TALE fmax": 0.5477306612879471,
+        "TALE+ auprc": 0.6042680641450068,
+        "TALE+ fmax": 0.6668862285568675
+      },
+      "maximum_absolute_difference": 2.220446049250313e-16
+    }
+  }
+}

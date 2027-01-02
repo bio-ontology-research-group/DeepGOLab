@@ -30,15 +30,28 @@ def test_known_experiment(path, tmp_path):
         with pytest.raises(ValueError):
             plan(spec, "score", tmp_path, tmp_path, aspect, ROOT)
         return
-    if spec.method in ("deepgozero", "deepgose"):
+    if spec.method == "deepgose":
+        plan(spec, "score", tmp_path, tmp_path, "mf", ROOT, released=True)
+    if spec.method == "deepgozero":
         plan(spec, "score", tmp_path, tmp_path, "mf", ROOT, released=True)
         with pytest.raises(ValueError):
             plan(spec, "score", tmp_path, tmp_path, "mf", ROOT)
         return
     if spec.method == "protnote":
+        if spec.mode == "fit":
+            for step in ("prepare", "train", "predict", "score"):
+                plan(spec, step, tmp_path, tmp_path, "go", ROOT)
+            return
         plan(spec, "score", tmp_path, tmp_path, "go", ROOT, released=True)
         with pytest.raises(ValueError):
             plan(spec, "train", tmp_path, tmp_path, "go", ROOT)
+        return
+    if spec.method in ("clean", "pfresgo") and spec.training.enabled:
+        aspect = "ec" if spec.method == "clean" else "mf"
+        for step in ("prepare", "train", "predict", "score"):
+            plan(spec, step, tmp_path, tmp_path / "out", aspect, ROOT)
+        with pytest.raises(ValueError):
+            plan(spec, "score", tmp_path, tmp_path / "out", aspect, ROOT, released=True)
         return
     if spec.method == "pfresgo":
         for stage in ["prepare", "predict", "score"]:

@@ -56,19 +56,24 @@ def load_release(model, data):
 
 @torch.inference_mode()
 def replay(args, aspect):
-    cfg = yaml.safe_load(args.recipe.read_text())
+    from deepgolab.pugo_config import TaleConfig, strip_tale_defaults
+
+    raw_cfg = yaml.safe_load(args.recipe.read_text())
+    clean_cfg = {k: v for k, v in raw_cfg.items() if k not in ("method", "protocol", "no_hit")}
+    parsed = TaleConfig.model_validate(clean_cfg)
+    cfg = strip_tale_defaults(parsed.model_dump(exclude_none=True))
     path = args.data / f"{aspect}.npz"
     info = json.loads(path.with_suffix(".json").read_text())
     if hashlib.sha256(path.read_bytes()).hexdigest() != info["sha256"]:
         raise ValueError("Unexpected data")
     checks = json.loads((args.export / "checks.json").read_text())
     with np.load(path) as inp:
-        model = TALE(cfg, inp["ancestors"], inp["edges"]).eval()
+        model = TALE(parsed.model_dump(exclude_none=True), inp["ancestors"], inp["edges"]).eval()
         offsets, tokens = inp["test_offsets"], inp["test_tokens"]
         sizes = np.diff(offsets)
-        if sizes.max() > cfg["length"]:
+        if sizes.max() > parsed.length:
             raise ValueError("Test windowing required")
-        pos = np.arange(cfg["length"])
+        pos = np.arange(parsed.length)
         x = np.where(pos < sizes[:, None], tokens[offsets[:-1, None] + pos], 0)
     device = args.device
     x = torch.as_tensor(x, dtype=torch.long, device=device)

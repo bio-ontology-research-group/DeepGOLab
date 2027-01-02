@@ -1,4 +1,4 @@
-"""Prepare the pinned TALE release for cluster training. Exclude test labels from GPU inputs."""
+"""Prepare the pinned TALE release or novel TALE variants for training. Exclude test labels from GPU inputs."""
 
 import argparse
 import hashlib
@@ -9,13 +9,14 @@ from pathlib import Path
 import numpy as np
 import yaml
 from check import HERE, QUEUE, LabelsOnly, pinned
+from deepgolab.pugo_config import validate_tale_config
 
 RECIPE = HERE.parent / "recipes/tale/ours.yaml"
 ALPHABET = "ARNDCEQGHILKMFPSTWYVBOUXZ"
 
 
-def prepare(root, dest, aspect, *, locked_files=False):
-    cfg = yaml.safe_load(RECIPE.read_text())
+def prepare(root, dest, aspect, *, locked_files=False, recipe=None, verify_hparams=True):
+    cfg = validate_tale_config(yaml.safe_load((recipe or RECIPE).read_text()))
     setting = cfg["aspects"][aspect]
     spec = QUEUE["tale"]
     ntrain, ntest, width = spec["counts"][aspect]
@@ -26,36 +27,37 @@ def prepare(root, dest, aspect, *, locked_files=False):
         files[path] = hashlib.sha256(raw).hexdigest()
         return np.load(io.BytesIO(raw), allow_pickle=False) if array else LabelsOnly(io.BytesIO(raw)).load()
 
-    for i, lam in enumerate(setting["regular_lambda"], 1):
-        params = read(f"trained_model/Our_model{i}_{aspect.upper()}O.hparam")
-        expected = {
-            k: cfg[k]
-            for k in (
-                "epochs",
-                "hidden_size",
-                "num_hidden_layers",
-                "num_heads",
-                "filter_size",
-                "joint_similarity_kernel_size",
-                "joint_similarity_filter_size",
+    if verify_hparams:
+        for i, lam in enumerate(setting["regular_lambda"][:3], 1):
+            params = read(f"trained_model/Our_model{i}_{aspect.upper()}O.hparam")
+            expected = {
+                k: cfg[k]
+                for k in (
+                    "epochs",
+                    "hidden_size",
+                    "num_hidden_layers",
+                    "num_heads",
+                    "filter_size",
+                    "joint_similarity_kernel_size",
+                    "joint_similarity_filter_size",
+                )
+            }
+            expected.update(
+                nb_classes=width,
+                batch_size=setting["batch_size"],
+                regular_lambda=lam,
+                MAXLEN=cfg["length"],
+                lr=cfg["learning_rate"],
+                attention_dropout=cfg.get("attention_dropout", cfg["dropout"]),
+                layer_postprocess_dropout=cfg.get("layer_postprocess_dropout", cfg["dropout"]),
+                relu_dropout=cfg.get("relu_dropout", cfg["dropout"]),
+                label_embed=cfg.get("label_embed", True),
+                allow_ffn_pad=cfg.get("allow_ffn_pad", True),
+                vocab_size=cfg.get("vocab_size", len(ALPHABET) + 1),
             )
-        }
-        expected.update(
-            nb_classes=width,
-            batch_size=setting["batch_size"],
-            regular_lambda=lam,
-            MAXLEN=cfg["length"],
-            lr=cfg["learning_rate"],
-            attention_dropout=cfg["dropout"],
-            layer_postprocess_dropout=cfg["dropout"],
-            relu_dropout=cfg["dropout"],
-            label_embed=True,
-            allow_ffn_pad=True,
-            vocab_size=len(ALPHABET) + 1,
-        )
-        for k, v in expected.items():
-            if params[k] != v:
-                raise ValueError(f"Upstream model {i} {aspect} {k}: {params[k]} vs {v}")
+            for k, v in expected.items():
+                if params[k] != v:
+                    raise ValueError(f"Upstream model {i} {aspect} {k}: {params[k]} vs {v}")
 
     base = "data/ours/"
     graph = read(base + aspect + "_go_1.pickle")
@@ -70,8 +72,10 @@ def prepare(root, dest, aspect, *, locked_files=False):
     dest.mkdir(parents=True, exist_ok=True)
     inputs = dict(ancestors=ancestors, edges=edges)
     ids, sequences = {}, {}
+    vocab_limit = cfg.get("vocab_size", len(ALPHABET) + 1) - 1
+    active_alphabet = ALPHABET[:vocab_limit]
     lut = np.zeros(256, dtype=np.uint8)
-    lut[np.frombuffer(ALPHABET.encode(), dtype=np.uint8)] = np.arange(1, len(ALPHABET) + 1)
+    lut[np.frombuffer(active_alphabet.encode(), dtype=np.uint8)] = np.arange(1, len(active_alphabet) + 1)
     for fold, count in (("train", ntrain), ("test", ntest)):
         data = read(base + fold + "_seq_" + aspect)
         labels = read(base + fold + "_label_" + aspect)
@@ -126,6 +130,10 @@ if __name__ == "__main__":
     parser.add_argument("repo", type=Path)
     parser.add_argument("dest", type=Path)
     parser.add_argument("--aspect", choices=("mf", "cc", "bp"))
+    parser.add_argument("--recipe", type=Path, help="Method or TALE recipe YAML")
+    parser.add_argument(
+        "--no-verify-hparams", action="store_true", help="Allow novel hyperparameter variants"
+    )
     parser.add_argument("--locked-files", action="store_true", help="Use the verified extracted release")
     args = parser.parse_args()
     if args.locked_files:
@@ -136,5 +144,12 @@ if __name__ == "__main__":
         spec = definition("tale-ours")
         paths = _paths(args.repo, spec["files"])
         check_inputs(spec, {str(x.relative_to(args.repo)): digest(x) for x in paths})
-    for aspect in ([args.aspect] if args.aspect else ("mf", "cc", "bp")):
-        prepare(args.repo, args.dest, aspect, locked_files=args.locked_files)
+    for aspect in [args.aspect] if args.aspect else ("mf", "cc", "bp"):
+        prepare(
+            args.repo,
+            args.dest,
+            aspect,
+            locked_files=args.locked_files,
+            recipe=args.recipe,
+            verify_hparams=not args.no_verify_hparams,
+        )

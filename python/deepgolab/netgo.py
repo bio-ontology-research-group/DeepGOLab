@@ -60,8 +60,10 @@ from .golabeler import (
     load_precomputed_components,
     normalize_aspect,
     resolve_config,
+    run_ltr_evaluate_only,
     score_sequence_components_from_saved,
     top_k_predictions_per_protein,
+    verify_pretrained_meta,
     write_pipeline_outputs,
 )
 
@@ -110,9 +112,13 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "logistic_min_positive": 2,
     "biophysical_fallback": True,
     "candidate_top_k": 30,
+    "ltr_objective": "rank:pairwise",
     "ltr_max_depth": 4,
     "ltr_n_estimators": 100,
     "ltr_learning_rate": 0.1,
+    "ltr_subsample": 1.0,
+    "ltr_colsample_bytree": 1.0,
+    "ltr_reg_lambda": 1.0,
     "score_transform": "sigmoid",
     "propagate_labels": True,
     "propagate_predictions": True,
@@ -120,21 +126,33 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "min_term_count": 1,
     "seed": 42,
     "pretrained_dir": None,
+    "evaluate_only": False,
 }
 
 
 def resolve_netgo_config(config: Mapping[str, Any] | None) -> dict[str, Any]:
     """Validate NetGO configuration parameters onto defaults."""
+    raw = dict(config or {}) if isinstance(config, Mapping) else {}
     cfg = resolve_config(config, DEFAULT_PARAMS, NETGO_COMPONENTS)
-    if float(cfg["net_knn_homology_max_evalue"]) < 0:
-        raise ValueError("net_knn_homology_max_evalue must be >= 0")
+    for bkey in ("exclude_textmining", "net_knn_only_training_neighbours"):
+        if not isinstance(cfg[bkey], bool):
+            raise ValueError(f"{bkey} must be a boolean, got {cfg[bkey]!r}")
+    ev_hom = cfg["net_knn_homology_max_evalue"]
+    if isinstance(ev_hom, bool) or not isinstance(ev_hom, (int, float)) or not np.isfinite(float(ev_hom)) or float(ev_hom) < 0:
+        raise ValueError("net_knn_homology_max_evalue must be a finite float >= 0")
+    cfg["net_knn_homology_max_evalue"] = float(ev_hom)
+
     scale = cfg["string_score_scale"]
     if scale != "auto":
+        if isinstance(scale, bool) or not isinstance(scale, (int, float)):
+            raise ValueError("string_score_scale must be 'auto' or a positive float")
         scale_val = float(scale)
         if not np.isfinite(scale_val) or scale_val <= 0:
             raise ValueError("string_score_scale must be 'auto' or a positive float")
         cfg["string_score_scale"] = scale_val
 
+    if isinstance(cfg["string_channels"], (str, bytes)) or not isinstance(cfg["string_channels"], Sequence):
+        raise ValueError("string_channels must be a non-empty list of STRING evidence channels")
     canonical_channels: list[str] = []
     for raw_ch in cfg["string_channels"]:
         ch = CHANNEL_ALIASES.get(str(raw_ch).strip().lower(), str(raw_ch).strip().lower())
@@ -147,7 +165,20 @@ def resolve_netgo_config(config: Mapping[str, Any] | None) -> dict[str, Any]:
     if not canonical_channels:
         raise ValueError("string_channels must contain at least one network evidence channel")
     cfg["string_channels"] = canonical_channels
+
+    if "net_knn" not in cfg["components"]:
+        for nkey in (
+            "string_channels",
+            "string_score_scale",
+            "net_knn_homology_max_evalue",
+            "net_knn_only_training_neighbours",
+        ):
+            if nkey in raw and cfg[nkey] != DEFAULT_PARAMS[nkey]:
+                raise ValueError(f"{nkey} has no effect when 'net_knn' is not in components")
     return cfg
+
+
+validate_params = resolve_netgo_config
 
 
 # ---------------------------------------------------------------------------
@@ -646,7 +677,11 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
     root = Path(root)
     out = Path(out)
     asp = normalize_aspect(aspect)
-    cfg = resolve_netgo_config(config)
+    raw_cfg = dict(config or {})
+    cfg = resolve_netgo_config(raw_cfg)
+
+    if bool(cfg["evaluate_only"]):
+        return run_ltr_evaluate_only(root, out, asp, cfg, method_name="netgo", started=started)
 
     pretrained_dir = Path(cfg["pretrained_dir"]) if cfg.get("pretrained_dir") else None
     if pretrained_dir is None:
@@ -659,8 +694,9 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
 
     if pretrained_dir is not None:
         meta = json.loads((pretrained_dir / "model_meta.json").read_text(encoding="utf-8"))
-        if meta.get("method") != "netgo" or meta.get("aspect") != asp:
-            raise ValueError(f"Saved model at {pretrained_dir} does not match netgo/{asp}")
+        verify_pretrained_meta(
+            meta, cfg, raw_cfg, method_name="netgo", aspect=asp, pretrained_dir=pretrained_dir
+        )
         terms = [str(t) for t in meta["terms"]]
         ontology_id = str(meta["ontology"])
         ds_path = find_input_file(root, asp, ("dataset.npz",))
@@ -729,6 +765,10 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
             max_depth=cfg["ltr_max_depth"],
             n_estimators=cfg["ltr_n_estimators"],
             learning_rate=cfg["ltr_learning_rate"],
+            objective=cfg["ltr_objective"],
+            subsample=cfg["ltr_subsample"],
+            colsample_bytree=cfg["ltr_colsample_bytree"],
+            reg_lambda=cfg["ltr_reg_lambda"],
             score_transform=meta["score_transform"],
             seed=cfg["seed"],
         )
@@ -863,6 +903,10 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
         max_depth=cfg["ltr_max_depth"],
         n_estimators=cfg["ltr_n_estimators"],
         learning_rate=cfg["ltr_learning_rate"],
+        objective=cfg["ltr_objective"],
+        subsample=cfg["ltr_subsample"],
+        colsample_bytree=cfg["ltr_colsample_bytree"],
+        reg_lambda=cfg["ltr_reg_lambda"],
         score_transform=cfg["score_transform"],
         seed=cfg["seed"],
     ).fit(ltr_cands, split.ltr_labels)
@@ -919,11 +963,14 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
         },
         "network": network_report,
         "ltr": {
-            "objective": "rank:pairwise",
+            "objective": ranker.objective,
             "candidate_top_k": int(cfg["candidate_top_k"]),
             "max_depth": int(cfg["ltr_max_depth"]),
             "n_estimators": int(cfg["ltr_n_estimators"]),
             "learning_rate": float(cfg["ltr_learning_rate"]),
+            "subsample": float(cfg["ltr_subsample"]),
+            "colsample_bytree": float(cfg["ltr_colsample_bytree"]),
+            "reg_lambda": float(cfg["ltr_reg_lambda"]),
             "score_transform": ranker.score_transform,
             "feature_importances": {
                 comp: round(float(imp), 6) for comp, imp in zip(cfg["components"], ranker.feature_importances)

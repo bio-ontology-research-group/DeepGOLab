@@ -122,6 +122,7 @@ runs:
     stages: [prepare, predict, score]
     aspects: [ec]
     inputs: [clean-split100]
+    released: true
   deepec:
     recipe: recipes/methods/deepec.yaml
     kind: method
@@ -202,6 +203,12 @@ runs:
   deepgose:
     recipe: recipes/methods/deepgose.yaml
     kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [swissprot-go-se]
+  deepgose-released:
+    recipe: recipes/methods/deepgose.yaml
+    kind: method
     stages: [score]
     aspects: [mf, bp, cc]
     inputs: [swissprot-go-se]
@@ -223,7 +230,7 @@ runs:
     recipe: recipes/methods/deepnf.yaml
     kind: method
     stages: [run]
-    aspects: [mf, bp, cc]
+    aspects: [level1, level2, level3]
     inputs: [yeast-mips]
   domainpfp:
     recipe: recipes/methods/domainpfp.yaml
@@ -247,7 +254,7 @@ runs:
     recipe: recipes/methods/genemania.yaml
     kind: method
     stages: [run]
-    aspects: [mf, bp, cc]
+    aspects: [level1, level2, level3]
     inputs: [yeast-mips]
   golabeler:
     recipe: recipes/methods/golabeler.yaml
@@ -277,7 +284,7 @@ runs:
     recipe: recipes/methods/mashup.yaml
     kind: method
     stages: [run]
-    aspects: [mf, bp, cc]
+    aspects: [level1, level2, level3]
     inputs: [yeast-mips]
   netgo:
     recipe: recipes/methods/netgo.yaml
@@ -342,19 +349,19 @@ runs:
     inputs: [papers]
     scope: released demo
   netgo-paper:
-    recipe: recipes/methods/netgo.yaml
+    recipe: recipes/checks/netgo.yaml
     kind: netgo
     stages: *id001
     inputs: [netgo_archive]
     scope: frequency component only
   fastsinksource-paper:
-    recipe: recipes/methods/fastsinksource.yaml
+    recipe: recipes/checks/fastsinksource.yaml
     kind: fastsinksource
     stages: *id001
     inputs: [fastsinksource_data]
     scope: diffusion component only
   wei2go-paper:
-    recipe: recipes/methods/wei2go.yaml
+    recipe: recipes/checks/wei2go.yaml
     kind: wei2go
     stages: *id001
     inputs: [wei_archive]
@@ -405,7 +412,7 @@ runs:
     inputs: [clean-split100, clean_predictions]
     scope: saved released-model outputs
     aspects: [ec]
-    released: false
+    released: true
   pfresgo-replay:
     recipe: recipes/methods/pfresgo.yaml
     kind: method
@@ -439,7 +446,7 @@ runs:
     aspects: [mf, bp, cc]
     released: true
   deepgo-swiss:
-    recipe: recipes/methods/deepgo.yaml
+    recipe: recipes/methods/deepgo-swiss.yaml
     kind: swiss
     stages: [prepare, train, score]
     inputs: [papers]
@@ -529,3 +536,33 @@ runs:
     calibrated: true
     trials: 10
     scope: nested validation with sigmoid calibration
+  protnote-fit:
+    recipe: recipes/methods/protnote-fit.yaml
+    kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [go]
+    inputs: [protnote-training]
+    scope: custom fit on supplied annotated sequences and text vectors
+
+  pfresgo-fit:
+    recipe: recipes/methods/pfresgo-fit.yaml
+    kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [mf, bp, cc]
+    inputs: [pfresgo-nrpdb]
+    scope: fit using supplied ProtT5 and GO vectors
+  clean-fit:
+    recipe: recipes/methods/clean-fit.yaml
+    kind: method
+    stages: [prepare, train, predict, score]
+    aspects: [ec]
+    inputs: [clean-split100]
+    scope: fit the projection on ESM-1b features
+
+  deepnf-yeast:
+    recipe: recipes/benchmarks/deepnf_yeast.yaml
+    kind: method
+    stages: [run]
+    aspects: [level1, level2, level3]
+    inputs: [yeast-mips]
+    scope: alternative yeast autoencoder settings

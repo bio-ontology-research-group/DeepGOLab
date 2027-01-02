@@ -10,12 +10,32 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from deepgolab.deepgo import DeepGONetwork, build_hierarchy
+from deepgolab.deepgo import DeepGONetwork, _apply_activation, build_hierarchy, validate_params
 from deepgolab.deepnf import train_autoencoder
 from torch.nn import functional as F
 
 
 def deepgo(data, out, branch, config, rate):
+    config = validate_params(config)
+    fixed = dict(
+        max_seq_len=1002,
+        ngram_len=3,
+        max_ngrams=1000,
+        pad_mode="pre",
+        strict_sequences=True,
+        ppi_dim=256,
+        use_ppi=True,
+        hierarchical=True,
+        architecture="journal",
+        propagate_train_labels=True,
+        propagate_eval_labels=True,
+        evaluate_only=False,
+    )
+    changed = [k for k, v in fixed.items() if config[k] != v]
+    if changed or not config["val_fraction"]:
+        raise ValueError(
+            f"Archived Swiss-Prot needs a validation fold and fixed inputs and output wiring: {changed}"
+        )
     torch.manual_seed(config["seed"])
     with np.load(data / f"{branch}_terms.npz") as spec:
         hierarchy = build_hierarchy(spec["terms"].tolist(), is_a_edges=spec["is_a_edges"])
@@ -38,10 +58,22 @@ def deepgo(data, out, branch, config, rate):
                 "ppi_dim",
                 "shared_dim",
                 "architecture",
+                "conv_activation",
+                "dense_activation",
+                "weight_init",
             )
         },
     ).cuda()
-    opt = torch.optim.RMSprop(model.parameters(), lr=rate, alpha=0.9, eps=1e-8)
+    options = dict(lr=rate, weight_decay=config["weight_decay"])
+    if config["optimizer"] == "rmsprop":
+        options.update(alpha=config["rmsprop_alpha"], eps=1e-8)
+    optimizer = {
+        "adam": torch.optim.Adam,
+        "adamw": torch.optim.AdamW,
+        "rmsprop": torch.optim.RMSprop,
+        "sgd": torch.optim.SGD,
+    }[config["optimizer"]]
+    opt = optimizer(model.parameters(), **options)
     with np.load(data / f"{branch}_train.npz") as d:
         seq = torch.as_tensor(d["ngrams"], device="cuda", dtype=torch.long)
         net = torch.as_tensor(d["ppi"], device="cuda")
@@ -53,7 +85,7 @@ def deepgo(data, out, branch, config, rate):
 
     def predict(s, p):
         features = torch.cat([model.encode_sequence(s), p], dim=1)
-        raw = model.flat_out(F.relu(model.flat_hidden(features))).sigmoid()
+        raw = model.flat_out(_apply_activation(model.flat_hidden(features), model.dense_activation)).sigmoid()
         return torch.zeros_like(raw).scatter_reduce(1, dest.expand(len(s), -1), raw[:, source], "amax")
 
     def loss(idx):
@@ -71,12 +103,16 @@ def deepgo(data, out, branch, config, rate):
         model.eval()
         with torch.no_grad():
             cur = float(sum(loss(i) * len(i) for i in va.split(batch)) / len(va))
+        if not np.isfinite(cur):
+            raise ValueError("Non-finite validation loss")
         history.append(cur)
         if cur < best:
             best = cur
             best_epoch = epoch + 1
             state = copy.deepcopy(model.state_dict())
         print(branch, rate, epoch + 1, cur, flush=True)
+        if config["patience"] and epoch + 1 - best_epoch >= config["patience"]:
+            break
     model.load_state_dict(state)
     with np.load(data / f"{branch}_test.npz") as t, torch.no_grad():
         s = torch.as_tensor(t["ngrams"], device="cuda", dtype=torch.long)
@@ -103,6 +139,10 @@ def fit_yeast(data, out, cfg):
         matrices,
         device="cuda",
         optimizer_name=cfg["optimizer"],
+        activation=cfg.get("activation", "sigmoid"),
+        loss_name=cfg.get("loss", "bce"),
+        nesterov=cfg.get("nesterov", False),
+        weight_decay=cfg.get("weight_decay", 0.0),
         **{
             k: cfg[k]
             for k in (

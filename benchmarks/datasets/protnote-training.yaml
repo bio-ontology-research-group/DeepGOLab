@@ -1,0 +1,9 @@
+kind: supplied
+name: protnote-training
+methods: [protnote]
+task: go
+protocol: user-supplied train, validation and test proteins
+ontology: label order in label_embeddings.npz
+files: [train.fasta, valid.fasta, test.fasta, label_embeddings.npz]
+adapter: freeze
+scope: supplied sequences and label embeddings

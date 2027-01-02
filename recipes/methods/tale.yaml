@@ -2,3 +2,37 @@ benchmark: tale-ours
 method: tale
 protocol: ours
 no_hit: equation
+name: tale_ours
+seed: 20261227
+epochs: 100
+learning_rate: 0.001
+optimizer: keras_adam
+adam_eps: 1.0e-08
+weight_decay: 0.0
+length: 1000
+vocab_size: 26
+hidden_size: 64
+num_hidden_layers: 6
+num_heads: 2
+filter_size: 64
+joint_similarity_kernel_size: 10
+joint_similarity_filter_size: 10
+dropout: 0.1
+label_embed: true
+allow_ffn_pad: true
+filter_training: none
+inference_window: first
+diamond_threads: 4
+aspects:
+  mf:
+    batch_size: 32
+    regular_lambda: [0.5, 1.0, 10.0]
+    network_weight: 0.4
+  cc:
+    batch_size: 32
+    regular_lambda: [0.5, 1.0, 10.0]
+    network_weight: 0.6
+  bp:
+    batch_size: 16
+    regular_lambda: [1.0, 0.5, 10.0]
+    network_weight: 0.5

@@ -16,6 +16,8 @@ params:
   confidence_threshold: 0.5
   exclude_self: false
   clip_cosine_in_loss: true
+  optimizer: adamw
+  lr_scheduler: cosine
   batch_size: 16
   eval_batch_size: 32
   epochs: 50
@@ -27,4 +29,5 @@ params:
   val_fraction: 0.1
   seed: 42
   train: false
+  evaluate_only: false
   device: cpu

@@ -19,7 +19,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from deepgolab.methods import execute, load_method
+from deepgolab.methods import ReferenceRecipe, execute, load_method
 
 Stage = Literal["run", "prepare", "train", "predict", "score"]
 
@@ -45,7 +45,7 @@ class Run(BaseModel):
     ]
     stages: list[Stage] = Field(min_length=1)
     inputs: list[str] = []
-    aspects: list[Literal["mf", "bp", "cc", "go", "ec"]] = []
+    aspects: list[Literal["mf", "bp", "cc", "go", "ec", "level1", "level2", "level3"]] = []
     scope: str = ""
     released: bool = False
     only: list[str] = []
@@ -207,15 +207,20 @@ def method(run, recipe, dest, stage, paths, aspect, source, member, record):
     if "paused_epoch" in result:
         record["paused_epoch"] = result["paused_epoch"]
     record["comparison"] = result.get("comparison")
+    if result.get("execution_mode"):
+        record["execution_mode"] = result["execution_mode"]
 
 
-def paper(run, recipe, dest, stage, paths, aspect, source, trial):
+def paper(run, recipe, dest, stage, paths, aspect, source, trial, record):
     """Only reviewed repository adapters can be selected by a catalogue."""
     k = run.kind
     root, *rest = paths
 
     def call(script, *args):
         cmd = [sys.executable, "-u", str(source / "benchmarks" / (script + ".py")), *map(str, args)]
+        if k not in ("yeast", "swiss", "tale"):
+            cmd.extend(["--recipe", str(recipe)])
+        record.setdefault("commands", []).append(cmd)
         label = "-".join(str(x) for x in (script, stage, aspect, trial) if x is not None)
         log = dest / (label + ".log")
         with (
@@ -243,10 +248,15 @@ def paper(run, recipe, dest, stage, paths, aspect, source, trial):
                 recipe,
             )
     elif k == "swiss":
+        params = load_method(recipe).params
+        if not params["train"] or params["device"] != "cuda":
+            raise ValueError("DeepGO Swiss archive fits require train: true and device: cuda")
         if stage == "train":
             call("retrain_archives", dest / "prepared", dest / aspect, recipe, "--aspect", aspect)
         else:
             args = ["--aspect", aspect, "--scores", dest / aspect / "scores.npy"] if stage == "score" else []
+            if stage == "score" and not params["round_scores"]:
+                args.append("--unrounded")
             call("deepgo_swiss", root, dest / "prepared", stage, *args)
     elif k == "tale":
         call(
@@ -260,6 +270,8 @@ def paper(run, recipe, dest, stage, paths, aspect, source, trial):
             aspect,
             "--no-hit",
             load_method(recipe).no_hit,
+            "--recipe",
+            recipe,
             "--released",
         )
     elif k == "interpro2go":
@@ -287,6 +299,116 @@ def paper(run, recipe, dest, stage, paths, aspect, source, trial):
         call(script, *paths)
 
 
+def purpose(run, raw):
+    """Summarize the evidence produced by this specific entry."""
+    if "train" in run.stages:
+        return "fresh training"
+    if run.kind == "yeast":
+        return "cross-validation with prepared inputs"
+    if run.kind == "experiment":
+        return "predictor experiment"
+    if run.kind == "wei2go":
+        return "archived curves"
+    if run.kind == "tale" or run.released:
+        if run.stages == ["score"] and raw.get("method") != "deepgose":
+            return "saved predictions or scores"
+        return "inference with released weights"
+    if run.kind in ("dpfunc", "hifinn", "deepec"):
+        return "released example"
+    if run.kind != "method":
+        return "component check"
+    cfg = raw.get("params", {})
+    if cfg.get("evaluate_only"):
+        return "saved predictions or scores"
+    if cfg.get("train"):
+        return "fresh training"
+    if "train" in cfg or cfg.get("pretrained_dir"):
+        return "inference with supplied weights"
+    if raw.get("method") in ("blast2go", "wei2go", "interpro2go"):
+        return "annotation transfer"
+    return "fit or predict from supplied features"
+
+
+def describe(source, run):
+    """Resolve the actual stage selection and configuration without accessing data."""
+    path = (source / run.recipe).resolve()
+    if not path.is_relative_to(source / "recipes"):
+        raise ValueError("Recipe outside checkout")
+    raw = yaml.safe_load(path.read_text())
+    editable = None
+    if run.kind == "experiment":
+        from .recipe import Recipe
+
+        recipe = Recipe.load(path)
+        config = recipe.model_dump(mode="json", exclude_none=True)
+        if run.only:
+            config["predictors"] = [p for p in config["predictors"] if p["id"] in run.only]
+    elif run.kind in ("fastsinksource", "netgo", "wei2go"):
+        from .paper_profiles import profile
+
+        config = profile(run.kind, path).model_dump(mode="json")
+    else:
+        spec = load_method(path)
+        if isinstance(spec, ReferenceRecipe):
+            if (
+                run.kind == "yeast"
+                or run.kind in ("dpfunc", "domainpfp", "hifinn", "gopredsim")
+                or (run.released and spec.method == "deepgo")
+            ):
+                from .paper_profiles import check_archive
+
+                editable = sorted(check_archive(spec))
+        config = spec.model_dump(mode="json", exclude_none=True)
+        if run.kind == "method":
+            from .methods import plan
+
+            for stage in run.stages:
+                for aspect in run.aspects:
+                    plan(
+                        spec,
+                        stage,
+                        Path("."),
+                        Path("out"),
+                        aspect,
+                        source,
+                        released=run.released and stage in ("predict", "score"),
+                    )
+    result = {
+        "purpose": purpose(run, raw),
+        "plan": run.model_dump(mode="json", exclude_defaults=True),
+        "recipe_sha256": digest(path),
+        "configuration": config,
+    }
+    if editable is not None:
+        result["editable_parameters"] = editable
+    if raw.get("benchmark"):
+        from .bench.published import definition
+
+        result["benchmark"] = definition(raw["benchmark"])
+    return result
+
+
+def bind_recipe(dest, run, recipe):
+    """Parallel ensemble members must agree on the recipe before creating artifacts."""
+    from tempfile import NamedTemporaryFile
+
+    identity = {"plan": run.model_dump(mode="json"), "configuration": yaml.safe_load(recipe.read_text())}
+    benchmark = identity["configuration"].get("benchmark")
+    if benchmark:
+        from .bench.published import definition
+
+        identity["benchmark"] = definition(benchmark)
+    path = dest / "recipe.json"
+    with NamedTemporaryFile(mode="w", dir=dest) as f:
+        json.dump(identity, f, sort_keys=True, allow_nan=False, default=str)
+        f.flush()
+        try:
+            os.link(f.name, path)
+        except FileExistsError:
+            if path.read_bytes() != Path(f.name).read_bytes():
+                raise ValueError(f"Recipe changed in {dest}. Choose a fresh --out directory.")
+
+
 def run_one(source, args, run, paths, stage, aspect, trial, code_hash):
     recipe = (source / run.recipe).resolve()
     if not recipe.is_relative_to(source / "recipes"):
@@ -298,6 +420,7 @@ def run_one(source, args, run, paths, stage, aspect, trial, code_hash):
     started = time.time()
     record = dict(
         run=run.model_dump(),
+        purpose=purpose(run, yaml.safe_load(recipe.read_text())),
         recipe_sha256=digest(recipe),
         source_sha256=code_hash,
         stage=stage,
@@ -321,6 +444,12 @@ def run_one(source, args, run, paths, stage, aspect, trial, code_hash):
     except BlockingIOError as exc:
         lock.close()
         raise RuntimeError(f"Conflicting reproduction in {dest}") from exc
+    try:
+        bind_recipe(dest, run, recipe)
+    except BaseException:
+        own.close()
+        lock.close()
+        raise
     record["inputs_sha256"] = {
         key: digest(p if p.is_file() else p / "manifest.json")
         for key, p in zip(run.inputs, paths, strict=True)
@@ -337,7 +466,7 @@ def run_one(source, args, run, paths, stage, aspect, trial, code_hash):
         elif run.kind == "method":
             method(run, recipe, dest, stage, paths, aspect, source, args.member, record)
         else:
-            paper(run, recipe, dest, stage, paths, aspect, source, trial)
+            paper(run, recipe, dest, stage, paths, aspect, source, trial, record)
         record["completed"] = "paused_epoch" not in record
     except BaseException as error:
         record["error"] = repr(error)
@@ -358,6 +487,10 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("name", nargs="?")
     p.add_argument("--list", action="store_true")
+    p.add_argument(
+        "--describe", action="store_true", help="Expand the recipe and stages without running them"
+    )
+    p.add_argument("--recipe", type=Path, help="Use an edited copy under recipes/ for this run")
     p.add_argument("--inputs", type=Path)
     p.add_argument("--out", type=Path, default=Path("runs"))
     p.add_argument("--cache", type=Path)
@@ -371,11 +504,25 @@ def main(argv=None):
     runs = load(source)
     if args.list:
         for name, r in runs.items():
-            print(name, ",".join(r.stages), ",".join(r.inputs), r.scope)
+            raw = yaml.safe_load((source / r.recipe).read_text())
+            print(name, ",".join(r.stages), ",".join(r.inputs), purpose(r, raw), r.scope)
         return
     if args.name not in runs or Path(args.name).name != args.name or args.name == "..":
         p.error("Choose a reproduction with --list")
     run = runs[args.name]
+    if args.recipe:
+        path = args.recipe.resolve(strict=True)
+        if not path.is_relative_to(source / "recipes") or path.stem != Path(run.recipe).stem:
+            p.error("Use the same recipe filename under a subdirectory of recipes/")
+        before, after = [yaml.safe_load(p.read_text()) for p in (source / run.recipe, path)]
+        if any(before.get(k) != after.get(k) for k in ("method", "protocol", "kind", "stage")):
+            p.error("A variant must keep the method and protocol of its catalogue entry")
+        run = run.model_copy(update={"recipe": str(path.relative_to(source))})
+    if args.describe or args.recipe:
+        resolved = describe(source, run)
+        if args.describe:
+            print(yaml.safe_dump(resolved, sort_keys=False))
+            return
     if args.stage and args.stage not in run.stages or args.aspect and args.aspect not in run.aspects:
         p.error("Stage or aspect outside the recipe")
     if args.trial is not None and args.trial not in range(run.trials):

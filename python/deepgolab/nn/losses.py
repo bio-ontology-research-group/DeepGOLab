@@ -48,6 +48,14 @@ class BCE(Loss):
         return _reduce(F.binary_cross_entropy_with_logits(logits, targets, reduction="none"), self.reduction)
 
 
+@register("loss", "probability_bce")
+class ProbabilityBCE(Loss):
+    """Match upstream sigmoid followed by BCE, including its saturation behavior."""
+
+    def forward(self, logits, targets):
+        return F.binary_cross_entropy(logits.sigmoid(), targets)
+
+
 @register("loss", "weighted_bce")
 class WeightedBCE(Loss):
     def __init__(self, pos_weight: float | list[float] | str = "auto", max_pos_weight: float = 1000.0,
@@ -98,6 +106,49 @@ class ASL(Loss):
         pos = targets * (1 - p) ** self.gamma_pos * torch.log(p.clamp(min=self.eps))
         neg = (1 - targets) * p_m ** self.gamma_neg * torch.log((1 - p_m).clamp(min=self.eps))
         return _reduce(-(pos + neg), self.reduction)
+
+
+@register("loss", "pu")
+class PULoss(Loss):
+    """PU-GO's global positive prior loss (PUModel.pu_loss)."""
+
+    def __init__(self, prior: float, margin_factor: float = 0.0):
+        super().__init__()
+        if not 0 < prior <= 1 or margin_factor < 0:
+            raise ValueError("Expected a positive probability and nonnegative margin factor")
+        self.prior = prior
+        self.margin = prior * margin_factor
+
+    def forward(self, logits, targets):
+        pos = targets.eq(1).float()
+        n = pos.sum()
+        unl = pos.numel() - n
+        above = -(F.logsigmoid(logits) * pos).sum() / n.clamp_min(1)
+        below = -(F.logsigmoid(-logits) * pos).sum() / n.clamp_min(1)
+        u_below = -(F.logsigmoid(-logits) * (1.0 - pos)).sum() / unl.clamp_min(1)
+        return self.prior * above + F.relu(u_below * (unl > 0) - self.prior * below + self.margin)
+
+
+@register("loss", "pu_ranking")
+class PURanking(Loss):
+    """PU-GO's global positive prior ranking loss (PUModel.pu_ranking_loss)."""
+
+    def __init__(self, prior: float, margin_factor: float = 0.0):
+        super().__init__()
+        if not 0 < prior <= 1 or margin_factor < 0:
+            raise ValueError("Expected a positive probability and nonnegative margin factor")
+        self.prior = prior
+        self.margin = prior * margin_factor
+
+    def forward(self, logits, targets):
+        pos = targets.eq(1).float()
+        n = pos.sum()
+        unl = pos.numel() - n
+        above = -(F.logsigmoid(logits) * pos).sum() / n.clamp_min(1)
+        below = -(F.logsigmoid(-logits) * pos).sum() / n.clamp_min(1)
+        signed = torch.where(pos.bool(), logits, -logits)
+        ranking = -F.logsigmoid(signed).sum() / unl.clamp_min(1)
+        return self.prior * above + F.relu(ranking * (unl > 0) - self.prior * below + self.margin)
 
 
 @register("loss", "pu_ranking_multi")

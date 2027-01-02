@@ -1,10 +1,82 @@
 benchmark: deepfri2
 method: deepfri2
 stage: structure
-train_on: train+eval
-epochs: 20
-workers: 12
-seed: 42
-batch_size: 32
-learning_rate: 0.0002
-selection: last
+features:
+  embed_model: esm2_t33_650M_UR50D
+  use_embeddings: false
+  use_distograms: true
+  max_seq_len: 1020
+  sigma_dist: 10.0
+  annotation_threshold: 50
+  drop_last_train: false
+model:
+  kind: structure
+  hidden_dim: 512
+  m_diag: 60
+  m_anti: 60
+  num_diag: 30
+  num_anti: 30
+  diag_stride: 4
+  anti_stride: 4
+  diag_feats:
+    - max
+    - mean
+    - topk_mean
+    - count
+    - argmax_r
+    - topk_std
+    - soft_x
+    - sigma_x
+    - period
+    - freq
+    - freq_amp
+  anti_feats:
+    - max
+    - mean
+    - topk_mean
+    - count
+    - argmax_r
+    - argmax_c
+    - topk_std
+    - soft_x
+    - soft_y
+    - sigma_x
+    - sigma_y
+    - rho
+  peak_thresh: 0.5
+  topk_k: 5
+  enforce_symmetry_diag: true
+  enforce_symmetry_anti: false
+  enforce_positivity_diag: false
+  enforce_positivity_anti: false
+  reparam_zero_diag: true
+  use_coverage_weighting: false
+  bn1_clamp: 10.0
+  amp_dtype: null
+  cudnn_allow_tf32: false
+training:
+  train_on: train+eval
+  epochs: 20
+  batch_size: 32
+  workers: 12
+  optimizer: adam
+  learning_rate: 0.0002
+  seed: 42
+  loss: WeightedFocalLoss
+  use_class_weights: true
+  focal_gamma: 2.0
+  grad_clip_max_norm: 1.0
+  selection: last
+  selection_metric: eval_fmax
+  selection_min_epoch: 5
+  selection_tolerance: 0.002
+  fmax_max_proteins: 10000
+inference:
+  batch_size: 32
+  cafa_min_score: 0.01
+evaluation:
+  metrics: [cafa.fmax, cafa.wfmax]
+  exclude_roots: false
+  tolerance: 0.005
+  cafa_cpus: 2
+  without_train_duplicates: true

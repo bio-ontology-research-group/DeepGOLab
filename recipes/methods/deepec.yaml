@@ -5,6 +5,8 @@ params:
   min_seq_len: 10
   window_len: 1000
   window_stride: 100
+  include_c_terminal_window: false
+  window_aggregation: max
   conv_filters: 128
   kernel_sizes:
     - 4
@@ -12,15 +14,26 @@ params:
     - 16
   hidden_dim: 512
   hidden_layers: 2
+  activation: relu
+  dropout: 0.0
   bn_eps: 0.001
   bn_momentum: 0.01
+  require_enzyme_gate: true
+  require_ec3_gate: true
   enzyme_threshold: 0.5
   ec_threshold: 0.5
   parent_match: exact
+  use_homology: true
   homology_min_identity: 50.0
   homology_min_coverage: 75.0
+  optimizer: adam
+  weight_decay: 0.0
+  patience: 0
   batch_size: 128
   learning_rate: 0.001
   epochs: 30
   val_fraction: 0.1
   seed: 0
+  train: false
+  evaluate_only: false
+  device: cpu

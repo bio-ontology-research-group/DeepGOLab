@@ -16,6 +16,7 @@ Primary references
 from __future__ import annotations
 
 import copy
+import json
 import math
 import os
 import platform
@@ -43,6 +44,9 @@ ASPECT_ROOTS: dict[str, str] = {
     "cc": "GO:0005575",
 }
 
+DPFUNC_OPTIMIZERS: tuple[str, ...] = ("adamw", "adam", "sgd")
+DPFUNC_SELECTIONS: tuple[str, ...] = ("last_k", "best_val")
+
 DEFAULT_PARAMS: dict[str, Any] = {
     "inter_size": 22369,
     "inter_hid": 1280,
@@ -51,16 +55,21 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "heads": 4,
     "dropout": 0.3,
     "attention_scale": 1280.0,
+    "contact_threshold": None,
     "graph_self_loops": False,
     "focal_gamma": 2.0,
+    "optimizer": "adamw",
+    "weight_decay": 0.01,
     "learning_rate": 0.0001,
     "batch_size": 64,
     "epochs": 15,
     "ensemble_last_k": 3,
+    "checkpoint_selection": "last_k",
     "propagate_hierarchy": True,
     "hierarchy_relations": ["is_a", "part_of"],
     "exclude_aspect_root": False,
     "train": False,
+    "evaluate_only": False,
     "device": "cpu",
     "seed": 0,
 }
@@ -84,6 +93,8 @@ LIMITATIONS: tuple[str, ...] = (
 
 def resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     """Validate and merge user configuration against ``DEFAULT_PARAMS``."""
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     raw = dict(config or {})
     unknown = set(raw) - DEFAULT_PARAMS.keys()
     if unknown:
@@ -91,7 +102,7 @@ def resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     cfg = copy.deepcopy(DEFAULT_PARAMS)
     cfg.update(raw)
 
-    for bool_key in ("graph_self_loops", "propagate_hierarchy", "exclude_aspect_root", "train"):
+    for bool_key in ("graph_self_loops", "propagate_hierarchy", "exclude_aspect_root", "train", "evaluate_only"):
         if not isinstance(cfg[bool_key], bool):
             raise ValueError(f"{bool_key} must be a boolean, got {cfg[bool_key]!r}")
 
@@ -112,6 +123,8 @@ def resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     if isinstance(cfg["seed"], bool) or not isinstance(cfg["seed"], int):
         raise ValueError(f"seed must be an integer, got {cfg['seed']!r}")
 
+    if isinstance(cfg["dropout"], bool) or not isinstance(cfg["dropout"], (int, float)):
+        raise ValueError(f"dropout must lie in [0, 1), got {cfg['dropout']!r}")
     dropout = float(cfg["dropout"])
     if not np.isfinite(dropout) or not (0.0 <= dropout < 1.0):
         raise ValueError(f"dropout must lie in [0, 1), got {cfg['dropout']!r}")
@@ -119,20 +132,49 @@ def resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
 
     att_scale = cfg["attention_scale"]
     if att_scale is not None:
+        if isinstance(att_scale, bool) or not isinstance(att_scale, (int, float)):
+            raise ValueError(f"attention_scale must be positive and finite, got {att_scale!r}")
         scale_f = float(att_scale)
         if not np.isfinite(scale_f) or scale_f <= 0.0:
             raise ValueError(f"attention_scale must be positive and finite, got {att_scale!r}")
         cfg["attention_scale"] = scale_f
 
+    ct = cfg["contact_threshold"]
+    if ct is not None:
+        if isinstance(ct, bool) or not isinstance(ct, (int, float)) or not np.isfinite(float(ct)) or float(ct) <= 0.0:
+            raise ValueError("contact_threshold must be None or a positive finite float (Angstroms)")
+        cfg["contact_threshold"] = float(ct)
+
+    if isinstance(cfg["focal_gamma"], bool) or not isinstance(cfg["focal_gamma"], (int, float)):
+        raise ValueError(f"focal_gamma must be >= 0, got {cfg['focal_gamma']!r}")
     gamma = float(cfg["focal_gamma"])
     if not np.isfinite(gamma) or gamma < 0.0:
         raise ValueError(f"focal_gamma must be >= 0, got {cfg['focal_gamma']!r}")
     cfg["focal_gamma"] = gamma
 
+    if isinstance(cfg["weight_decay"], bool) or not isinstance(cfg["weight_decay"], (int, float)):
+        raise ValueError(f"weight_decay must be >= 0, got {cfg['weight_decay']!r}")
+    wd = float(cfg["weight_decay"])
+    if not np.isfinite(wd) or wd < 0.0:
+        raise ValueError(f"weight_decay must be >= 0, got {cfg['weight_decay']!r}")
+    cfg["weight_decay"] = wd
+
+    if isinstance(cfg["learning_rate"], bool) or not isinstance(cfg["learning_rate"], (int, float)):
+        raise ValueError(f"learning_rate must be > 0, got {cfg['learning_rate']!r}")
     lr = float(cfg["learning_rate"])
     if not np.isfinite(lr) or lr <= 0.0:
         raise ValueError(f"learning_rate must be > 0, got {cfg['learning_rate']!r}")
     cfg["learning_rate"] = lr
+
+    opt_key = str(cfg["optimizer"]).lower()
+    if opt_key not in DPFUNC_OPTIMIZERS:
+        raise ValueError(f"optimizer must be one of {DPFUNC_OPTIMIZERS}, got {cfg['optimizer']!r}")
+    cfg["optimizer"] = opt_key
+
+    if cfg["checkpoint_selection"] not in DPFUNC_SELECTIONS:
+        raise ValueError(
+            f"checkpoint_selection must be one of {DPFUNC_SELECTIONS}, got {cfg['checkpoint_selection']!r}"
+        )
 
     rels = cfg["hierarchy_relations"]
     if not isinstance(rels, Sequence) or isinstance(rels, (str, bytes)) or not rels:
@@ -151,8 +193,29 @@ def resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
             f"hierarchy_relations must contain 'is_a' and subset {sorted(allowed_rels)}, got {clean_rels}"
         )
     cfg["hierarchy_relations"] = clean_rels
+    if not isinstance(cfg["device"], str) or not cfg["device"].strip():
+        raise ValueError("device must be a non-empty string")
     cfg["device"] = str(cfg["device"])
+
+    if cfg["train"] and cfg["evaluate_only"]:
+        raise ValueError("Cannot set both train=True and evaluate_only=True")
+    if (
+        not cfg["propagate_hierarchy"]
+        and "hierarchy_relations" in raw
+        and cfg["hierarchy_relations"] != DEFAULT_PARAMS["hierarchy_relations"]
+    ):
+        raise ValueError("hierarchy_relations has no effect when propagate_hierarchy=False")
+    if cfg["evaluate_only"]:
+        allowed_eval = {"evaluate_only", "propagate_hierarchy", "hierarchy_relations", "exclude_aspect_root", "device"}
+        ignored = sorted(k for k in raw if k not in allowed_eval and cfg[k] != DEFAULT_PARAMS[k])
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}"
+            )
     return cfg
+
+
+validate_params = resolve_params
 
 
 @dataclass(frozen=True)
@@ -1045,6 +1108,7 @@ def load_split_npz(
     expected_terms: tuple[str, ...] | None = None,
     require_labels: bool = False,
     contact_threshold: float = 12.0,
+    override_contact_threshold: float | None = None,
 ) -> SplitDataset:
     """Load and strictly validate a pickle-free DPFunc split NPZ archive."""
     context = str(path.name)
@@ -1079,7 +1143,12 @@ def load_split_npz(
                     f"{context}: residue_features dim {feats.shape[1]} != graph_size={expected_graph_size}"
                 )
 
-            if "edge_ptr" in z and "edge_src" in z and "edge_dst" in z:
+            if override_contact_threshold is not None and "ca_coords" not in z:
+                raise ValueError(
+                    f"{context}: contact_threshold={override_contact_threshold} requires 'ca_coords' in NPZ; "
+                    "archive contains only frozen contact edges"
+                )
+            if override_contact_threshold is None and "edge_ptr" in z and "edge_src" in z and "edge_dst" in z:
                 edge_ptr = np.asarray(z["edge_ptr"], dtype=np.int64)
                 edge_src = np.asarray(z["edge_src"], dtype=np.int64)
                 edge_dst = np.asarray(z["edge_dst"], dtype=np.int64)
@@ -1114,7 +1183,11 @@ def load_split_npz(
                 coords = np.asarray(z["ca_coords"], dtype=np.float32)
                 if coords.shape != (total_nodes, 3) or not np.isfinite(coords).all():
                     raise ValueError(f"{context}: 'ca_coords' must be finite with shape ({total_nodes}, 3)")
-                thresh = float(z["contact_threshold"]) if "contact_threshold" in z else contact_threshold
+                thresh = (
+                    float(override_contact_threshold)
+                    if override_contact_threshold is not None
+                    else (float(z["contact_threshold"]) if "contact_threshold" in z else contact_threshold)
+                )
                 e_ptr_list = [0]
                 u_all: list[np.ndarray] = []
                 v_all: list[np.ndarray] = []
@@ -1340,27 +1413,24 @@ def fit_dpfunc(
     epochs: int = 15,
     batch_size: int = 64,
     learning_rate: float = 1e-4,
+    optimizer_name: str = "adamw",
+    weight_decay: float = 0.01,
     focal_gamma: float = 2.0,
     ensemble_last_k: int = 3,
+    checkpoint_selection: str = "last_k",
     add_self_loops: bool = False,
     seed: int = 0,
     device: str = "cpu",
 ) -> tuple[list[tuple[int, dict[str, torch.Tensor]]], dict[str, Any]]:
-    """Train ``DPFuncModel`` with AdamW + FocalLoss and retain the last ``K`` epoch checkpoints.
-
-    Matches upstream ``DPFunc_main.py``:
-    - ``AdamW(model.parameters(), lr=1e-4)``
-    - ``FocalLoss(gamma=2)``
-    - ``batch_size=64``, ``drop_last=False``, ``shuffle=True``
-    - Keeps the last ``K = min(ensemble_last_k, epochs)`` epoch state dicts for ensemble averaging.
-    - Respects ``PROTFUNC_NO_TRAIN`` before any fitting begins.
-    """
+    """Train ``DPFuncModel`` with configurable optimizer + FocalLoss and retain ``K`` epoch checkpoints."""
     if os.environ.get("PROTFUNC_NO_TRAIN"):
         raise RuntimeError("Training disabled with PROTFUNC_NO_TRAIN")
     if train_data.labels is None:
         raise ValueError("train_data must carry binary GO labels")
     if epochs < 1 or batch_size < 1 or ensemble_last_k < 1:
         raise ValueError("epochs, batch_size, and ensemble_last_k must be >= 1")
+    if checkpoint_selection not in DPFUNC_SELECTIONS:
+        raise ValueError(f"Unsupported checkpoint_selection {checkpoint_selection!r}")
 
     t0 = time.perf_counter()
     torch.manual_seed(int(seed))
@@ -1368,12 +1438,27 @@ def fit_dpfunc(
     dev = torch.device(device)
     model = model.to(dev)
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=float(learning_rate))
+    opt_key = optimizer_name.lower()
+    if opt_key == "adamw":
+        optimizer: torch.optim.Optimizer = torch.optim.AdamW(
+            model.parameters(), lr=float(learning_rate), weight_decay=float(weight_decay)
+        )
+    elif opt_key == "adam":
+        optimizer = torch.optim.Adam(
+            model.parameters(), lr=float(learning_rate), weight_decay=float(weight_decay)
+        )
+    elif opt_key == "sgd":
+        optimizer = torch.optim.SGD(
+            model.parameters(), lr=float(learning_rate), momentum=0.9, weight_decay=float(weight_decay)
+        )
+    else:
+        raise ValueError(f"Unsupported DPFunc optimizer {optimizer_name!r}; expected one of {DPFUNC_OPTIMIZERS}")
     loss_fn = FocalLoss(gamma=float(focal_gamma))
 
     n_train = train_data.num_proteins
     keep_k = min(int(ensemble_last_k), int(epochs))
     retained: deque[tuple[int, dict[str, torch.Tensor]]] = deque(maxlen=keep_k)
+    best_candidates: list[tuple[float, int, dict[str, torch.Tensor]]] = []
     history: list[dict[str, float | int]] = []
 
     for epoch in range(int(epochs)):
@@ -1425,11 +1510,20 @@ def fit_dpfunc(
             epoch_record["valid_loss"] = float(val_loss_sum / max(val_seen, 1))
 
         history.append(epoch_record)
-        if epoch >= int(epochs) - keep_k:
+        if checkpoint_selection == "best_val":
+            monitored = float(epoch_record.get("valid_loss", epoch_record["train_loss"]))
+            snap = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            best_candidates.append((monitored, int(epoch), snap))
+            best_candidates.sort(key=lambda item: (item[0], -item[1]))
+            del best_candidates[keep_k:]
+        elif epoch >= int(epochs) - keep_k:
             snap = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             retained.append((int(epoch), snap))
 
-    checkpoints = list(retained)
+    if checkpoint_selection == "best_val":
+        checkpoints = [(ep, st) for _, ep, st in sorted(best_candidates, key=lambda item: item[1])]
+    else:
+        checkpoints = list(retained)
     model.load_state_dict(checkpoints[-1][1])
     model.eval()
     stats: dict[str, Any] = {
@@ -1589,6 +1683,44 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         raise FileNotFoundError(f"Output directory {out_path} does not exist")
 
     cfg = resolve_params(config)
+    if cfg["evaluate_only"]:
+        pred_path = out_path / "predictions.npz"
+        if not pred_path.is_file():
+            alt = root_path / f"{asp}_predictions.npz"
+            if alt.is_file():
+                pred_path = alt
+            else:
+                raise FileNotFoundError(
+                    f"evaluate_only=True requires {pred_path} or {alt}"
+                )
+        with np.load(pred_path, allow_pickle=False) as pz:
+            ids_saved = [str(x) for x in pz["ids"].tolist()]
+            terms_saved = [str(x) for x in pz["terms"].tolist()]
+            scores_saved = np.asarray(pz["scores"], dtype=np.float32)
+            truth_saved = np.asarray(pz["truth"], dtype=np.float32) if "truth" in pz else None
+        metrics_rep = (
+            compute_dpfunc_fmax_aupr(truth_saved, scores_saved) if truth_saved is not None else None
+        )
+        summary_rep: dict[str, Any] = {
+            "method": "dpfunc",
+            "protocol": "reference",
+            "aspect": asp,
+            "mode": "evaluate_only",
+            "counts": {"test_proteins": len(ids_saved), "terms": len(terms_saved)},
+            "params": cfg,
+            "metrics": metrics_rep,
+            "training": None,
+            "hardware": _hardware_info(str(cfg["device"])),
+            "elapsed_seconds": float(time.perf_counter() - t0),
+            "limitations": [
+                "Replay mode (evaluate_only=True): rescored pre-existing predictions.npz without running DPFuncModel."
+            ],
+        }
+        (out_path / "summary.json").write_text(
+            json.dumps(summary_rep, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        return summary_rep
+
     if cfg["train"] and os.environ.get("PROTFUNC_NO_TRAIN"):
         raise RuntimeError("Training disabled with PROTFUNC_NO_TRAIN")
 
@@ -1599,6 +1731,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
     heads = int(cfg["heads"])
     batch_size = int(cfg["batch_size"])
     add_self_loops = bool(cfg["graph_self_loops"])
+    ct_override = cfg["contact_threshold"]
     device = str(cfg["device"])
 
     test_file = _find_input(
@@ -1623,6 +1756,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             expected_graph_size=graph_size,
             expected_inter_size=inter_size,
             require_labels=True,
+            override_contact_threshold=ct_override,
         )
         hierarchy, obo_path = _load_terms_and_hierarchy(root_path, asp, cfg, fallback_terms=train_data.terms)
         if train_data.labels is not None and train_data.labels.shape[1] != len(hierarchy.terms):
@@ -1638,6 +1772,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
                 expected_inter_size=inter_size,
                 expected_terms=hierarchy.terms,
                 require_labels=True,
+                override_contact_threshold=ct_override,
             )
             if set(train_data.ids) & set(valid_data.ids):
                 raise ValueError("Data leakage: train and valid protein IDs overlap")
@@ -1647,6 +1782,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             expected_graph_size=graph_size,
             expected_inter_size=inter_size,
             require_labels=False,
+            override_contact_threshold=ct_override,
         )
         hierarchy, obo_path = _load_terms_and_hierarchy(root_path, asp, cfg, fallback_terms=probe_test.terms)
 
@@ -1656,6 +1792,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         expected_inter_size=inter_size,
         expected_terms=hierarchy.terms,
         require_labels=False,
+        override_contact_threshold=ct_override,
     )
     if test_data.labels is not None and test_data.labels.shape[1] != len(hierarchy.terms):
         raise ValueError(f"test labels width {test_data.labels.shape[1]} != {len(hierarchy.terms)} GO terms")
@@ -1690,8 +1827,11 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             epochs=int(cfg["epochs"]),
             batch_size=batch_size,
             learning_rate=float(cfg["learning_rate"]),
+            optimizer_name=str(cfg["optimizer"]),
+            weight_decay=float(cfg["weight_decay"]),
             focal_gamma=float(cfg["focal_gamma"]),
             ensemble_last_k=int(cfg["ensemble_last_k"]),
+            checkpoint_selection=str(cfg["checkpoint_selection"]),
             add_self_loops=add_self_loops,
             seed=int(cfg["seed"]),
             device=device,
@@ -1718,6 +1858,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
                 f"No DPFunc checkpoints found under {root_path} for aspect {asp!r} "
                 "and config['train'] is False"
             )
+        ckpt_paths = ckpt_paths[-int(cfg["ensemble_last_k"]) :]
         for ckpt_p in ckpt_paths:
             load_checkpoint_into_model(model, ckpt_p, expected_terms=hierarchy.terms)
             checkpoint_sources.append(ckpt_p.name)

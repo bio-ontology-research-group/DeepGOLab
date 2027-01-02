@@ -9,9 +9,11 @@ def inference_config(released: str, params: dict, weights: Path | None) -> str:
     if weights is None:
         return released
     trained = json.loads(weights.with_name("params.json").read_text())
-    for key in ("ontology", "goterms", "gc_layer", "gc_dims", "fc_dims", "cmap_type", "cmap_thresh"):
+    for key in ("ontology", "goterms", "gc_layer", "gc_dims", "fc_dims", "cmap_type"):
         if trained[key] != params[key]:
             raise ValueError(f"Checkpoint mismatch in {key}")
+    if abs(float(trained["cmap_thresh"]) - float(params["cmap_thresh"])) > 1e-6:
+        raise ValueError("Checkpoint mismatch in cmap_thresh")
     saved = weights.with_name("architecture.json")
     if saved.exists():
         raw = saved.read_text()

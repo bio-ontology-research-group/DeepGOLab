@@ -2,5 +2,57 @@ benchmark: clean-split100
 method: clean
 protocol: split100
 queries: new
-layer: 33
-tokens: 4096
+features:
+  backend: esm_checkpoint
+  esm_model: esm1b_t33_650M_UR50S
+  checkpoint_file: esm1b_t33_650M_UR50S.pt
+  embeddings_file: null
+  layer: 33
+  max_seq_len: 1022
+  tokens_per_batch: 4096
+  input_dim: 1280
+  verify_checksums: true
+model:
+  architecture: layernorm
+  hidden_dim: 512
+  out_dim: 128
+  dropout: 0.1
+  activation: relu
+training:
+  enabled: false
+  loss: triplet
+  margin: 1.0
+  temperature: 0.1
+  n_pos: 9
+  n_neg: 30
+  knn_negatives: 30
+  adaptive_rate: 100
+  reset_optimizer_on_adapt: true
+  singleton_noise_std: 0.01
+  exclude_incomplete_ec: true
+  optimizer: adam
+  learning_rate: 0.0005
+  weight_decay: 0.0
+  batch_size: 6000
+  epochs: 2000
+  seed: 1234
+inference:
+  weights: released
+  weights_file: split100.pth
+  cluster_embeddings_file: 100.pt
+  distance_metric: euclidean
+  calling:
+    method: max_separation
+    top_k: 10
+    max_calls: 5
+    first_grad: true
+    use_max_grad: false
+    p_value: 0.00001
+    nk_samples: 20000
+    weighted_background: true
+    max_distance: 1.0
+    always_call_top1: true
+    seed: 1234
+evaluation:
+  metric: weighted_f1
+  tolerance: 0.005

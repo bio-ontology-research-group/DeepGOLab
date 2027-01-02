@@ -7,6 +7,9 @@ params:
   use_negatives: false
   negative_mode: all_other_train
   normalize_networks: false
+  normalize_composite: false
+  top_k: 0
   solver: power
   tol: 1.0e-6
   max_iters: 500
+  evaluate_only: false

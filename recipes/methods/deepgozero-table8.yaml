@@ -1,3 +1,8 @@
+# Archive comparison only. Fit with ../deepgozero_swissprot.yaml or
+# ../deepgozero_swissprot_zeroshot.yaml for the held-out term experiment.
 benchmark: swissprot-go-zero
 method: deepgozero
 protocol: journal_table8
+metric: roc_auc
+columns: ["held out, test", "held out, all", trained, trained MLP]
+verify_curve: true

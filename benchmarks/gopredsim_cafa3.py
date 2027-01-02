@@ -75,14 +75,14 @@ PUBLISHED = {
 }
 
 
-def evaluate(root):
+def evaluate(root, recipe=None):
     from tempfile import TemporaryDirectory
 
     from deepgolab.gopredsim import GoPredSimPredictor
-    from deepgolab.methods import load_method
     from deepgolab.ontology import Ontology
+    from deepgolab.paper_profiles import parameters
 
-    cfg = load_method(Path(__file__).resolve().parents[1] / "recipes/methods/gopredsim.yaml").params
+    cfg = parameters("gopredsim", recipe)
     if (
         cfg["k"] != 1
         or cfg["mode"] != "num"
@@ -187,7 +187,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("--prepare", action="store_true")
+    p.add_argument("--recipe", type=Path)
     args = p.parse_args()
     if args.prepare:
         prepare(args.root)
-    print(json.dumps(evaluate(args.root), indent=2, allow_nan=False))
+    print(json.dumps(evaluate(args.root, args.recipe), indent=2, allow_nan=False))

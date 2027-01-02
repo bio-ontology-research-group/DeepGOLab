@@ -6,10 +6,10 @@ import shutil
 from pathlib import Path
 
 import numpy as np
-import yaml
 from deepgolab.datasets._unpickle import Unpickler
 from deepgolab.features.domains import DomainStore
 from deepgolab.interpro2go import run
+from deepgolab.paper_profiles import parameters
 from deepgolab.pretrained import digest
 
 HASHES = {
@@ -24,16 +24,14 @@ MAPPING = "798f8fba9e2d98c4abec606e14d3b25e0f2a0cec71349e37be8de231721d91ab"
 OBO = "0a6b4876004554c7bfa784bba6e6e8558b5711eb1d1abf85a751e6c70909af83"
 
 
-def experiment(data, features, sha, mapping, out):
+def experiment(data, features, sha, mapping, out, recipe=None):
     if digest(mapping) != MAPPING or digest(data / "go.obo") != OBO:
         raise ValueError("Unexpected mapping or ontology")
     out.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(data / "go.obo", out / "go.obo")
     shutil.copyfile(mapping, out / "interpro2go")
     store = DomainStore.load(features, sha)
-    params = yaml.safe_load(
-        (Path(__file__).resolve().parents[1] / "recipes/methods/interpro2go.yaml").read_text()
-    )["params"]
+    params = parameters("interpro2go", recipe)
     report = {}
 
     def read(name):
@@ -85,5 +83,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("data", "features", "mapping", "out"):
         p.add_argument(name, type=Path)
+    p.add_argument("--recipe", type=Path)
     p.add_argument("--sha", required=True)
     print(json.dumps(experiment(**vars(p.parse_args())), indent=2, allow_nan=False))

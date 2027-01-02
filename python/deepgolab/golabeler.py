@@ -216,6 +216,8 @@ _AA_SCALES = np.asarray(
     dtype=np.float32,
 )
 
+LTR_OBJECTIVES: tuple[str, ...] = ("rank:pairwise", "rank:ndcg", "rank:map", "binary:logistic")
+
 DEFAULT_PARAMS: dict[str, Any] = {
     "components": list(GOLABELER_COMPONENTS),
     "use_ltr2": True,
@@ -226,9 +228,13 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "logistic_min_positive": 2,
     "biophysical_fallback": True,
     "candidate_top_k": 30,
+    "ltr_objective": "rank:pairwise",
     "ltr_max_depth": 4,
     "ltr_n_estimators": 100,
     "ltr_learning_rate": 0.1,
+    "ltr_subsample": 1.0,
+    "ltr_colsample_bytree": 1.0,
+    "ltr_reg_lambda": 1.0,
     "score_transform": "sigmoid",
     "propagate_labels": True,
     "propagate_predictions": True,
@@ -236,6 +242,7 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "min_term_count": 1,
     "seed": 42,
     "pretrained_dir": None,
+    "evaluate_only": False,
 }
 
 _LOGISTIC_HAS_ALPHA: bool | None = None
@@ -260,12 +267,27 @@ def resolve_config(
     defaults: Mapping[str, Any] = DEFAULT_PARAMS,
     allowed_components: Sequence[str] = GOLABELER_COMPONENTS,
 ) -> dict[str, Any]:
-    """Merge user config onto defaults while rejecting unknown keys and invalid ranges."""
+    """Merge user config onto defaults while rejecting unknown keys, bad types, and no-op settings."""
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     raw = dict(config or {})
     unknown = sorted(set(raw) - set(defaults))
     if unknown:
         raise ValueError(f"Unknown configuration parameters: {unknown}")
     cfg = {**defaults, **raw}
+
+    for bool_key in (
+        "use_ltr2",
+        "biophysical_fallback",
+        "propagate_labels",
+        "propagate_predictions",
+        "evaluate_only",
+    ):
+        if not isinstance(cfg[bool_key], bool):
+            raise ValueError(f"{bool_key} must be a boolean, got {cfg[bool_key]!r}")
+
+    if isinstance(cfg["components"], (str, bytes)) or not isinstance(cfg["components"], Sequence):
+        raise ValueError("components must be a non-empty list of component names")
     comps = list(cfg["components"])
     if not comps:
         raise ValueError("components must contain at least one base component")
@@ -275,31 +297,146 @@ def resolve_config(
     if bad_comps:
         raise ValueError(f"Invalid components {bad_comps}; allowed: {list(allowed_components)}")
     cfg["components"] = comps
-    if int(cfg["candidate_top_k"]) < 1:
-        raise ValueError("candidate_top_k must be >= 1")
-    if int(cfg["kmer_size"]) < 1 or int(cfg["kmer_size"]) > 4:
+
+    for pos_int_key in (
+        "candidate_top_k",
+        "kmer_size",
+        "logistic_max_iter",
+        "logistic_min_positive",
+        "ltr_max_depth",
+        "ltr_n_estimators",
+        "min_term_count",
+    ):
+        v = cfg[pos_int_key]
+        if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+            raise ValueError(f"{pos_int_key} must be a positive integer, got {v!r}")
+    if cfg["kmer_size"] > 4:
         raise ValueError("kmer_size must be between 1 and 4")
-    if float(cfg["blast_max_evalue"]) < 0:
+    if isinstance(cfg["seed"], bool) or not isinstance(cfg["seed"], int):
+        raise ValueError(f"seed must be an integer, got {cfg['seed']!r}")
+
+    for float_key in (
+        "blast_max_evalue",
+        "logistic_c",
+        "ltr_learning_rate",
+        "ltr_subsample",
+        "ltr_colsample_bytree",
+        "ltr_reg_lambda",
+    ):
+        fv = cfg[float_key]
+        if isinstance(fv, bool) or not isinstance(fv, (int, float)) or not np.isfinite(float(fv)):
+            raise ValueError(f"{float_key} must be a finite number, got {fv!r}")
+        cfg[float_key] = float(fv)
+
+    if cfg["blast_max_evalue"] < 0.0:
         raise ValueError("blast_max_evalue must be >= 0")
-    if float(cfg["logistic_c"]) <= 0:
+    if cfg["logistic_c"] <= 0.0:
         raise ValueError("logistic_c must be > 0")
-    if int(cfg["logistic_max_iter"]) < 1:
-        raise ValueError("logistic_max_iter must be >= 1")
-    if int(cfg["logistic_min_positive"]) < 1:
-        raise ValueError("logistic_min_positive must be >= 1")
-    if int(cfg["ltr_max_depth"]) < 1:
-        raise ValueError("ltr_max_depth must be >= 1")
-    if int(cfg["ltr_n_estimators"]) < 1:
-        raise ValueError("ltr_n_estimators must be >= 1")
-    if float(cfg["ltr_learning_rate"]) <= 0:
+    if cfg["ltr_learning_rate"] <= 0.0:
         raise ValueError("ltr_learning_rate must be > 0")
+    if not (0.0 < cfg["ltr_subsample"] <= 1.0):
+        raise ValueError("ltr_subsample must lie in (0, 1]")
+    if not (0.0 < cfg["ltr_colsample_bytree"] <= 1.0):
+        raise ValueError("ltr_colsample_bytree must lie in (0, 1]")
+    if cfg["ltr_reg_lambda"] < 0.0:
+        raise ValueError("ltr_reg_lambda must be >= 0")
+
+    if cfg["ltr_objective"] not in LTR_OBJECTIVES:
+        raise ValueError(f"ltr_objective must be one of {LTR_OBJECTIVES}, got {cfg['ltr_objective']!r}")
     if cfg["score_transform"] not in ("sigmoid", "platt", "minmax"):
         raise ValueError("score_transform must be 'sigmoid', 'platt', or 'minmax'")
-    if cfg["top_k_predictions"] is not None and int(cfg["top_k_predictions"]) < 1:
-        raise ValueError("top_k_predictions must be >= 1 or None")
-    if int(cfg["min_term_count"]) < 1:
-        raise ValueError("min_term_count must be >= 1")
+    if cfg["top_k_predictions"] is not None:
+        tk = cfg["top_k_predictions"]
+        if isinstance(tk, bool) or not isinstance(tk, int) or tk < 1:
+            raise ValueError("top_k_predictions must be >= 1 or None")
+    if cfg["pretrained_dir"] is not None:
+        if not isinstance(cfg["pretrained_dir"], str) or not cfg["pretrained_dir"].strip():
+            raise ValueError("pretrained_dir must be a non-empty directory path string or None")
+
+    if cfg["evaluate_only"] and cfg["pretrained_dir"] is not None:
+        raise ValueError("Cannot set both evaluate_only=True and pretrained_dir")
+    if (
+        "blast_knn" not in comps
+        and "blast_max_evalue" in raw
+        and cfg["blast_max_evalue"] != defaults["blast_max_evalue"]
+    ):
+        raise ValueError("blast_max_evalue has no effect when 'blast_knn' is not in components")
+    if (
+        "lr_3mer" not in comps
+        and "kmer_size" in raw
+        and cfg["kmer_size"] != defaults["kmer_size"]
+    ):
+        raise ValueError("kmer_size has no effect when 'lr_3mer' is not in components")
+    if (
+        "lr_profet" not in comps
+        and "biophysical_fallback" in raw
+        and cfg["biophysical_fallback"] != defaults["biophysical_fallback"]
+    ):
+        raise ValueError("biophysical_fallback has no effect when 'lr_profet' is not in components")
+    if not any(c in comps for c in ("lr_3mer", "lr_interpro", "lr_profet")):
+        for lkey in ("logistic_c", "logistic_max_iter", "logistic_min_positive"):
+            if lkey in raw and cfg[lkey] != defaults[lkey]:
+                raise ValueError(f"{lkey} has no effect when no lr_* component is in components")
+
+    if cfg["evaluate_only"]:
+        allowed_eval = {"evaluate_only", "propagate_labels"}
+        ignored = sorted(k for k in raw if k not in allowed_eval and cfg[k] != defaults[k])
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}"
+            )
     return cfg
+
+
+def validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    return resolve_config(config, DEFAULT_PARAMS, GOLABELER_COMPONENTS)
+
+
+def verify_pretrained_meta(
+    meta: Mapping[str, Any],
+    cfg: Mapping[str, Any],
+    raw: Mapping[str, Any],
+    *,
+    method_name: str,
+    aspect: str,
+    pretrained_dir: Path,
+) -> None:
+    """Reject component or training hyperparameter mismatches when loading a saved ranker."""
+    if meta.get("method") != method_name or meta.get("aspect") != aspect:
+        raise ValueError(f"Saved model at {pretrained_dir} does not match {method_name}/{aspect}")
+    saved_comps = [str(c) for c in meta.get("components", ())]
+    if list(cfg["components"]) != saved_comps:
+        raise ValueError(
+            f"Configured components {cfg['components']} do not match saved ranker components {saved_comps}"
+        )
+    if "score_transform" in raw and cfg["score_transform"] != meta.get("score_transform"):
+        raise ValueError(
+            f"Configured score_transform={cfg['score_transform']!r} does not match saved "
+            f"score_transform={meta.get('score_transform')!r}"
+        )
+    saved_cfg = meta.get("config")
+    if isinstance(saved_cfg, Mapping):
+        frozen_train_keys = (
+            "use_ltr2",
+            "kmer_size",
+            "logistic_c",
+            "logistic_max_iter",
+            "logistic_min_positive",
+            "ltr_objective",
+            "ltr_max_depth",
+            "ltr_n_estimators",
+            "ltr_learning_rate",
+            "ltr_subsample",
+            "ltr_colsample_bytree",
+            "ltr_reg_lambda",
+            "min_term_count",
+        )
+        for tkey in frozen_train_keys:
+            if tkey in raw and tkey in saved_cfg and cfg[tkey] != saved_cfg[tkey]:
+                raise ValueError(
+                    f"pretrained_dir cannot apply modified training parameter {tkey}={cfg[tkey]!r} "
+                    f"(saved model was trained with {tkey}={saved_cfg[tkey]!r}); train a new model instead"
+                )
 
 
 # ---------------------------------------------------------------------------
@@ -1182,12 +1319,22 @@ class PairwiseRanker:
         max_depth: int = 4,
         n_estimators: int = 100,
         learning_rate: float = 0.1,
+        objective: str = "rank:pairwise",
+        subsample: float = 1.0,
+        colsample_bytree: float = 1.0,
+        reg_lambda: float = 1.0,
         score_transform: str = "sigmoid",
         seed: int = 42,
     ):
+        if objective not in LTR_OBJECTIVES:
+            raise ValueError(f"Unsupported LTR objective {objective!r}; expected one of {LTR_OBJECTIVES}")
         self.max_depth = int(max_depth)
         self.n_estimators = int(n_estimators)
         self.learning_rate = float(learning_rate)
+        self.objective = str(objective)
+        self.subsample = float(subsample)
+        self.colsample_bytree = float(colsample_bytree)
+        self.reg_lambda = float(reg_lambda)
         self.score_transform = str(score_transform)
         self.seed = int(seed)
         self.model_str: str | None = None
@@ -1208,12 +1355,18 @@ class PairwiseRanker:
         if n_pos == len(y):
             raise ValueError("LTR candidate pairs contain no negative examples for ranking")
 
-        training = xgb.DMatrix(candidates.features, label=y, group=active_groups, nthread=1)
+        if self.objective == "binary:logistic":
+            training = xgb.DMatrix(candidates.features, label=y, nthread=1)
+        else:
+            training = xgb.DMatrix(candidates.features, label=y, group=active_groups, nthread=1)
         booster = xgb.train(
             {
-                "objective": "rank:pairwise",
+                "objective": self.objective,
                 "max_depth": self.max_depth,
                 "eta": self.learning_rate,
+                "subsample": self.subsample,
+                "colsample_bytree": self.colsample_bytree,
+                "lambda": self.reg_lambda,
                 "seed": self.seed,
                 "nthread": 1,
                 "tree_method": "hist",
@@ -2198,13 +2351,88 @@ def evaluate_if_labelled(
 # ---------------------------------------------------------------------------
 
 
+def run_ltr_evaluate_only(
+    root: Path,
+    out: Path,
+    asp: str,
+    cfg: Mapping[str, Any],
+    *,
+    method_name: str,
+    started: float,
+) -> dict[str, Any]:
+    """Replay scoring on saved ``predictions.npz`` without fitting components or XGBoost."""
+    out.mkdir(parents=True, exist_ok=True)
+    pred_path = out / "predictions.npz"
+    if not pred_path.is_file():
+        alt = root / f"{asp}_predictions.npz"
+        if alt.is_file():
+            pred_path = alt
+        else:
+            raise FileNotFoundError(
+                f"evaluate_only=True requires {pred_path} or {alt}"
+            )
+    ptm = ProteinTermMatrix.load(pred_path)
+    test_ids = list(ptm.proteins)
+    terms = [str(t) for t in ptm.terms.terms.tolist()]
+    ontology_id = str(ptm.terms.ontology)
+    pred_mat = sp.csr_matrix(ptm.matrix, dtype=np.float32)
+
+    ds_path = find_input_file(root, asp, ("dataset.npz",))
+    test_labels: sp.csr_matrix | None = None
+    if ds_path is not None:
+        with np.load(ds_path, allow_pickle=False) as dz:
+            raw_test_labels = load_matrix_from_npz(dz, "test_labels")
+            src_ids = [str(x) for x in dz["test_ids"].tolist()] if "test_ids" in dz else test_ids
+            src_terms = [str(x) for x in dz["terms"].tolist()] if "terms" in dz else terms
+        if raw_test_labels is not None:
+            test_labels = _align_score_matrix(raw_test_labels, src_ids, src_terms, test_ids, terms, ds_path)
+            obo_path = find_input_file(root, asp, ("ontology.obo", "go.obo", "go-basic.obo"))
+            edges_npz = find_input_file(root, asp, ("ontology_edges.npz",))
+            dag: TermDAG | None = None
+            if obo_path is not None:
+                dag = TermDAG.from_obo(obo_path, terms, asp)
+            elif edges_npz is not None:
+                with np.load(edges_npz, allow_pickle=False) as ez:
+                    dag = TermDAG(terms, list(zip(ez["child_terms"].tolist(), ez["parent_terms"].tolist())))
+            if dag is not None and bool(cfg["propagate_labels"]):
+                test_labels = dag.propagate_max(test_labels, binary=True)
+
+    eval_summary = evaluate_if_labelled(pred_mat, test_labels, test_ids, terms, ontology_id, root, asp)
+    summary_rep: dict[str, Any] = {
+        "method": method_name,
+        "protocol": "reference",
+        "mode": "evaluate_only",
+        "aspect": asp,
+        "ontology": ontology_id,
+        "counts": {
+            "test_proteins": len(test_ids),
+            "active_terms": len(terms),
+            "predicted_nonzero_pairs": int(pred_mat.nnz),
+        },
+        "evaluation": eval_summary,
+        "limitations": [
+            "Replay mode (evaluate_only=True): rescored pre-existing predictions.npz without fitting components or ranker."
+        ],
+        "outputs": ["summary.json"],
+        "elapsed_seconds": round(time.time() - started, 4),
+    }
+    (out / "summary.json").write_text(
+        json.dumps(summary_rep, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    return summary_rep
+
+
 def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
     """Execute the GOLabeler learning-to-rank pipeline for ``aspect`` and write outputs to ``out``."""
     started = time.time()
     root = Path(root)
     out = Path(out)
     asp = normalize_aspect(aspect)
-    cfg = resolve_config(config, DEFAULT_PARAMS, GOLABELER_COMPONENTS)
+    raw_cfg = dict(config or {})
+    cfg = resolve_config(raw_cfg, DEFAULT_PARAMS, GOLABELER_COMPONENTS)
+
+    if bool(cfg["evaluate_only"]):
+        return run_ltr_evaluate_only(root, out, asp, cfg, method_name="golabeler", started=started)
 
     pretrained_dir = Path(cfg["pretrained_dir"]) if cfg.get("pretrained_dir") else None
     if pretrained_dir is None:
@@ -2214,8 +2442,9 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
 
     if pretrained_dir is not None:
         meta = json.loads((pretrained_dir / "model_meta.json").read_text(encoding="utf-8"))
-        if meta.get("method") != "golabeler" or meta.get("aspect") != asp:
-            raise ValueError(f"Saved model at {pretrained_dir} does not match golabeler/{asp}")
+        verify_pretrained_meta(
+            meta, cfg, raw_cfg, method_name="golabeler", aspect=asp, pretrained_dir=pretrained_dir
+        )
         terms = [str(t) for t in meta["terms"]]
         ontology_id = str(meta["ontology"])
         ds_path = find_input_file(root, asp, ("dataset.npz",))
@@ -2249,6 +2478,10 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
             max_depth=cfg["ltr_max_depth"],
             n_estimators=cfg["ltr_n_estimators"],
             learning_rate=cfg["ltr_learning_rate"],
+            objective=cfg["ltr_objective"],
+            subsample=cfg["ltr_subsample"],
+            colsample_bytree=cfg["ltr_colsample_bytree"],
+            reg_lambda=cfg["ltr_reg_lambda"],
             score_transform=meta["score_transform"],
             seed=cfg["seed"],
         )
@@ -2335,6 +2568,10 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
         max_depth=cfg["ltr_max_depth"],
         n_estimators=cfg["ltr_n_estimators"],
         learning_rate=cfg["ltr_learning_rate"],
+        objective=cfg["ltr_objective"],
+        subsample=cfg["ltr_subsample"],
+        colsample_bytree=cfg["ltr_colsample_bytree"],
+        reg_lambda=cfg["ltr_reg_lambda"],
         score_transform=cfg["score_transform"],
         seed=cfg["seed"],
     ).fit(ltr_cands, split.ltr_labels)
@@ -2390,11 +2627,14 @@ def run(root: Path, out: Path, aspect: str, config: dict) -> dict[str, Any]:
             "use_ltr2": bool(cfg["use_ltr2"]),
         },
         "ltr": {
-            "objective": "rank:pairwise",
+            "objective": ranker.objective,
             "candidate_top_k": int(cfg["candidate_top_k"]),
             "max_depth": int(cfg["ltr_max_depth"]),
             "n_estimators": int(cfg["ltr_n_estimators"]),
             "learning_rate": float(cfg["ltr_learning_rate"]),
+            "subsample": float(cfg["ltr_subsample"]),
+            "colsample_bytree": float(cfg["ltr_colsample_bytree"]),
+            "reg_lambda": float(cfg["ltr_reg_lambda"]),
             "score_transform": ranker.score_transform,
             "feature_importances": {
                 comp: round(float(imp), 6) for comp, imp in zip(cfg["components"], ranker.feature_importances)

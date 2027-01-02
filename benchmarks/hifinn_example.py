@@ -35,7 +35,7 @@ class Ignored:
         pass
 
 
-def projector(path):
+def projector(path, **kwargs):
     if digest(path) != HASHES[WEIGHTS]:
         raise ValueError("Unexpected checkpoint")
     names = [
@@ -51,7 +51,7 @@ def projector(path):
         passive + [int, dict, list, (lambda *args: {}, "collections.defaultdict")]
     ):
         state = torch.load(path, weights_only=True, map_location="cpu")["state_dict"]
-    model = HiFiNNProjector()
+    model = HiFiNNProjector(**kwargs)
     torch.testing.assert_close(
         state.pop("per_residue_attention.self_attn.rot_emb.inv_freq"),
         model.per_residue_attention.self_attn.rot_emb.inv_freq,
@@ -85,7 +85,7 @@ def queries(path, fasta):
     return EmbeddingCollection(ids=ids, kind="residue", dim=1280, residues=residues)
 
 
-def evaluate(root, features):
+def evaluate(root, features, recipe=None):
     for name, h in HASHES.items():
         if digest(root / name) != h:
             raise ValueError(name)
@@ -102,10 +102,25 @@ def evaluate(root, features):
         ):
             raise ValueError("Unsupported index")
     bank = np.memmap(root / INDEX, mode="r", dtype="<f4", offset=45, shape=(len(ids), 512))
-    vec = project_embeddings(projector(root / WEIGHTS), q, batch_size=4)
-    from deepgolab.methods import load_method
+    from deepgolab.paper_profiles import parameters
 
-    cfg = load_method(Path(__file__).resolve().parents[1] / "recipes/methods/hifinn.yaml").params
+    cfg = parameters("hifinn", recipe)
+    net = projector(
+        root / WEIGHTS,
+        **{
+            k: cfg[k]
+            for k in (
+                "embed_dim",
+                "attention_heads",
+                "ffn_embed_dim",
+                "hidden_dim",
+                "output_dim",
+                "per_residue",
+                "normalize",
+            )
+        },
+    )
+    vec = project_embeddings(net, q, batch_size=cfg["eval_batch_size"])
     options = {
         k: cfg[k]
         for k in ("k", "metric", "temperature", "distance_cutoff", "confidence_threshold", "exclude_self")
@@ -137,5 +152,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("features", type=Path)
+    p.add_argument("--recipe", type=Path)
     args = p.parse_args()
-    print(json.dumps(evaluate(args.root, args.features), indent=2))
+    print(json.dumps(evaluate(args.root, args.features, args.recipe), indent=2))

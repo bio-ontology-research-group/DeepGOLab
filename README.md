@@ -43,4 +43,6 @@ The first prediction downloads verified weights from [Bio2Vec](https://bio2vec.n
 
 ## Reproduce a method
 
+Run `deepgolab reproduce deepgose --describe` to see the full DeepGO-SE network, split, training settings and ensemble rule without starting a job. The [recipe guide](docs/reproduce.md) distinguishes new fits, inference with released weights and checks on saved scores.
+
 Try the [worked CAFA3 example](docs/tutorial.md#3-reproduce-a-table) with archived alignments, or use the [DeepGO-SE example](docs/methods.md#deepgo-se) for a comparison against published Swiss-Prot scores. The [recipe guide](docs/recipes.md) explains how to build new experiments. The [test instructions](docs/methods.md#install-and-test) cover optional tools and data requirements.

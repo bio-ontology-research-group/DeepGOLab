@@ -1,0 +1,905 @@
+{
+  "recipes/methods/clean.yaml": {
+    "ec": [
+      {
+        "difference": -0.00031867734218332666,
+        "metric": "weighted_f1",
+        "obtained": 0.49668132265781667,
+        "reference": 0.497,
+        "within_tolerance": true
+      }
+    ]
+  },
+  "recipes/methods/deepfri2-sequence.yaml": {
+    "bp": [
+      {
+        "difference": 7.223878472506495e-05,
+        "metric": "Fmax",
+        "obtained": 0.37907223878472507,
+        "reference": 0.379,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00020273128285003272,
+        "metric": "Weighted Fmax",
+        "obtained": 0.35220273128285,
+        "reference": 0.352,
+        "within_tolerance": true
+      }
+    ],
+    "cc": [
+      {
+        "difference": 0.00042377561413864395,
+        "metric": "Fmax",
+        "obtained": 0.7034237756141386,
+        "reference": 0.703,
+        "within_tolerance": true
+      },
+      {
+        "difference": -7.731822917678155e-05,
+        "metric": "Weighted Fmax",
+        "obtained": 0.5859226817708232,
+        "reference": 0.586,
+        "within_tolerance": true
+      }
+    ],
+    "mf": [
+      {
+        "difference": -0.0004749587592175475,
+        "metric": "Fmax",
+        "obtained": 0.7715250412407825,
+        "reference": 0.772,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0001898006562672805,
+        "metric": "Weighted Fmax",
+        "obtained": 0.7088101993437327,
+        "reference": 0.709,
+        "within_tolerance": true
+      }
+    ]
+  },
+  "recipes/methods/deepgo.yaml": {
+    "bp": [
+      {
+        "difference": -0.0036603597592327897,
+        "metric": "fmax",
+        "obtained": 0.33633964024076723,
+        "reference": 0.34,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0011117820530645028,
+        "metric": "precision",
+        "obtained": 0.3111117820530645,
+        "reference": 0.31,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.003980031351213775,
+        "metric": "recall",
+        "obtained": 0.3660199686487862,
+        "reference": 0.37,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.002565661100362715,
+        "metric": "auc",
+        "obtained": 0.8825656611003627,
+        "reference": 0.88,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00345627218117478,
+        "metric": "mcc",
+        "obtained": 0.3234562721811748,
+        "reference": 0.32,
+        "within_tolerance": true
+      }
+    ],
+    "cc": [
+      {
+        "difference": 0.00016261076681800546,
+        "metric": "fmax",
+        "obtained": 0.520162610766818,
+        "reference": 0.52,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.004966228462983224,
+        "metric": "precision",
+        "obtained": 0.5549662284629833,
+        "reference": 0.55,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0005333306463723986,
+        "metric": "recall",
+        "obtained": 0.4894666693536276,
+        "reference": 0.49,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0014070563653533208,
+        "metric": "auc",
+        "obtained": 0.9514070563653533,
+        "reference": 0.95,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0013079403301976544,
+        "metric": "mcc",
+        "obtained": 0.5013079403301977,
+        "reference": 0.5,
+        "within_tolerance": true
+      }
+    ],
+    "mf": [
+      {
+        "difference": 0.0025246172921772336,
+        "metric": "fmax",
+        "obtained": 0.4725246172921772,
+        "reference": 0.47,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.004879372291756834,
+        "metric": "precision",
+        "obtained": 0.6051206277082432,
+        "reference": 0.61,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0024062028064789076,
+        "metric": "recall",
+        "obtained": 0.3875937971935211,
+        "reference": 0.39,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.002824997306719479,
+        "metric": "auc",
+        "obtained": 0.8971750026932805,
+        "reference": 0.9,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0006276280020271474,
+        "metric": "mcc",
+        "obtained": 0.37062762800202714,
+        "reference": 0.37,
+        "within_tolerance": true
+      }
+    ]
+  },
+  "recipes/methods/deepgose.yaml": {
+    "bp": [
+      {
+        "difference": -0.003481174064071668,
+        "metric": "fmax",
+        "obtained": 0.4285188259359283,
+        "reference": 0.432,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.032144063331678296,
+        "metric": "smin",
+        "obtained": 39.38685593666832,
+        "reference": 39.419,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0017075622958582226,
+        "metric": "aupr",
+        "obtained": 0.3992924377041418,
+        "reference": 0.401,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0013936192271951642,
+        "metric": "auc",
+        "obtained": 0.8653936192271952,
+        "reference": 0.864,
+        "within_tolerance": true
+      }
+    ],
+    "cc": [
+      {
+        "difference": -0.00073602234070691,
+        "metric": "fmax",
+        "obtained": 0.7202639776592931,
+        "reference": 0.721,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00982709650366509,
+        "metric": "smin",
+        "obtained": 9.508827096503666,
+        "reference": 9.499,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0005285549019857783,
+        "metric": "aupr",
+        "obtained": 0.7294714450980142,
+        "reference": 0.73,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0005197539056428502,
+        "metric": "auc",
+        "obtained": 0.9134802460943572,
+        "reference": 0.914,
+        "within_tolerance": true
+      }
+    ],
+    "mf": [
+      {
+        "difference": 0.0008614518774275881,
+        "metric": "fmax",
+        "obtained": 0.5548614518774276,
+        "reference": 0.554,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.030781443920044893,
+        "metric": "smin",
+        "obtained": 11.650218556079954,
+        "reference": 11.681,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.002039355885014027,
+        "metric": "aupr",
+        "obtained": 0.5540393558850141,
+        "reference": 0.552,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0022665352273356643,
+        "metric": "auc",
+        "obtained": 0.8762665352273357,
+        "reference": 0.874,
+        "within_tolerance": true
+      }
+    ]
+  },
+  "recipes/methods/deepgozero-table8.yaml": {
+    "bp": [
+      {
+        "difference": -0.00017343506852063317,
+        "metric": "GO:0000381 held out, test",
+        "obtained": 0.8548265649314793,
+        "reference": 0.855,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0004697022339497092,
+        "metric": "GO:0000381 held out, all",
+        "obtained": 0.8645302977660503,
+        "reference": 0.865,
+        "within_tolerance": true
+      },
+      {
+        "difference": -3.8117229724132784e-05,
+        "metric": "GO:0000381 trained",
+        "obtained": 0.9059618827702759,
+        "reference": 0.906,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00026742298746718074,
+        "metric": "GO:0000381 trained MLP",
+        "obtained": 0.8862674229874672,
+        "reference": 0.886,
+        "within_tolerance": true
+      },
+      {
+        "difference": -7.257487478284919e-05,
+        "metric": "GO:0032729 held out, test",
+        "obtained": 0.8699274251252171,
+        "reference": 0.87,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.000155058543310993,
+        "metric": "GO:0032729 held out, all",
+        "obtained": 0.919155058543311,
+        "reference": 0.919,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0002600429316159669,
+        "metric": "GO:0032729 trained",
+        "obtained": 0.932260042931616,
+        "reference": 0.932,
+        "within_tolerance": true
+      },
+      {
+        "difference": -9.179188388031001e-05,
+        "metric": "GO:0032729 trained MLP",
+        "obtained": 0.9059082081161197,
+        "reference": 0.906,
+        "within_tolerance": true
+      },
+      {
+        "difference": -6.920167637736174e-05,
+        "metric": "GO:0032755 held out, test",
+        "obtained": 0.7189307983236226,
+        "reference": 0.719,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0004141384589895214,
+        "metric": "GO:0032755 held out, all",
+        "obtained": 0.8185858615410104,
+        "reference": 0.819,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00017090871920688588,
+        "metric": "GO:0032755 trained",
+        "obtained": 0.8838290912807931,
+        "reference": 0.884,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00010824900337325083,
+        "metric": "GO:0032755 trained MLP",
+        "obtained": 0.8728917509966267,
+        "reference": 0.873,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00012156357388315442,
+        "metric": "GO:0032760 held out, test",
+        "obtained": 0.8608784364261168,
+        "reference": 0.861,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0004997244188545968,
+        "metric": "GO:0032760 held out, all",
+        "obtained": 0.9064997244188546,
+        "reference": 0.906,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00014880952380946777,
+        "metric": "GO:0032760 trained",
+        "obtained": 0.9248511904761906,
+        "reference": 0.925,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00010781786941582716,
+        "metric": "GO:0032760 trained MLP",
+        "obtained": 0.8668921821305842,
+        "reference": 0.867,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00018757027496685286,
+        "metric": "GO:0046330 held out, test",
+        "obtained": 0.8551875702749668,
+        "reference": 0.855,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00014969164760192388,
+        "metric": "GO:0046330 held out, all",
+        "obtained": 0.8941496916476019,
+        "reference": 0.894,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00016027803332308022,
+        "metric": "GO:0046330 trained",
+        "obtained": 0.9041602780333231,
+        "reference": 0.904,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0003242359194520761,
+        "metric": "GO:0046330 trained MLP",
+        "obtained": 0.9163242359194521,
+        "reference": 0.916,
+        "within_tolerance": true
+      },
+      {
+        "difference": 5.161211229620655e-05,
+        "metric": "GO:0051897 held out, test",
+        "obtained": 0.7720516121122962,
+        "reference": 0.772,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0001481057303232003,
+        "metric": "GO:0051897 held out, all",
+        "obtained": 0.8641481057303232,
+        "reference": 0.864,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00018891749417682124,
+        "metric": "GO:0051897 trained",
+        "obtained": 0.8878110825058232,
+        "reference": 0.888,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0002721588819418752,
+        "metric": "GO:0051897 trained MLP",
+        "obtained": 0.9152721588819419,
+        "reference": 0.915,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0002496320824135756,
+        "metric": "GO:0120162 held out, test",
+        "obtained": 0.6367503679175864,
+        "reference": 0.637,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00029611625645975526,
+        "metric": "GO:0120162 held out, all",
+        "obtained": 0.7887038837435403,
+        "reference": 0.789,
+        "within_tolerance": true
+      },
+      {
+        "difference": -3.3112582781269495e-06,
+        "metric": "GO:0120162 trained",
+        "obtained": 0.7379966887417219,
+        "reference": 0.738,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0002179911699780046,
+        "metric": "GO:0120162 trained MLP",
+        "obtained": 0.834782008830022,
+        "reference": 0.835,
+        "within_tolerance": true
+      }
+    ],
+    "cc": [
+      {
+        "difference": 0.00024886763965781267,
+        "metric": "GO:0005762 held out, test",
+        "obtained": 0.8892488676396578,
+        "reference": 0.889,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00015417290236219294,
+        "metric": "GO:0005762 held out, all",
+        "obtained": 0.9751541729023622,
+        "reference": 0.975,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00010879047139733533,
+        "metric": "GO:0005762 trained",
+        "obtained": 0.8741087904713973,
+        "reference": 0.874,
+        "within_tolerance": true
+      },
+      {
+        "difference": 6.903204160380039e-05,
+        "metric": "GO:0005762 trained MLP",
+        "obtained": 0.9160690320416038,
+        "reference": 0.916,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0001672038209140636,
+        "metric": "GO:0022625 held out, test",
+        "obtained": 0.8981672038209141,
+        "reference": 0.898,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0003311538609497289,
+        "metric": "GO:0022625 held out, all",
+        "obtained": 0.9686688461390502,
+        "reference": 0.969,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00040496252863753135,
+        "metric": "GO:0022625 trained",
+        "obtained": 0.8925950374713625,
+        "reference": 0.893,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0002445152021123276,
+        "metric": "GO:0022625 trained MLP",
+        "obtained": 0.8487554847978876,
+        "reference": 0.849,
+        "within_tolerance": true
+      },
+      {
+        "difference": -5.349646155705656e-05,
+        "metric": "GO:0042788 held out, test",
+        "obtained": 0.8579465035384429,
+        "reference": 0.858,
+        "within_tolerance": true
+      },
+      {
+        "difference": 3.2609392018656536e-05,
+        "metric": "GO:0042788 held out, all",
+        "obtained": 0.9500326093920186,
+        "reference": 0.95,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00041897565071369325,
+        "metric": "GO:0042788 trained",
+        "obtained": 0.8885810243492863,
+        "reference": 0.889,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00028067650233898345,
+        "metric": "GO:0042788 trained MLP",
+        "obtained": 0.780280676502339,
+        "reference": 0.78,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0002735157517768094,
+        "metric": "GO:1904813 held out, test",
+        "obtained": 0.6527264842482232,
+        "reference": 0.653,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0003058638181947515,
+        "metric": "GO:1904813 held out, all",
+        "obtained": 0.7816941361818053,
+        "reference": 0.782,
+        "within_tolerance": true
+      },
+      {
+        "difference": -5.355044485488847e-05,
+        "metric": "GO:1904813 trained",
+        "obtained": 0.7919464495551451,
+        "reference": 0.792,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.000404286273851473,
+        "metric": "GO:1904813 trained MLP",
+        "obtained": 0.9004042862738515,
+        "reference": 0.9,
+        "within_tolerance": true
+      }
+    ],
+    "mf": [
+      {
+        "difference": -0.000296515804597719,
+        "metric": "GO:0001227 held out, test",
+        "obtained": 0.2567034841954023,
+        "reference": 0.257,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0001894061355225407,
+        "metric": "GO:0001227 held out, all",
+        "obtained": 0.4048105938644775,
+        "reference": 0.405,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00039493534482748505,
+        "metric": "GO:0001227 trained",
+        "obtained": 0.9323949353448275,
+        "reference": 0.932,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0002916068007662309,
+        "metric": "GO:0001227 trained MLP",
+        "obtained": 0.9262916068007663,
+        "reference": 0.926,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00022267921407337354,
+        "metric": "GO:0001228 held out, test",
+        "obtained": 0.5742226792140733,
+        "reference": 0.574,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00012999468564600658,
+        "metric": "GO:0001228 held out, all",
+        "obtained": 0.699129994685646,
+        "reference": 0.699,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00024310973020091886,
+        "metric": "GO:0001228 trained",
+        "obtained": 0.947756890269799,
+        "reference": 0.948,
+        "within_tolerance": true
+      },
+      {
+        "difference": 8.65502827637199e-05,
+        "metric": "GO:0001228 trained MLP",
+        "obtained": 0.9440865502827637,
+        "reference": 0.944,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0002156436343238033,
+        "metric": "GO:0003735 held out, test",
+        "obtained": 0.4002156436343238,
+        "reference": 0.4,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00046652982805595045,
+        "metric": "GO:0003735 held out, all",
+        "obtained": 0.19446652982805596,
+        "reference": 0.194,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0004567128187754621,
+        "metric": "GO:0003735 trained",
+        "obtained": 0.9395432871812245,
+        "reference": 0.94,
+        "within_tolerance": true
+      },
+      {
+        "difference": -8.900399596378783e-05,
+        "metric": "GO:0003735 trained MLP",
+        "obtained": 0.9419109960040362,
+        "reference": 0.942,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0003588887202065072,
+        "metric": "GO:0004867 held out, test",
+        "obtained": 0.9716411112797935,
+        "reference": 0.972,
+        "within_tolerance": true
+      },
+      {
+        "difference": -3.303712587909846e-05,
+        "metric": "GO:0004867 held out, all",
+        "obtained": 0.9669669628741209,
+        "reference": 0.967,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00021329892211929824,
+        "metric": "GO:0004867 trained",
+        "obtained": 0.9852132989221193,
+        "reference": 0.985,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00045665705176856086,
+        "metric": "GO:0004867 trained MLP",
+        "obtained": 0.9835433429482314,
+        "reference": 0.984,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00025301777397568337,
+        "metric": "GO:0005096 held out, test",
+        "obtained": 0.8467469822260243,
+        "reference": 0.847,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.00013686289206760183,
+        "metric": "GO:0005096 held out, all",
+        "obtained": 0.8698631371079324,
+        "reference": 0.87,
+        "within_tolerance": true
+      },
+      {
+        "difference": -1.2879003896903995e-05,
+        "metric": "GO:0005096 trained",
+        "obtained": 0.937987120996103,
+        "reference": 0.938,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.0004659728162722532,
+        "metric": "GO:0005096 trained MLP",
+        "obtained": 0.9604659728162722,
+        "reference": 0.96,
+        "within_tolerance": true
+      }
+    ]
+  },
+  "recipes/methods/pfresgo.yaml": {
+    "bp": [
+      {
+        "difference": 0.0004912168453584664,
+        "metric": "fmax",
+        "obtained": 0.5682912168453584,
+        "reference": 0.5678,
+        "within_tolerance": true
+      }
+    ],
+    "cc": [
+      {
+        "difference": -0.022056903130961425,
+        "metric": "fmax",
+        "obtained": 0.6516430968690385,
+        "reference": 0.6737,
+        "within_tolerance": false
+      }
+    ],
+    "mf": [
+      {
+        "difference": 0.008311911134191607,
+        "metric": "fmax",
+        "obtained": 0.7000119111341916,
+        "reference": 0.6917,
+        "within_tolerance": false
+      }
+    ]
+  },
+  "recipes/methods/protnote.yaml": {
+    "go": [
+      {
+        "difference": 5.966054989647862e-05,
+        "metric": "macro_map",
+        "obtained": 0.6018596605498965,
+        "reference": 0.6018,
+        "within_tolerance": true
+      },
+      {
+        "difference": 2.503221089256158e-05,
+        "metric": "micro_map",
+        "obtained": 0.9042250322108926,
+        "reference": 0.9042,
+        "within_tolerance": true
+      }
+    ]
+  },
+  "recipes/methods/tale.yaml": {
+    "bp": [
+      {
+        "difference": 0.0019439289860548326,
+        "metric": "DIAMONDScore tale.fmax",
+        "obtained": 0.3609439289860548,
+        "reference": 0.359,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.00256678089109455,
+        "metric": "DIAMONDScore tale.auprc",
+        "obtained": 0.20956678089109454,
+        "reference": 0.207,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.001163953276390961,
+        "metric": "TALE tale.fmax",
+        "obtained": 0.33483604672360906,
+        "reference": 0.336,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.004688661343418055,
+        "metric": "TALE tale.auprc",
+        "obtained": 0.24231133865658194,
+        "reference": 0.247,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.03753611315038008,
+        "metric": "TALE+ tale.fmax",
+        "obtained": 0.42146388684961994,
+        "reference": 0.459,
+        "within_tolerance": false
+      },
+      {
+        "difference": -0.04023263113633019,
+        "metric": "TALE+ tale.auprc",
+        "obtained": 0.2857673688636698,
+        "reference": 0.326,
+        "within_tolerance": false
+      }
+    ],
+    "cc": [
+      {
+        "difference": 0.00168578380429929,
+        "metric": "DIAMONDScore tale.fmax",
+        "obtained": 0.5496857838042993,
+        "reference": 0.548,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0022652409205567436,
+        "metric": "DIAMONDScore tale.auprc",
+        "obtained": 0.44573475907944327,
+        "reference": 0.448,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.002020362745645099,
+        "metric": "TALE tale.fmax",
+        "obtained": 0.6559796372543549,
+        "reference": 0.658,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.002892026464914821,
+        "metric": "TALE tale.auprc",
+        "obtained": 0.6321079735350852,
+        "reference": 0.635,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.0015804209603913488,
+        "metric": "TALE+ tale.fmax",
+        "obtained": 0.6754195790396087,
+        "reference": 0.677,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.003072174593964805,
+        "metric": "TALE+ tale.auprc",
+        "obtained": 0.6399278254060352,
+        "reference": 0.643,
+        "within_tolerance": true
+      }
+    ],
+    "mf": [
+      {
+        "difference": 0.0033324199606536986,
+        "metric": "DIAMONDScore tale.fmax",
+        "obtained": 0.5853324199606537,
+        "reference": 0.582,
+        "within_tolerance": true
+      },
+      {
+        "difference": 0.001968353952047308,
+        "metric": "DIAMONDScore tale.auprc",
+        "obtained": 0.5069683539520473,
+        "reference": 0.505,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.02304011130496897,
+        "metric": "TALE tale.fmax",
+        "obtained": 0.554959888695031,
+        "reference": 0.578,
+        "within_tolerance": false
+      },
+      {
+        "difference": -0.005034234329072129,
+        "metric": "TALE tale.auprc",
+        "obtained": 0.5089657656709279,
+        "reference": 0.514,
+        "within_tolerance": false
+      },
+      {
+        "difference": 0.0018531452780882196,
+        "metric": "TALE+ tale.fmax",
+        "obtained": 0.6688531452780883,
+        "reference": 0.667,
+        "within_tolerance": true
+      },
+      {
+        "difference": -0.001300802417211644,
+        "metric": "TALE+ tale.auprc",
+        "obtained": 0.6026991975827883,
+        "reference": 0.604,
+        "within_tolerance": true
+      }
+    ]
+  }
+}

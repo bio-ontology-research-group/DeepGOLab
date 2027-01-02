@@ -66,17 +66,19 @@ For a training environment without the compiled core, use `python -m deepgolab.m
 
 | Recipe | Inputs under ROOT | Stage order |
 |---|---|---|
-| [deepgose](#deepgo-se) | Swiss-Prot test data and corrected ensemble weights | score with `--released` |
+| [deepgose](#deepgo-se) | Swiss-Prot dataset and GO-Plus axioms | prepare, train, predict, score or score with `--released` |
 | deepgozero-table8 | Archived curves and prediction matrices | score with `--released` |
 | tale, tale-filtered | TALE checkout and DIAMOND | prepare, train, score |
 | pugo | Extracted similarity release under data | prepare, train, score |
 | deepgraphgo | Network, domains, splits and similarity hits | prepare, train, score |
+| protnote-fit | Annotated FASTA folds and description vectors | prepare, train, predict, score |
 | protnote | Five saved score matrices, labels and reference table | score only |
+| pfresgo-fit, clean-fit | Training, validation where applicable and full feature stores | prepare, train, predict, score |
 | pfresgo | nrPDB labels, sequences, ProtT5 and released weights | prepare, predict, score |
 | clean | ESM-1b, split100, new and released projection | prepare, predict, score |
 | deepfri-pdb, deepfri-merged, deepfri-merged-relu | TFRecords, model configuration and language model | prepare, train, predict, score |
-| deepfri2-sequence | Training release and residue embeddings | prepare, train, score |
-| deepfri2-structure, deepfri2-fusion | Distances and component weights | prepare, train, score when test structures exist |
+| deepfri2-sequence | Training release and residue embeddings | prepare, train, predict, score |
+| deepfri2-structure, deepfri2-fusion | Distances and component weights | prepare, train, predict, score when test structures exist |
 
 `mf`, `bp` and `cc` denote molecular function, biological process and cellular component. CLEAN uses `ec` for enzyme classes. Read the input notes below before staging a run.
 
@@ -96,7 +98,48 @@ The 18 targets are three metrics for two predictors on three branches. The [seed
 
 ### DeepGO-SE
 
-The [ensemble recipe](../recipes/methods/deepgose.yaml) runs the six released networks per branch for [journal Tables 1–3](https://www.nature.com/articles/s42256-024-00795-w). It requires a built dataset and two archives. The [maintainers' correction](https://github.com/bio-ontology-research-group/deepgo2/issues/16) replaces the mislabeled cellular component weights in the main archive. Keep the original term lists. Use an empty directory on a data disk with space for both downloads and extracted networks.
+The [ensemble recipe](../recipes/methods/deepgose.yaml) defines the split, protein features, network, ontology loss, optimizer, ensemble and evaluation. Each branch reads the 2,560-dimensional ESM2 vectors shipped with Swiss-Prot. A residual network projects each protein into the same space as GO classes. The training objective adds four logical constraints from GO-Plus to binary cross-entropy. The recipe pins the axiom file and the original parser, including its identifier-length rule. For the distinction between the published equations and the implementation, see the [scorer](../python/deepgolab/nn/el.py).
+
+### Fit a new ensemble
+
+First build the frozen dataset and extract just the normalized GO-Plus file on a data host. The full model archive is also the source of the axioms. Fitting does not read the saved networks. A previously built `deepgo_se` dataset in `$root/dataset` also works.
+
+```bash
+set -eu
+root="$PROTFUNC_DATA/deepgose-fit"
+mkdir -p "$root"
+deepgolab benchmark build recipes/methods/deepgose.yaml --out "$root/dataset"
+deepgolab benchmark verify "$root/dataset"
+(
+  cd "$root"
+  curl -fLO https://bio2vec.net/data/deepgo/deepgo2/data.tar.gz
+  echo '03c4ad26cb58a46e7617f9f3bbf56d5d8566ff3006f393a0d33c4cca56e092c2  data.tar.gz' | sha256sum -c -
+  tar -xzf data.tar.gz --no-same-owner data/go-plus.norm
+)
+printf 'swissprot-go-se: %s\n' "$root" > se-inputs.yaml
+deepgolab reproduce deepgose --inputs se-inputs.yaml --stage prepare --aspect mf --out runs
+```
+
+Run training on a compute node with the dataset and its embedding store mounted. Each invocation fits one member and saves the checkpoint with the lowest validation loss. The ten local seeds are reproducibility choices. The original authors did not supply a seed map for the released weights.
+
+```bash
+for member in $(seq 1 10); do
+  deepgolab reproduce deepgose --inputs se-inputs.yaml --stage train --aspect mf --member "$member" --out runs
+done
+```
+
+Run the last two stages on a CPU node with the same output directory. Prediction selects six completed fits by validation loss, propagates scores to ancestor terms within each model and averages the results. Scoring computes term ROC area before applying the score floor for the remaining measures. Repeat for `bp` and `cc`.
+
+```bash
+deepgolab reproduce deepgose --inputs se-inputs.yaml --stage predict --aspect mf --out runs
+deepgolab reproduce deepgose --inputs se-inputs.yaml --stage score --aspect mf --out runs
+```
+
+For an ablation, change `network.regularizer_weight` to zero, or change `ensemble.propagation` to `max_after_combination`. Use [a separate run directory](reproduce.md) for each variant. The network uses the [component registry](plugins.md). A replacement encoder must expose its output width and a scorer must return logits with one column per GO term. Training requires the pinned axiom file whenever the scorer declares it.
+
+### Score the released ensemble
+
+Only this path reads the branch-specific checkpoint identifiers in `members`. The [released-weight comparison](reproductions/deepgose.md) covers [journal Tables 1–3](https://www.nature.com/articles/s42256-024-00795-w). The [maintainers' correction](https://github.com/bio-ontology-research-group/deepgo2/issues/16) replaces the mislabeled cellular component weights in the main archive. Keep the original term lists. Use an empty directory on a data disk with space for both downloads and extracted networks.
 
 ```bash
 set -eu

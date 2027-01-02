@@ -26,6 +26,7 @@ import polars as pl
 import scipy.sparse as sp
 
 from deepgolab.blast2go import (
+    _KNOWN_GO_RELATIONS,
     ASPECT_NAMESPACES,
     AspectDAG,
     _find_file,
@@ -33,6 +34,7 @@ from deepgolab.blast2go import (
     _maybe_evaluate,
     _open_text,
     _strip_uniprot_pipe,
+    _validate_relative_file_arg,
     build_aspect_dag,
     load_alignment_hits,
     load_ontology,
@@ -51,6 +53,7 @@ __all__ = [
     "lin_similarity_matrix",
     "read_hmmscan_hits",
     "run",
+    "validate_params",
 ]
 
 DEFAULT_PARAMS: dict[str, Any] = {
@@ -59,11 +62,29 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "sim_threshold": 0.7,
     "min_total_score": 500.0,
     "exclude_self": False,
+    "use_diamond": True,
+    "use_hmmscan": True,
     "pfam_non_iea_multiplier": False,
+    "iea_ratio_p": None,
+    "propagate_predictions": True,
     "ic_count_mode": "proteins",
     "implementation": "paper",
     "relations": ["is_a", "part_of"],
 }
+
+_WEI2GO_OPTIONAL_FILE_KEYS: frozenset[str] = frozenset(
+    {
+        "ontology_file",
+        "annotations_file",
+        "go_counts_file",
+        "hits_file",
+        "pfam2go_file",
+        "hmmscan_file",
+        "queries_file",
+        "truth_file",
+        "gaf_db",
+    }
+)
 
 
 @dataclass
@@ -99,19 +120,83 @@ class Wei2GOResult:
 
 
 def _resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
+    raw = dict(config or {})
+    allowed = set(DEFAULT_PARAMS) | _WEI2GO_OPTIONAL_FILE_KEYS
+    unknown = sorted(set(raw) - allowed)
+    if unknown:
+        raise ValueError(f"Unknown configuration parameters: {unknown}")
+
     cfg = dict(DEFAULT_PARAMS)
-    cfg.update(dict(config or {}))
+    cfg["relations"] = list(DEFAULT_PARAMS["relations"])
+    cfg.update(raw)
+
+    for bool_key in (
+        "exclude_self",
+        "use_diamond",
+        "use_hmmscan",
+        "pfam_non_iea_multiplier",
+        "propagate_predictions",
+    ):
+        if not isinstance(cfg[bool_key], bool):
+            raise ValueError(f"{bool_key} must be a boolean, got {cfg[bool_key]!r}")
+
+    if not cfg["use_diamond"] and not cfg["use_hmmscan"]:
+        raise ValueError("At least one of use_diamond or use_hmmscan must be True")
+    if (
+        not cfg["use_hmmscan"]
+        and "pfam_non_iea_multiplier" in raw
+        and cfg["pfam_non_iea_multiplier"]
+    ):
+        raise ValueError("pfam_non_iea_multiplier=True has no effect when use_hmmscan=False")
+
+    for fkey in ("max_evalue", "min_evalue", "sim_threshold", "min_total_score"):
+        v = cfg[fkey]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(float(v)):
+            raise ValueError(f"{fkey} must be a finite number, got {v!r}")
+        cfg[fkey] = float(v)
+
+    if cfg["max_evalue"] <= 0.0:
+        raise ValueError("max_evalue must be > 0")
+    if cfg["min_evalue"] <= 0.0:
+        raise ValueError("min_evalue must be > 0")
+    if cfg["min_evalue"] > cfg["max_evalue"]:
+        raise ValueError("min_evalue must be <= max_evalue")
+    if not (0.0 <= cfg["sim_threshold"] <= 1.0):
+        raise ValueError("sim_threshold must be in [0, 1]")
+    if cfg["min_total_score"] < 0.0:
+        raise ValueError("min_total_score must be >= 0")
+
+    if cfg["iea_ratio_p"] is not None:
+        rp = cfg["iea_ratio_p"]
+        if isinstance(rp, bool) or not isinstance(rp, (int, float)) or not np.isfinite(float(rp)) or float(rp) <= 0.0:
+            raise ValueError("iea_ratio_p must be a positive finite float or None")
+        cfg["iea_ratio_p"] = float(rp)
+
     if cfg["ic_count_mode"] not in ("proteins", "annotations"):
         raise ValueError("ic_count_mode must be 'proteins' or 'annotations'")
     if cfg["implementation"] not in ("paper", "reference_script"):
         raise ValueError("implementation must be 'paper' or 'reference_script'")
-    if float(cfg["max_evalue"]) <= 0.0:
-        raise ValueError("max_evalue must be > 0")
-    if float(cfg["min_evalue"]) <= 0.0:
-        raise ValueError("min_evalue must be > 0")
-    if not (0.0 <= float(cfg["sim_threshold"]) <= 1.0):
-        raise ValueError("sim_threshold must be in [0, 1]")
+
+    rels = cfg["relations"]
+    if isinstance(rels, (str, bytes)) or not isinstance(rels, Sequence) or not rels:
+        raise ValueError("relations must be a non-empty list of GO relation names")
+    clean_rels: list[str] = []
+    for r in rels:
+        if not isinstance(r, str) or r not in _KNOWN_GO_RELATIONS:
+            raise ValueError(f"Invalid GO relation {r!r}; expected one of {sorted(_KNOWN_GO_RELATIONS)}")
+        if r not in clean_rels:
+            clean_rels.append(r)
+    cfg["relations"] = clean_rels
+
+    for file_key in _WEI2GO_OPTIONAL_FILE_KEYS:
+        if file_key in cfg:
+            _validate_relative_file_arg(file_key, cfg.get(file_key))
     return cfg
+
+
+validate_params = _resolve_params
 
 
 def _load_wei2go_split_goa(
@@ -715,41 +800,44 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
     go_counts = _load_optional_go_counts(root, ontology, cfg)
     known_targets = {p for p, _, _ in ref_records}
 
-    hits_candidate = _find_file(
-        root,
-        cfg.get("hits_file"),
-        (
-            f"{asp}-hits.parquet",
-            "hits.parquet",
-            f"{asp}-hits.tsv",
-            "hits.tsv",
-            "diamond.tsv",
-            "diamond.tab",
-            "blast.tsv",
-            "blast.tab",
-        ),
-    )
-    diamond_df = (
-        load_alignment_hits(
-            root, asp, known_targets, {**cfg, "hits_file": str(hits_candidate.relative_to(root))}
+    diamond_df = None
+    if bool(cfg["use_diamond"]):
+        hits_candidate = _find_file(
+            root,
+            cfg.get("hits_file"),
+            (
+                f"{asp}-hits.parquet",
+                "hits.parquet",
+                f"{asp}-hits.tsv",
+                "hits.tsv",
+                "diamond.tsv",
+                "diamond.tab",
+                "blast.tsv",
+                "blast.tab",
+            ),
         )
-        if hits_candidate is not None
-        else None
-    )
+        if hits_candidate is not None:
+            diamond_df = load_alignment_hits(
+                root, asp, known_targets, {**cfg, "hits_file": str(hits_candidate.relative_to(root))}
+            )
 
-    pfam_map_path = _find_file(
-        root,
-        cfg.get("pfam2go_file"),
-        ("pfam2go", "data/pfam2go", "pfam2go.tsv", "interpro2go", "data/interpro2go"),
-    )
-    pfam_to_go = _load_signature_mapping(pfam_map_path) if pfam_map_path is not None else {}
+    pfam_to_go = {}
+    hmm_df = None
+    hmm_path = None
+    if bool(cfg["use_hmmscan"]):
+        pfam_map_path = _find_file(
+            root,
+            cfg.get("pfam2go_file"),
+            ("pfam2go", "data/pfam2go", "pfam2go.tsv", "interpro2go", "data/interpro2go"),
+        )
+        pfam_to_go = _load_signature_mapping(pfam_map_path) if pfam_map_path is not None else {}
 
-    hmm_path = _find_file(
-        root,
-        cfg.get("hmmscan_file"),
-        ("hmmscan.tbl", "hmmscan.tab", "hmmscan.tblout", "pfam_hits.tsv", "domain_hits.tsv"),
-    )
-    hmm_df = read_hmmscan_hits(hmm_path, set(pfam_to_go.keys()) or None) if hmm_path is not None else None
+        hmm_path = _find_file(
+            root,
+            cfg.get("hmmscan_file"),
+            ("hmmscan.tbl", "hmmscan.tab", "hmmscan.tblout", "pfam_hits.tsv", "domain_hits.tsv"),
+        )
+        hmm_df = read_hmmscan_hits(hmm_path, set(pfam_to_go.keys()) or None) if hmm_path is not None else None
 
     if diamond_df is None and hmm_df is None:
         raise FileNotFoundError(
@@ -805,8 +893,11 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
     result.score_matrix.save(out / "predictions")
     result.propagated_score_matrix.save(out / "propagated_predictions")
 
+    eval_matrix = (
+        result.propagated_score_matrix if bool(cfg["propagate_predictions"]) else result.score_matrix
+    )
     evaluation = _maybe_evaluate(
-        root, asp, ontology, result.propagated_score_matrix, result.term_space, cfg
+        root, asp, ontology, eval_matrix, result.term_space, cfg
     )
 
     summary: dict[str, Any] = {
@@ -821,7 +912,11 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             "sim_threshold": float(cfg["sim_threshold"]),
             "min_total_score": float(cfg["min_total_score"]),
             "exclude_self": bool(cfg["exclude_self"]),
+            "use_diamond": bool(cfg["use_diamond"]),
+            "use_hmmscan": bool(cfg["use_hmmscan"]),
             "pfam_non_iea_multiplier": bool(cfg["pfam_non_iea_multiplier"]),
+            "iea_ratio_p": cfg["iea_ratio_p"],
+            "propagate_predictions": bool(cfg["propagate_predictions"]),
             "ic_count_mode": str(cfg["ic_count_mode"]),
             "implementation": str(cfg["implementation"]),
             "relations": list(cfg["relations"]),

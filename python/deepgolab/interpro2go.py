@@ -91,6 +91,8 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "max_evalue": -1.0,
     "combine": "max",
     "min_train_proteins": 1,
+    "min_empirical_prob": 0.0,
+    "evaluate_only": False,
 }
 
 _OPTIONAL_FILE_KEYS: frozenset[str] = frozenset(
@@ -269,6 +271,7 @@ def validate_config(config: Mapping[str, Any] | None) -> dict[str, Any]:
         "strict_terms",
         "normalize_uniprot_ids",
         "allow_extra_hit_proteins",
+        "evaluate_only",
     ):
         if not isinstance(params[bool_key], bool):
             raise ValueError(f"{bool_key} must be a boolean, got {type(params[bool_key]).__name__}")
@@ -306,12 +309,40 @@ def validate_config(config: Mapping[str, Any] | None) -> dict[str, Any]:
     if isinstance(min_tp, bool) or not isinstance(min_tp, int) or min_tp < 1:
         raise ValueError("min_train_proteins must be an integer >= 1")
 
+    raw_mep = params["min_empirical_prob"]
+    if isinstance(raw_mep, bool) or not isinstance(raw_mep, (int, float)) or not math.isfinite(float(raw_mep)) or not (0.0 <= float(raw_mep) <= 1.0):
+        raise ValueError("min_empirical_prob must be a finite float in [0, 1]")
+    params["min_empirical_prob"] = float(raw_mep)
+
     for file_key in _OPTIONAL_FILE_KEYS:
         if file_key in params and params[file_key] is not None:
             if not isinstance(params[file_key], str) or not params[file_key].strip():
                 raise ValueError(f"{file_key} must be a non-empty string path")
+            p_cand = Path(params[file_key])
+            if p_cand.is_absolute() or ".." in p_cand.parts:
+                raise ValueError(f"{file_key} must be a relative path within root without '..'")
+
+    if params["mapping_mode"] == "official":
+        for emp_key in ("min_train_proteins", "min_empirical_prob"):
+            if emp_key in raw and params[emp_key] != DEFAULT_PARAMS[emp_key]:
+                raise ValueError(f"{emp_key} only applies when mapping_mode='empirical'")
+    elif params["mapping_mode"] == "empirical":
+        if "obsolete_policy" in raw and params["obsolete_policy"] != DEFAULT_PARAMS["obsolete_policy"]:
+            raise ValueError("obsolete_policy only applies when mapping_mode='official'")
+
+    if params["evaluate_only"]:
+        ignored = sorted(
+            k for k in raw if k != "evaluate_only" and k not in _OPTIONAL_FILE_KEYS and params[k] != DEFAULT_PARAMS[k]
+        )
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}"
+            )
 
     return params
+
+
+validate_params = validate_config
 
 
 def _strip_obo_value(raw_val: str) -> str:
@@ -1442,6 +1473,41 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         raise FileNotFoundError(f"Output aspect directory does not exist: {out_path}")
 
     params = validate_config(config)
+    if params["evaluate_only"]:
+        pred_path = out_path / "predictions.npz"
+        if not pred_path.is_file():
+            alt = root_path / f"{aspect}_predictions.npz"
+            if alt.is_file():
+                pred_path = alt
+            else:
+                raise FileNotFoundError(
+                    f"evaluate_only=True requires {pred_path} or {alt}"
+                )
+        with np.load(pred_path, allow_pickle=False) as pz:
+            ids_saved = [str(x) for x in pz["ids"].tolist()]
+            terms_saved = [str(x) for x in pz["terms"].tolist()]
+            scores_saved = np.asarray(pz["scores"], dtype=np.float32)
+            truth_saved = np.asarray(pz["truth"], dtype=np.uint8) if "truth" in pz else None
+        eval_rep = evaluate_predictions(scores_saved, truth_saved) if truth_saved is not None else None
+        summary_rep: dict[str, Any] = {
+            "method": "interpro2go",
+            "protocol": "reference",
+            "aspect": aspect,
+            "mode": "evaluate_only",
+            "params": {k: params[k] for k in DEFAULT_PARAMS},
+            "counts": {"test_proteins": len(ids_saved), "terms": len(terms_saved)},
+            "evaluation": eval_rep,
+            "timing": {"elapsed_seconds": round(time.perf_counter() - t0, 6)},
+            "outputs": ["summary.json"],
+            "limitations": [
+                "Replay mode (evaluate_only=True): rescored pre-existing predictions.npz without signature transfer."
+            ],
+        }
+        (out_path / "summary.json").write_text(
+            json.dumps(summary_rep, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        return summary_rep
+
     if params["mapping_mode"] == "empirical":
         _check_no_train()
 
@@ -1526,6 +1592,11 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             strict_terms=params["strict_terms"],
             min_train_proteins=params["min_train_proteins"],
         )
+        if params["min_empirical_prob"] > 0.0 and sig_table.nnz > 0:
+            sig_table = sig_table.copy()
+            sig_table.data[sig_table.data < float(params["min_empirical_prob"])] = 0.0
+            sig_table.eliminate_zeros()
+            mapping_counts["empirical_ipr_term_pairs"] = int(sig_table.nnz)
         mapping_meta = {
             "mode": "empirical",
             "train_inputs_file": train_inputs_path.name,
@@ -1584,6 +1655,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         "method": "interpro2go",
         "protocol": "reference",
         "aspect": aspect,
+        "mode": "empirical_fit_transfer" if params["mapping_mode"] == "empirical" else "official_transfer",
         "namespace": dag.namespace,
         "params": public_params,
         "files": {

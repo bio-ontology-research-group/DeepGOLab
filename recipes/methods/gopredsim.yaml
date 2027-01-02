@@ -7,6 +7,9 @@ params:
   k_candidates: []
   distance_cutoff: 0.0
   metric: euclidean
+  euclidean_scale: 0.5
+  tie_policy: include_ties
+  aggregation: hit_count
   filter_unannotated_train: false
   exclude_self: false
   round_decimals: 2

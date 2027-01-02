@@ -7,7 +7,11 @@ params:
   sim_threshold: 0.7
   min_total_score: 500.0
   exclude_self: false
+  use_diamond: true
+  use_hmmscan: true
   pfam_non_iea_multiplier: false
+  iea_ratio_p: null
+  propagate_predictions: true
   ic_count_mode: proteins
   implementation: paper
   relations:

@@ -58,7 +58,7 @@ class ELEmbeddingScorer(Scorer):
 
     def __init__(self, in_dim: int, terms: TermSpace, ontology=None, axioms: str | Path | NormalizedAxioms | None = None,
                  axiom_release: str | None = None, margin: float = 0.1, nf4_radius: str = "authors",
-                 axiom_batch: int | None = None, max_unknown_fraction: float = 0.0, axioms_sha256: str | None = None):
+                 axiom_batch: int | None = None, max_unknown_fraction: float = 0.0, axioms_sha256: str | None = None, axiom_syntax: str = "standard"):
         super().__init__(in_dim, terms, ontology)
         if nf4_radius not in ("authors", "class"):
             raise ValueError("nf4_radius must be 'authors' or 'class'")
@@ -67,7 +67,7 @@ class ELEmbeddingScorer(Scorer):
                 raise OntologyMismatch(f"axioms are for {axioms.release!r}, term space is {terms.ontology!r}")
             ax = axioms
         elif axioms is not None:
-            ax = read_axioms(axioms, terms, axiom_release, ontology, max_unknown_fraction, axioms_sha256)
+            ax = read_axioms(axioms, terms, axiom_release, ontology, max_unknown_fraction, axioms_sha256, syntax=axiom_syntax)
         else:
             ax = None
         self.axioms = ax

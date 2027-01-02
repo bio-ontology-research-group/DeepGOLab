@@ -7,6 +7,7 @@ import tarfile
 from pathlib import Path
 
 import numpy as np
+from deepgolab.paper_profiles import profile
 from deepgolab.pretrained import digest
 
 SHA256 = "f5d14a991df0c0598de5e5dd79a95b1e8769bf3b48bc1358c5ffd25f302e3fec"
@@ -29,13 +30,16 @@ def extrema(stream):
     )
 
 
-def evaluate(path):
+def evaluate(path, recipe=None):
+    cfg = profile("wei2go", recipe)
     if digest(path) != SHA256:
         raise ValueError("Expected Wei2GO supplementary.tar.gz")
     report = {}
     with tarfile.open(path) as arc:
         for aspect, (fm, sm, ca) in PUBLISHED.items():
             for folder, table in (("fig1/plotfiles", 3), ("table4/plotfiles_cafa", 4)):
+                if aspect not in cfg.aspects or table not in cfg.tables:
+                    continue
                 name = f"supplementary/{folder}/wei2go.{aspect}.tab"
                 curve = extrema(io.BytesIO(arc.extractfile(name).read()))
                 targets = {"fmax": ca} if table == 4 else {"fmax": fm, "smin": sm}
@@ -58,4 +62,6 @@ def evaluate(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    print(json.dumps(evaluate(parser.parse_args().archive), indent=2))
+    parser.add_argument("--recipe", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(evaluate(args.archive, args.recipe), indent=2))

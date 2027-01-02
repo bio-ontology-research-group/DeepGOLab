@@ -119,7 +119,7 @@ def file_sha256(path: Path) -> str:
 
 
 def read_axioms(path: str | Path, terms: TermSpace, release: str | None = None, ontology=None,
-                max_unknown_fraction: float = 0.0, sha256: str | None = None) -> NormalizedAxioms:
+                max_unknown_fraction: float = 0.0, sha256: str | None = None, *, syntax: str = "standard") -> NormalizedAxioms:
     """Read a ``go.norm``-style file (see module doc) into integer arrays tied to ``terms.ontology``.
 
     ``release``: the ontology release id the axioms belong to; default = ``terms.ontology`` (the caller vouches
@@ -129,6 +129,14 @@ def read_axioms(path: str | Path, terms: TermSpace, release: str | None = None, 
     (``$PROTFUNC_DATA/axioms/...``), so that a recipe is the same on every machine; ``sha256``, if given, must
     match the file.
     """
+    if syntax not in ("standard", "deepgo2"):
+        raise ValueError("Unknown axiom syntax")
+
+    def identifier(token):
+        if syntax == "deepgo2":
+            return token.replace("_", ":")
+        return _class_id(token)
+
     path = Path(os.path.expandvars(str(path)))
     if sha256 is not None and file_sha256(path) != sha256.lower():
         raise ValueError(f"{path}: sha256 {file_sha256(path)} does not match the expected {sha256}")
@@ -150,7 +158,7 @@ def read_axioms(path: str | Path, terms: TermSpace, release: str | None = None, 
         return i
 
     def rel(r: str) -> int:
-        r = _class_id(r) or r  # same '_' -> ':' rewrite the authors apply to the whole line
+        r = identifier(r) or r  # same '_' -> ':' rewrite the authors apply to the whole line
         if r not in rels:
             rels[r] = len(rels)
         return rels[r]
@@ -171,25 +179,29 @@ def read_axioms(path: str | Path, terms: TermSpace, release: str | None = None, 
             left, right = (s.strip() for s in line.split(" SubClassOf ", 1))
             lt, rt = left.split(), right.split()
             if len(lt) == 1 and len(rt) == 1:  # C <= D
-                c, d = _class_id(left), _class_id(right)
+                # deepgo2/data.py restricts simple inclusions to ten-character IDs.
+                if syntax == "deepgo2" and (len(left) != 10 or len(right) != 10):
+                    skipped += 1
+                    continue
+                c, d = identifier(left), identifier(right)
                 if c is None or d is None:
                     skipped += 1
                     continue
                 nf1.append((cls(c), cls(d)))
             elif len(lt) == 3 and lt[1] == "and" and len(rt) == 1:  # C and D <= E
-                c, d, e = _class_id(lt[0]), _class_id(lt[2]), _class_id(right)
+                c, d, e = identifier(lt[0]), identifier(lt[2]), identifier(right)
                 if c is None or d is None or e is None:
                     skipped += 1
                     continue
                 nf2.append((cls(c), cls(d), cls(e)))
             elif len(lt) == 3 and lt[1] == "some" and len(rt) == 1:  # R some C <= D
-                c, d = _class_id(lt[2]), _class_id(right)
+                c, d = identifier(lt[2]), identifier(right)
                 if c is None or d is None:
                     skipped += 1
                     continue
                 nf3.append((rel(lt[0]), cls(c), cls(d)))
             elif len(lt) == 1 and len(rt) == 3 and rt[1] == "some":  # C <= R some D
-                c, d = _class_id(left), _class_id(rt[2])
+                c, d = identifier(left), identifier(rt[2])
                 if c is None or d is None:
                     skipped += 1
                     continue

@@ -41,6 +41,7 @@ __all__ = [
     "annotate_blast2go",
     "prune_to_most_specific",
     "run",
+    "validate_params",
 ]
 
 ASPECT_NAMESPACES: dict[str, str] = {
@@ -122,6 +123,7 @@ ANNOTATION_STYLES: dict[str, dict[str, Any]] = {
 }
 
 DEFAULT_PARAMS: dict[str, Any] = {
+    "style": None,
     "evalue_cutoff": 1.0e-6,
     "annotation_cutoff": 55.0,
     "go_weight": 5.0,
@@ -132,12 +134,33 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "exclude_root": True,
     "use_domains": True,
     "use_annex": True,
+    "domain_score": 100.0,
+    "score_scale_min": 100.0,
+    "propagate_scores": True,
     "abstraction_count": "unified_minus_one",
     "score_output": "selected",
     "relations": ["is_a", "part_of"],
     "default_evidence_weight": 0.5,
     "evidence_weights": dict(DEFAULT_EVIDENCE_WEIGHTS),
 }
+
+_OPTIONAL_FILE_KEYS: frozenset[str] = frozenset(
+    {
+        "ontology_file",
+        "annotations_file",
+        "hits_file",
+        "domain_hits_file",
+        "domain_mapping_file",
+        "domain_go_file",
+        "annex_file",
+        "queries_file",
+        "truth_file",
+        "gaf_db",
+    }
+)
+_KNOWN_GO_RELATIONS: frozenset[str] = frozenset(
+    {"is_a", "part_of", "regulates", "positively_regulates", "negatively_regulates", "occurs_in"}
+)
 
 
 @dataclass
@@ -267,19 +290,70 @@ def _strip_uniprot_pipe(acc: str, known: set[str] | None = None) -> str:
     return acc
 
 
+def _validate_relative_file_arg(key: str, val: Any) -> None:
+    if val is None:
+        return
+    if not isinstance(val, str) or not val.strip():
+        raise ValueError(f"{key} must be a non-empty relative path string")
+    if key == "gaf_db":
+        return
+    p = Path(val)
+    if p.is_absolute() or ".." in p.parts:
+        raise ValueError(f"{key} must be a relative path within root without '..': {val!r}")
+
+
 def _resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     raw_cfg = dict(config or {})
+    allowed = set(DEFAULT_PARAMS) | _OPTIONAL_FILE_KEYS
+    unknown = sorted(set(raw_cfg) - allowed)
+    if unknown:
+        raise ValueError(f"Unknown configuration parameters: {unknown}")
+
     cfg = dict(DEFAULT_PARAMS)
     cfg["evidence_weights"] = dict(DEFAULT_EVIDENCE_WEIGHTS)
+    cfg["relations"] = list(DEFAULT_PARAMS["relations"])
     user = dict(raw_cfg)
 
     style_name = user.pop("style", None)
+    cfg["style"] = style_name
     user_ev = user.pop("evidence_weights", None)
     cfg.update(user)
     if user_ev is not None:
+        if not isinstance(user_ev, Mapping):
+            raise ValueError("evidence_weights must be a mapping of evidence_code -> weight")
         merged_ev = dict(cfg["evidence_weights"])
-        merged_ev.update({str(k).upper(): float(v) for k, v in user_ev.items()})
+        for k, v in user_ev.items():
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(float(v)) or float(v) < 0.0:
+                raise ValueError(f"evidence_weights[{k!r}] must be a finite non-negative float, got {v!r}")
+            merged_ev[str(k).upper()] = float(v)
         cfg["evidence_weights"] = merged_ev
+
+    for bool_key in ("exclude_self", "exclude_root", "use_domains", "use_annex", "propagate_scores"):
+        if not isinstance(cfg[bool_key], bool):
+            raise ValueError(f"{bool_key} must be a boolean, got {cfg[bool_key]!r}")
+
+    if cfg["evalue_cutoff"] is not None:
+        evc = cfg["evalue_cutoff"]
+        if isinstance(evc, bool) or not isinstance(evc, (int, float)) or not np.isfinite(float(evc)) or float(evc) <= 0.0:
+            raise ValueError("evalue_cutoff must be a positive finite float or None")
+        cfg["evalue_cutoff"] = float(evc)
+
+    for nonneg_f in ("annotation_cutoff", "go_weight", "hsp_hit_coverage", "default_evidence_weight"):
+        v = cfg[nonneg_f]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(float(v)) or float(v) < 0.0:
+            raise ValueError(f"{nonneg_f} must be a finite non-negative float, got {v!r}")
+        cfg[nonneg_f] = float(v)
+
+    for pos_f in ("domain_score", "score_scale_min"):
+        v = cfg[pos_f]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(float(v)) or float(v) <= 0.0:
+            raise ValueError(f"{pos_f} must be a finite positive float, got {v!r}")
+        cfg[pos_f] = float(v)
+
+    if isinstance(cfg["min_hsp_length"], bool) or not isinstance(cfg["min_hsp_length"], int) or cfg["min_hsp_length"] < 0:
+        raise ValueError("min_hsp_length must be a non-negative integer")
 
     if style_name is not None:
         if style_name not in ANNOTATION_STYLES:
@@ -310,19 +384,49 @@ def _resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
         )
     if cfg["score_output"] not in ("selected", "all_candidates"):
         raise ValueError("score_output must be 'selected' or 'all_candidates'")
-    if cfg["max_hits"] is not None and int(cfg["max_hits"]) < 1:
-        raise ValueError("max_hits must be >= 1 or None")
-    if float(cfg["hsp_hit_coverage"]) < 0.0 or float(cfg["hsp_hit_coverage"]) > 100.0:
+    if cfg["max_hits"] is not None:
+        if isinstance(cfg["max_hits"], bool) or not isinstance(cfg["max_hits"], int) or cfg["max_hits"] < 1:
+            raise ValueError("max_hits must be an integer >= 1 or None")
+    if float(cfg["hsp_hit_coverage"]) > 100.0:
         raise ValueError("hsp_hit_coverage must be in [0, 100]")
+
+    rels = cfg["relations"]
+    if isinstance(rels, (str, bytes)) or not isinstance(rels, Sequence) or not rels:
+        raise ValueError("relations must be a non-empty list of GO relation names")
+    clean_rels: list[str] = []
+    for r in rels:
+        if not isinstance(r, str) or r not in _KNOWN_GO_RELATIONS:
+            raise ValueError(f"Invalid GO relation {r!r}; expected one of {sorted(_KNOWN_GO_RELATIONS)}")
+        if r not in clean_rels:
+            clean_rels.append(r)
+    cfg["relations"] = clean_rels
+
+    for fkey in _OPTIONAL_FILE_KEYS:
+        if fkey in cfg:
+            _validate_relative_file_arg(fkey, cfg.get(fkey))
+
+    if (
+        not cfg["use_domains"]
+        and "domain_score" in raw_cfg
+        and cfg["domain_score"] != DEFAULT_PARAMS["domain_score"]
+    ):
+        raise ValueError("domain_score has no effect when use_domains=False")
     return cfg
+
+
+validate_params = _resolve_params
 
 
 def _find_file(root: Path, configured: str | None, candidates: Sequence[str]) -> Path | None:
     if configured is not None:
-        p = root / configured
+        _validate_relative_file_arg("configured_file", configured)
+        root_res = root.resolve()
+        p = (root / configured).resolve()
+        if not p.is_relative_to(root_res):
+            raise ValueError(f"Configured file {configured!r} escapes input root {root}")
         if not p.is_file():
             raise FileNotFoundError(f"Configured file {p} does not exist")
-        return p
+        return root / configured
     for name in candidates:
         p = root / name
         if p.is_file():
@@ -1068,7 +1172,8 @@ def annotate_blast2go(
                 cs = q_cands[t]
                 q_final[t] = (cs.annotation_score, cs.direct_term, cs.abstraction_term, source)
             else:
-                q_final[t] = (100.0, 100.0, 0.0, source)
+                dom_sc = float(cfg["domain_score"])
+                q_final[t] = (dom_sc, dom_sc, 0.0, source)
         final_leaves[q] = q_final
 
     term_space = TermSpace(ontology.release_id, np.asarray(dag.terms, dtype=object))
@@ -1102,7 +1207,7 @@ def annotate_blast2go(
                 if t not in cand_scores[q]:
                     raw_score_triples.append((q, t, as_val))
 
-    denom = max([100.0, *(v for _, _, v in raw_score_triples)])
+    denom = max([float(cfg["score_scale_min"]), *(v for _, _, v in raw_score_triples)])
     norm_triples = [(q, t, min(max(v / denom, 0.0), 1.0)) for q, t, v in raw_score_triples if v > 0.0]
     unprop_scores = ProteinTermMatrix.from_triples(
         query_list,
@@ -1112,7 +1217,11 @@ def annotate_blast2go(
         duplicate="max",
         meta={"method": "blast2go", "aspect": aspect.lower(), "score_scale_denominator": denom},
     )
-    score_matrix = ontology.propagate(unprop_scores, mode="max").select_terms(term_space)
+    score_matrix = (
+        ontology.propagate(unprop_scores, mode="max").select_terms(term_space)
+        if bool(cfg["propagate_scores"])
+        else unprop_scores
+    )
 
     queries_with_hits = len(set(filtered_hits["query"].to_list())) if filtered_hits.height > 0 else 0
     annotated_queries = sum(1 for q in query_list if final_leaves[q])
@@ -1309,6 +1418,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         "namespace": dag.namespace,
         "ontology_release": ontology.release_id,
         "params": {
+            "style": cfg["style"],
             "evalue_cutoff": float(cfg["evalue_cutoff"]) if cfg["evalue_cutoff"] is not None else None,
             "annotation_cutoff": float(cfg["annotation_cutoff"]),
             "go_weight": float(cfg["go_weight"]),
@@ -1319,6 +1429,9 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             "exclude_root": bool(cfg["exclude_root"]),
             "use_domains": bool(cfg["use_domains"]),
             "use_annex": bool(cfg["use_annex"]),
+            "domain_score": float(cfg["domain_score"]),
+            "score_scale_min": float(cfg["score_scale_min"]),
+            "propagate_scores": bool(cfg["propagate_scores"]),
             "abstraction_count": str(cfg["abstraction_count"]),
             "score_output": str(cfg["score_output"]),
             "relations": list(cfg["relations"]),

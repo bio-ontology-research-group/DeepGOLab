@@ -87,6 +87,10 @@
     "files": 5,
     "sha256": "9b94c80813634849d2c29e60d846af968ddb75e1df89f571229f0194c62cf531"
   },
+  "wei2go-curves": {
+    "files": 1,
+    "sha256": "023ce17448ac07eb19a4fd2db53f68b5c60a3230469673f443a3f7771aa478c1"
+  },
   "yeast-mips": {
     "files": 1,
     "sha256": "0515162971b2f2157bdb461053518eba953bb58f0d81d425f14274eb41bd2ee8"

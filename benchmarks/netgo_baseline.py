@@ -11,6 +11,7 @@ from zipfile import ZipFile
 import numpy as np
 from deepgolab.golabeler import NaiveComponent
 from deepgolab.ontology import Ontology
+from deepgolab.paper_profiles import profile
 from deepgolab.pretrained import digest
 from scipy import sparse
 
@@ -22,9 +23,9 @@ PAPER = {
 }
 
 
-def frequency_metrics(truth, freq):
+def frequency_metrics(truth, freq, top_k=100):
     # Naive assigns the same top 100 to every protein. Retain the full recall denominator.
-    cols = np.argsort(-freq, kind="stable")[:100]
+    cols = np.argsort(-freq, kind="stable")[:top_k]
     cols = cols[freq[cols] > 0]
     totals = truth.getnnz(axis=1)
     valid = totals > 0
@@ -39,24 +40,29 @@ def frequency_metrics(truth, freq):
     dr = np.diff(np.r_[0, hits[:, ends].sum(0) / totals.sum()])
     counts = (freq[cols, None] >= np.arange(1, 101) / 100).sum(0)
     grid = np.isin(ends + 1, counts)
-    return dict(
+    metrics = dict(
         fmax_grid_001=float(f[grid].max(initial=0)),
         fmax=float(f.max()),
         threshold=float(freq[cols[ends[f.argmax()]]]),
-        micro_ap_at_100=float(dr @ p),
-        micro_trapezoid_at_100=float(dr @ ((np.r_[1.0, p[:-1]] + p) / 2)),
+        micro_ap=float(dr @ p),
+        micro_trapezoid=float(dr @ ((np.r_[1.0, p[:-1]] + p) / 2)),
         evaluated=int(valid.sum()),
     )
 
+    metrics[f"micro_ap_at_{top_k}"] = metrics.pop("micro_ap")
+    metrics[f"micro_trapezoid_at_{top_k}"] = metrics.pop("micro_trapezoid")
+    return metrics
 
-def evaluate(path):
+
+def evaluate(path,recipe=None):
+    cfg = profile("netgo",recipe)
     if digest(path) != ARCHIVE:
         raise ValueError("Unexpected NetGO benchmark.zip")
     report = {}
     with ZipFile(path) as z, TemporaryDirectory() as folder:
         obo = Path(folder) / "go.obo"
         obo.write_bytes(z.read("benchmark/gene_ontology_edit.obo.2017-11-01"))
-        ont = Ontology.load(obo, relations=("is_a", "part_of"))
+        ont = Ontology.load(obo, relations=tuple(cfg.relations))
 
         @lru_cache(None)
         def closure(t, root):
@@ -106,7 +112,7 @@ def evaluate(path):
                 test=len(test),
                 test_in_train=len(set(test) & set(train)),
                 test_in_ranking=len(set(test) & set(ltr)),
-                **frequency_metrics(matrix(te, len(test)), comp.freq),
+                **frequency_metrics(matrix(te, len(test)), comp.freq, cfg.top_k),
             )
     return report
 
@@ -114,4 +120,6 @@ def evaluate(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    print(json.dumps(evaluate(parser.parse_args().archive), indent=2, allow_nan=False))
+    parser.add_argument("--recipe",type=Path)
+    args=parser.parse_args()
+    print(json.dumps(evaluate(args.archive,args.recipe), indent=2, allow_nan=False))

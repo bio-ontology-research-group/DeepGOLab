@@ -1,10 +1,45 @@
 benchmark: deepfri2
 method: deepfri2
 stage: sequence
-train_on: train+eval
-epochs: 20
-workers: 12
-seed: 42
-batch_size: 32
-learning_rate: 0.0001
-selection: last
+features:
+  embed_model: esm2_t33_650M_UR50D
+  use_embeddings: true
+  use_distograms: false
+  max_seq_len: 1020
+  sigma_dist: 10.0
+  annotation_threshold: 50
+  drop_last_train: false
+model:
+  kind: sequence
+  hidden_dim: 512
+  pooling_method: attn_light
+  attn_hidden: 64
+  attn_temperature: 2.0
+  exclude_special_tokens: true
+training:
+  train_on: train+eval
+  epochs: 20
+  batch_size: 32
+  workers: 12
+  optimizer: adam
+  learning_rate: 0.0001
+  seed: 42
+  loss: MCLossDAG
+  use_class_weights: false
+  raw_violation_weight: 0.0
+  raw_violation_margin: 0.0
+  grad_clip_max_norm: 1.0
+  selection: last
+  selection_metric: eval_fmax
+  selection_min_epoch: 5
+  selection_tolerance: 0.002
+  fmax_max_proteins: 10000
+inference:
+  batch_size: 32
+  cafa_min_score: 0.01
+evaluation:
+  metrics: [cafa.fmax, cafa.wfmax]
+  exclude_roots: false
+  tolerance: 0.005
+  cafa_cpus: 2
+  without_train_duplicates: true

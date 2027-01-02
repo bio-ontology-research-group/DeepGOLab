@@ -1,5 +1,7 @@
 # DeepGO-SE
 
+The [training recipe](../methods.md#fit-a-new-ensemble) now covers member training and validation-based selection. The [validation record](../../reports/recipe-validation.md) distinguishes a new build, a training check and scoring with the released ensemble.
+
 ## Swiss-Prot ensemble
 
 The [released-weight recipe](../methods.md#deepgo-se) reproduces all 12 selected [journal](https://www.nature.com/articles/s42256-024-00795-w) scores within the library's absolute tolerances of 0.05 for minimum semantic distance and 0.005 for the three bounded scores. The [full results](../../reports/deepgose-ensemble.json) preserve unrounded values. Each pair below gives the library score followed by the published value.
@@ -63,7 +65,7 @@ nine targets with seed 0. The Naive scores bring the total to 13 of 18.
 Bold pairs miss the original tolerance. Correcting the zero point moved MF AUPR from 0.421
 to 0.433. Two additional training seeds produced MF Fmax of 0.476 and 0.473 against 0.484.
 The BP discrepancy remains unexplained. The authors' code averages validation loss across batches,
-whereas our trainer weights each batch by its number of examples. Both choices selected epoch 1 in each of the three ORIX runs.
+whereas these earlier baseline fits weighted each batch by its number of examples. The ensemble recipe explicitly selects per-batch averaging. Both choices selected epoch 1 in each of the three ORIX runs.
 
 ## MLP on ESM2 (no preprint target), `mlp_esm2`
 

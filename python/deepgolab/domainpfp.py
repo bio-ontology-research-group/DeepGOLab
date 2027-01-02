@@ -88,7 +88,12 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "blast_hsp_aggregation": "sum",
     "exclude_self_hits": False,
     "use_ppi": False,
+    "ppi_edge_aggregation": "max",
+    "domain_weight": 1.0,
+    "blast_weight": 1.0,
+    "ppi_weight": 1.0,
     "thresholds_by_aspect": {"mf": 0.36, "bp": 0.31, "cc": 0.36},
+    "eval_num_thresholds": 101,
     "batch_size": 512,
     "pretrained_knn": None,
     "evaluate_only": False,
@@ -340,6 +345,18 @@ def resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
 
     if cfg["blast_hsp_aggregation"] not in ("sum", "max"):
         raise ValueError("blast_hsp_aggregation must be 'sum' or 'max'")
+    if cfg["ppi_edge_aggregation"] not in ("sum", "max"):
+        raise ValueError("ppi_edge_aggregation must be 'sum' or 'max'")
+
+    for wkey in ("domain_weight", "blast_weight", "ppi_weight"):
+        wv = cfg[wkey]
+        if isinstance(wv, bool) or not isinstance(wv, (int, float)) or not np.isfinite(float(wv)) or float(wv) <= 0.0:
+            raise ValueError(f"{wkey} must be a finite positive float")
+        cfg[wkey] = float(wv)
+
+    ent = cfg["eval_num_thresholds"]
+    if isinstance(ent, bool) or not isinstance(ent, int) or ent < 2:
+        raise ValueError("eval_num_thresholds must be an integer >= 2")
 
     for asp, tval in cfg["thresholds_by_aspect"].items():
         if (
@@ -358,7 +375,42 @@ def resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     if cfg["pretrained_knn"] is not None and not isinstance(cfg["pretrained_knn"], (str, Path)):
         raise ValueError("pretrained_knn must be a file path string or None")
 
+    raw = dict(config or {})
+    if not cfg["use_blast"]:
+        for bkey in ("blast_hsp_aggregation", "blast_weight"):
+            if bkey in raw and cfg[bkey] != DEFAULT_PARAMS[bkey]:
+                raise ValueError(f"{bkey} has no effect when use_blast=False")
+    if not cfg["use_ppi"]:
+        for pkey in ("ppi_edge_aggregation", "ppi_weight"):
+            if pkey in raw and cfg[pkey] != DEFAULT_PARAMS[pkey]:
+                raise ValueError(f"{pkey} has no effect when use_ppi=False")
+    if (
+        not cfg["use_blast"]
+        and not cfg["use_ppi"]
+        and "exclude_self_hits" in raw
+        and cfg["exclude_self_hits"]
+    ):
+        raise ValueError("exclude_self_hits=True has no effect when both use_blast and use_ppi are False")
+    if (
+        cfg["k_neighbors"] is not None
+        and "k_neighbors_by_aspect" in raw
+        and cfg["k_neighbors_by_aspect"] != DEFAULT_PARAMS["k_neighbors_by_aspect"]
+    ):
+        raise ValueError("k_neighbors overrides k_neighbors_by_aspect; do not customize both")
+    if cfg["evaluate_only"]:
+        if cfg["pretrained_knn"] is not None:
+            raise ValueError("Cannot set both evaluate_only=True and pretrained_knn")
+        allowed_eval = {"evaluate_only", "thresholds_by_aspect", "eval_num_thresholds"}
+        ignored = sorted(k for k in raw if k not in allowed_eval and cfg[k] != DEFAULT_PARAMS[k])
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}"
+            )
+
     return cfg
+
+
+validate_params = resolve_params
 
 
 # ---------------------------------------------------------------------------
@@ -1269,15 +1321,18 @@ def score_ppi_transfer(
     train_labels: sp.csr_matrix,
     ppi_edges: Sequence[tuple[str, str, float]],
     *,
+    aggregation: str = "max",
     exclude_self: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Compute STRING PPI edge-weight GO scores ``S_N`` and indicator ``I_N`` (Eq. 9)."""
+    if aggregation not in ("sum", "max"):
+        raise ValueError("aggregation must be 'sum' or 'max'")
     return _score_weighted_neighbor_transfer(
         query_ids,
         train_ids,
         train_labels,
         ppi_edges,
-        aggregation="max",
+        aggregation=aggregation,
         exclude_self=exclude_self,
         weight_label="ppi_weight",
     )
@@ -1290,12 +1345,18 @@ def combine_modality_scores(
     has_blast: np.ndarray | None = None,
     ppi_scores: np.ndarray | None = None,
     has_ppi: np.ndarray | None = None,
+    domain_weight: float = 1.0,
+    blast_weight: float = 1.0,
+    ppi_weight: float = 1.0,
 ) -> np.ndarray:
-    """Combine ``S_D``, ``S_B``, and ``S_N`` using adaptive unweighted mean (Ibtehaz 2023 Eq. 10)."""
+    """Combine ``S_D``, ``S_B``, and ``S_N`` using adaptive weighted mean (Ibtehaz 2023 Eq. 10)."""
     s_d = _validate_float_matrix(domain_scores, "domain_scores", allow_zero_rows=True)
     n_q, n_terms = s_d.shape
-    numer = s_d.copy()
-    denom = np.ones(n_q, dtype=np.float64)
+    w_d = float(domain_weight)
+    w_b = float(blast_weight)
+    w_n = float(ppi_weight)
+    numer = w_d * s_d.copy()
+    denom = np.full(n_q, w_d, dtype=np.float64)
 
     if blast_scores is not None:
         if has_blast is None:
@@ -1306,8 +1367,8 @@ def combine_modality_scores(
         i_b = np.asarray(has_blast, dtype=bool)
         if i_b.shape != (n_q,):
             raise ValueError(f"has_blast shape {i_b.shape} != ({n_q},)")
-        numer[i_b] += s_b[i_b]
-        denom[i_b] += 1.0
+        numer[i_b] += w_b * s_b[i_b]
+        denom[i_b] += w_b
 
     if ppi_scores is not None:
         if has_ppi is None:
@@ -1318,8 +1379,8 @@ def combine_modality_scores(
         i_n = np.asarray(has_ppi, dtype=bool)
         if i_n.shape != (n_q,):
             raise ValueError(f"has_ppi shape {i_n.shape} != ({n_q},)")
-        numer[i_n] += s_n[i_n]
-        denom[i_n] += 1.0
+        numer[i_n] += w_n * s_n[i_n]
+        denom[i_n] += w_n
 
     combined = numer / denom[:, None]
     return np.clip(combined.astype(np.float32), 0.0, 1.0)
@@ -1963,7 +2024,11 @@ def _run_evaluate_only(
             else None
         )
 
-    metrics = evaluate_predictions(scores, truth) if (truth is not None and ids.size > 0) else None
+    metrics = (
+        evaluate_predictions(scores, truth, num_thresholds=int(cfg["eval_num_thresholds"]))
+        if (truth is not None and ids.size > 0)
+        else None
+    )
     if pred_path != out / "predictions.npz":
         save_payload: dict[str, Any] = {
             "ids": np.asarray(ids, dtype=str),
@@ -2093,6 +2158,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             knn.train_ids_.tolist(),
             knn.train_labels_,
             ppi_edges,
+            aggregation=str(cfg["ppi_edge_aggregation"]),
             exclude_self=bool(cfg["exclude_self_hits"]),
         )
 
@@ -2102,6 +2168,9 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         has_blast=has_blast,
         ppi_scores=ppi_scores,
         has_ppi=has_ppi,
+        domain_weight=float(cfg["domain_weight"]),
+        blast_weight=float(cfg["blast_weight"]),
+        ppi_weight=float(cfg["ppi_weight"]),
     )
 
     outputs: list[str] = ["predictions.npz"]
@@ -2129,7 +2198,9 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
     np.savez_compressed(out_path / "predictions.npz", **pred_payload)
 
     metrics = (
-        evaluate_predictions(final_scores, dataset.truth)
+        evaluate_predictions(
+            final_scores, dataset.truth, num_thresholds=int(cfg["eval_num_thresholds"])
+        )
         if (dataset.truth is not None and dataset.test_ids.size > 0)
         else None
     )

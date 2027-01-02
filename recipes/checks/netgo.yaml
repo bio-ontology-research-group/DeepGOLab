@@ -1,0 +1,6 @@
+benchmark: netgo2019
+# Table 1 frequency baseline. The learned ranking model lives in methods/netgo.yaml.
+kind: netgo
+component: naive
+relations: [is_a, part_of]
+top_k: 100

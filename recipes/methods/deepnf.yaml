@@ -1,27 +1,34 @@
 benchmark: yeast-mips
 method: deepnf
 protocol: reference
+mips_split: {seed: 4900, test_fraction: 0.2}
 params:
   walk_steps: 3
   alpha: 0.98
   branch_dim: 2000
   shared_dims: []
   bottleneck_dim: 600
+  activation: sigmoid
+  loss: bce
   noise_factor: 0.5
   noise_std: 1.0
   epochs: 80
   batch_size: 64
   learning_rate: 0.01
   momentum: 0.9
+  nesterov: false
+  weight_decay: 0.0
   optimizer: sgd
   valid_fraction: 0.2
   patience: 5
   min_delta: 0.0001
+  scale_embeddings: true
   svm_kernel: rbf
   svm_c_grid: [0.1, 1.0, 10.0, 100.0]
   svm_gamma_grid: [0.001, 0.01, 0.1, 1.0]
   cv_folds: 5
   top_k_f1: 3
+  decision_threshold: 0.5
   split: auto
   use_precomputed_embeddings: false
   evaluate_only: false

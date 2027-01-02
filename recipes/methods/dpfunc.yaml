@@ -9,17 +9,22 @@ params:
   heads: 4
   dropout: 0.3
   attention_scale: 1280.0
+  contact_threshold: null
   graph_self_loops: false
   focal_gamma: 2.0
+  optimizer: adamw
+  weight_decay: 0.01
   learning_rate: 0.0001
   batch_size: 64
   epochs: 15
   ensemble_last_k: 3
+  checkpoint_selection: last_k
   propagate_hierarchy: true
   hierarchy_relations:
     - is_a
     - part_of
   exclude_aspect_root: false
   train: false
+  evaluate_only: false
   device: cpu
   seed: 0

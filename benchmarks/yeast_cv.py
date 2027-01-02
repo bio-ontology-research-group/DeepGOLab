@@ -176,7 +176,9 @@ if __name__ == "__main__":
         spec = load_method(args.recipe)
         if spec.method != args.method.split("_")[0]:
             parser.error("Wrong method for this study")
-        params = spec.params
+        from deepgolab.paper_profiles import check_archive
+
+        params = check_archive(spec)
     study(
         args.root,
         args.method,

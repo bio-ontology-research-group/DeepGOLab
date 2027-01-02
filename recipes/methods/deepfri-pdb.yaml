@@ -1,4 +1,45 @@
 benchmark: deepfri-gearnet
 method: deepfri
 protocol: pdb
-evaluation: gearnet95
+features:
+  alphabet_size: 26
+  cmap_type: ca
+  cmap_thresh: 10.0
+  use_lm: true
+  seq_source: ca_atoms
+  pad_len: null
+model:
+  gc_layer: MultiGraphConv
+  gc_dims: [512, 512, 512]
+  graph_activation: elu
+  lm_dim: 1024
+  fc_dims:
+    mf: [1024]
+    bp: [2048]
+    cc: [1024]
+  fc_activation: relu
+  dropout: 0.3
+  l2_reg: 0.00002
+  mask_padding: false
+  scorer: func_predictor_softmax
+training:
+  epochs: 50
+  batch_size: 64
+  optimizer: adam
+  learning_rate: 0.0002
+  beta_1: 0.95
+  beta_2: 0.99
+  loss: categorical_crossentropy
+  class_weights: none
+  patience: 5
+  seed: 42
+inference:
+  batch_size: 12
+  align_terms: false
+  max_batch_error_tol: 0.001
+evaluation:
+  protocol: gearnet95
+  metrics: [gearnet.fmax, grouped_ties, flat.fmax]
+  tolerance: 0.005
+  csv_export_threshold: 0.1
+  verify_torchdrug: true

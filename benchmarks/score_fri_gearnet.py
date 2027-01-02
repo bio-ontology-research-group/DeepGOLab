@@ -30,9 +30,9 @@ def grouped_fmax(x, y):
     return float(np.max(2 * pr * rc / np.maximum(pr + rc, 1e-15)))
 
 
-def csv_export_control(scores, labels):
+def csv_export_control(scores, labels, threshold=0.1):
     """Recreate Predictor.export_csv and treat omitted predictions as zeros."""
-    keep = scores >= 0.1
+    keep = scores >= float(threshold)
     values = np.zeros_like(scores)
     values[keep] = [float(f"{float(x):.5f}") for x in scores[keep]]
     return dict(
@@ -51,7 +51,16 @@ def first_active_index(scores):
     return int(active.byte().argmax())
 
 
-def score(path, a, repo=None):
+def score(
+    path,
+    a,
+    repo=None,
+    *,
+    tolerance=0.005,
+    csv_threshold=0.1,
+    max_batch_error=0.001,
+    metrics=("gearnet.fmax", "grouped_ties", "flat.fmax"),
+):
     data = np.load(path / (a + ".npz"))
     spec = ScoreRecipe.load(RECIPES, "gearnet")
     targets = yaml.safe_load(Path(__file__).with_name("next.yaml").read_text())["deepfri"][
@@ -60,7 +69,7 @@ def score(path, a, repo=None):
     space = TermSpace("gearnet-" + a, data["terms"])
     truth = ProteinTermMatrix(data["ids"], space, data["labels"], kind="labels")
     pred = ProteinTermMatrix(data["ids"], space, data["scores"])
-    if len(pred.proteins) != 3415 or not 0 <= float(data["max_batch_error"]) <= 0.001:
+    if len(pred.proteins) != 3415 or not 0 <= float(data["max_batch_error"]) <= float(max_batch_error):
         raise ValueError("Incomplete or unverified prediction batch")
     value = spec.score(pred, truth)["gearnet.fmax"]["all"]
     if repo:
@@ -76,7 +85,13 @@ def score(path, a, repo=None):
     if "weights_sha256" in data:
         extra["weights_sha256"] = str(data["weights_sha256"])
     if str(data.get("training_source", "")) == "released":
-        extra.update(csv_export_control(data["scores"], data["labels"]))
+        extra.update(csv_export_control(data["scores"], data["labels"], threshold=csv_threshold))
+    selected = set(metrics)
+    if "grouped_ties" in selected or not defined:
+        extra["grouped_ties"] = grouped_fmax(data["scores"], data["labels"])
+    if "flat.fmax" in selected:
+        extra["fixed_grid_control"] = flat_fmax(pred, truth)
+    extra["selected_metrics"] = list(metrics)
     return dict(
         **extra,
         proteins=len(pred.proteins),
@@ -85,10 +100,8 @@ def score(path, a, repo=None):
         original_checked=repo is not None,
         initial_zero_denominators=first_active_index(data["scores"]) if not defined else 0,
         n_at_maximum=int(np.count_nonzero(data["scores"] == data["scores"].max())),
-        grouped_ties=grouped_fmax(data["scores"], data["labels"]),
-        fixed_grid_control=flat_fmax(pred, truth),
         published=targets[a],
-        within_tolerance=abs(value - targets[a]) <= 0.005 if defined else None,
+        within_tolerance=abs(value - targets[a]) <= float(tolerance) if defined else None,
         max_batch_error=float(data["max_batch_error"]),
     )
 
@@ -98,7 +111,30 @@ if __name__ == "__main__":
     p.add_argument("root", type=Path)
     p.add_argument("--aspects", nargs="+", default=["mf", "cc", "bp"])
     p.add_argument("--torchdrug", type=Path)
+    p.add_argument("--tolerance", type=float, default=0.005)
+    p.add_argument("--csv-threshold", type=float, default=0.1)
+    p.add_argument("--max-batch-error", type=float, default=0.001)
+    p.add_argument(
+        "--metrics",
+        nargs="+",
+        default=["gearnet.fmax", "grouped_ties", "flat.fmax"],
+    )
     args = p.parse_args()
     print(
-        json.dumps({a: score(args.root, a, args.torchdrug) for a in args.aspects}, indent=2, allow_nan=False)
+        json.dumps(
+            {
+                a: score(
+                    args.root,
+                    a,
+                    args.torchdrug,
+                    tolerance=args.tolerance,
+                    csv_threshold=args.csv_threshold,
+                    max_batch_error=args.max_batch_error,
+                    metrics=args.metrics,
+                )
+                for a in args.aspects
+            },
+            indent=2,
+            allow_nan=False,
+        )
     )

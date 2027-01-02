@@ -1,0 +1,39 @@
+# Journal fit. The archived input encoding and output groups stay fixed.
+benchmark: deepgo-swiss
+method: deepgo
+protocol: reference
+params:
+  max_seq_len: 1002
+  ngram_len: 3
+  max_ngrams: 1000
+  pad_mode: pre
+  strict_sequences: true
+  embedding_dim: 128
+  embedding_dropout: 0.2
+  conv_filters: 32
+  conv_kernel: 128
+  pool_length: 64
+  pool_stride: 32
+  conv_activation: relu
+  dense_activation: relu
+  use_ppi: true
+  ppi_dim: 256
+  hierarchical: true
+  architecture: journal
+  shared_dim: 1024
+  weight_init: auto
+  round_scores: true
+  propagate_train_labels: true
+  propagate_eval_labels: true
+  optimizer: rmsprop
+  rmsprop_alpha: 0.9
+  weight_decay: 0.0
+  patience: 0
+  batch_size: 128
+  learning_rate: 0.001
+  epochs: 20
+  val_fraction: 0.2
+  seed: 0
+  train: true
+  evaluate_only: false
+  device: cuda

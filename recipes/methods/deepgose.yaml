@@ -1,6 +1,54 @@
-benchmark: swissprot-go-se
+# DeepGO-SE, Swiss-Prot. Fit ten independent networks per branch.
+benchmark: deepgo_se-ensemble
 method: deepgose
 protocol: swissprot
+dataset:
+  name: deepgo_se
+  split: nohit_{aspect}
+  train: train
+  validation: valid
+  test: test
+  labels: propagated
+  vocabulary: paper
+  ontology: go:2021-11-16:0a6b4876
+  relations: [is_a, part_of, regulates, positively_regulates, negatively_regulates, has_part, occurs_in, happens_during, ends_during]
+network:
+  featurizer: {name: view, view: "embedding:esm2_t36_3B", shape: [2560]}
+  encoder: {name: mlp, hidden: 2560, residual: true, norm: layer, activation: relu, dropout: 0.1}
+  scorer:
+    name: el_embedding
+    axioms: data/go-plus.norm
+    axioms_sha256: b45391f86e0ffef84da3408b1409f98c3ce4f3ba499b845ff476dcf64c70b46f
+    axiom_syntax: deepgo2
+    margin: 0.1
+    nf4_radius: authors
+    axiom_batch: null  # all four normal forms on every update
+  loss: {name: probability_bce}
+  regularizer_weight: 1.0
+  trainer:
+    epochs: 128
+    batch_size: 37
+    optimizer: adam
+    lr: 0.0005
+    scheduler: multistep
+    scheduler_params: {milestones: [5, 20], gamma: 0.1}
+    early_stopping: {metric: val_loss, patience: 128}
+    validation_average: batch
+    shuffle: true
+    device: auto
+    num_workers: 0
+ensemble:
+  # Reproducible local seeds. The release does not bind seeds to weight IDs.
+  seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  select: lowest_validation_loss
+  keep: 6
+  combine: mean
+  propagation: max_per_member
+evaluation:
+  metrics: [fmax, smin, aupr, auc]
+  score_floor: 0.01    # applied after term AUC
+  batch_size: 32
+# Only --released reads these published checkpoint IDs.
 members:
   mf: [0, 1, 2, 5, 6, 8]
   bp: [2, 5, 6, 7, 8, 9]

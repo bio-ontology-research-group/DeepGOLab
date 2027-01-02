@@ -2,6 +2,7 @@ benchmark: transfer-validation
 method: blast2go
 protocol: reference
 params:
+  style: null
   evalue_cutoff: 1.0e-6
   annotation_cutoff: 55.0
   go_weight: 5.0
@@ -12,6 +13,9 @@ params:
   exclude_root: true
   use_domains: true
   use_annex: true
+  domain_score: 100.0
+  score_scale_min: 100.0
+  propagate_scores: true
   abstraction_count: unified_minus_one
   score_output: selected
   relations:

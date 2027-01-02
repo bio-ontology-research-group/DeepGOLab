@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 from deepgolab.fastsinksource import build_transition_matrix, fastsinksource_single_term
+from deepgolab.paper_profiles import profile
 from scipy import sparse
 
 
@@ -73,9 +74,10 @@ def load(root):
     return graph, taxa, labels, parents
 
 
-def evaluate(root):
+def evaluate(root, recipe=None):
+    cfg = profile("fastsinksource", recipe)
     graph, taxa, labels, parents = load(root)
-    trans = build_transition_matrix(graph, lambda_sink=0.0)
+    trans = build_transition_matrix(graph, lambda_sink=cfg.lambda_sink)
     pairs = []
     values = []
     tied = []
@@ -85,7 +87,7 @@ def evaluate(root):
         test = taxa == taxon
         n = (labels[test] > 0).sum(0)
         m = (labels[test] < 0).sum(0)
-        keep = (n >= 10) & (count - n >= 10) & (m > 0) & (neg > m)
+        keep = (n >= cfg.min_positives) & (count - n >= cfg.min_positives) & (m > 0) & (neg > m)
         ancestor = np.asarray(parents[keep].sum(0)).ravel() > 0
         for term in np.flatnonzero(keep & ~ancestor):
             y = labels[:, term]
@@ -93,10 +95,11 @@ def evaluate(root):
                 graph,
                 np.flatnonzero((y > 0) & ~test),
                 np.flatnonzero((y < 0) & ~test),
-                alpha=0.99,
-                lambda_sink=0.0,
-                max_iters=20,
-                tol=0.0,
+                alpha=cfg.alpha,
+                lambda_sink=cfg.lambda_sink,
+                max_iters=cfg.max_iters,
+                tol=cfg.tol,
+                solver=cfg.solver,
                 transition=trans,
             )
             known = test & (y != 0)
@@ -125,4 +128,6 @@ def evaluate(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    print(json.dumps(evaluate(parser.parse_args().root), indent=2, allow_nan=False))
+    parser.add_argument("--recipe", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(evaluate(args.root, args.recipe), indent=2, allow_nan=False))

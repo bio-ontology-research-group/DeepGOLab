@@ -1,4 +1,4 @@
-"""Score individual paired PU-GO arms after training. The paper uses ten-model ensembles."""
+"""Score individual paired PU-GO arms or full ensembles after training, or replay released weights."""
 
 import argparse
 import hashlib
@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 from deepgolab.pugo_config import validate_config
-from pugo import propagate, propagation, score, test_inputs
+from pugo import propagate, propagation, replay, score, test_inputs
 
 
 def member(run, aspect, seed, cfg, metadata, truth, space, loss):
@@ -30,8 +30,20 @@ def member(run, aspect, seed, cfg, metadata, truth, space, loss):
     return data, x
 
 
-def evaluate(root, frozen, run, aspect, seed, ensemble=False):
-    cfg, go, space, _, truth = test_inputs(root, aspect)
+def _call_score(x, space, truth, go, floor):
+    return score(x, space, truth, go) if floor == 0.01 else score(x, space, truth, go, floor=floor)
+
+
+def evaluate(root, frozen, run, aspect, seed, ensemble=False, *, recipe=None, released=False):
+    if released:
+        if not ensemble:
+            raise ValueError("Released PU-GO scoring evaluates the ensemble from models.tar.gz")
+        return replay(root, aspect, run, recipe=recipe, report_mode=True)
+    cfg, go, space, _, truth = (
+        test_inputs(root, aspect) if recipe is None else test_inputs(root, aspect, recipe=recipe)
+    )
+    floor = float(cfg.get("score_floor", 0.01))
+    prop_mode = cfg.get("propagation_mode", "raw_mean")
     metadata = np.load(frozen / aspect / "data.npz")
     np.testing.assert_array_equal(metadata["terms"], space.terms)
     np.testing.assert_array_equal(metadata["test"], truth.proteins)
@@ -41,11 +53,18 @@ def evaluate(root, frozen, run, aspect, seed, ensemble=False):
         with (root / aspect / (fold + "_data.pkl")).open("rb") as f:
             if hashlib.file_digest(f, "sha256").hexdigest() != str(metadata[fold + "_sha256"]):
                 raise ValueError("Original split changed")
+    arms = [(cfg["loss"], "fmax")]
+    if cfg.get("baseline") is not None:
+        arms.append((cfg["baseline"], "mlp_fmax"))
     if ensemble:
-        seeds = list(range(len(cfg["members"])))
+        seeds = [m - 1 for m in cfg["members"]]
         result = dict(aspect=aspect, seeds=seeds)
+        if prop_mode != "raw_mean":
+            result["propagation_mode"] = prop_mode
+        if floor != 0.01:
+            result["score_floor"] = floor
         targets = yaml.safe_load(Path(__file__).with_name("next.yaml").read_text())["pugo"]["targets"]
-        for loss, key in ((cfg["loss"], "fmax"), (cfg["baseline"], "mlp_fmax")):
+        for loss, key in arms:
             shape = (len(truth.proteins), len(space))
             total = np.zeros(shape, dtype="f4")
             expanded = np.zeros_like(total)
@@ -59,24 +78,31 @@ def evaluate(root, frozen, run, aspect, seed, ensemble=False):
             total /= len(seeds)
             expanded /= len(seeds)
             target = targets[key][aspect]
-            raw = score(total, space, truth, go)
-            result[loss] = dict(
+            raw = _call_score(total, space, truth, go, floor)
+            mtp = _call_score(propagate(total, tree), space, truth, go, floor)
+            ptm = _call_score(expanded, space, truth, go, floor)
+            chosen = {"raw_mean": raw, "mean_then_propagate": mtp, "propagate_then_mean": ptm}[prop_mode]
+            entry = dict(
                 raw_mean=raw,
                 target_fmax=target,
-                within_tolerance=abs(raw["fmax"] - target) <= 0.005,
-                mean_then_propagate=score(propagate(total, tree), space, truth, go),
-                propagate_then_mean=score(expanded, space, truth, go),
+                within_tolerance=abs(chosen["fmax"] - target) <= 0.005,
+                mean_then_propagate=mtp,
+                propagate_then_mean=ptm,
                 selected=best,
             )
+            if prop_mode != "raw_mean":
+                entry["selected_mode"] = prop_mode
+                entry["selected_scores"] = chosen
+            result[loss] = entry
         return result
-    for loss in (cfg["loss"], cfg["baseline"]):
+    for loss, _ in arms:
         data, x = member(run, aspect, seed, cfg, metadata, truth, space, loss)
         history = data["validation"]
         result[loss] = dict(
             best=data["best"],
             epochs=len(history),
-            raw=score(x, space, truth, go),
-            propagated=score(propagate(x, tree), space, truth, go),
+            raw=_call_score(x, space, truth, go, floor),
+            propagated=_call_score(propagate(x, tree), space, truth, go, floor),
         )
     return result
 
@@ -87,6 +113,10 @@ if __name__ == "__main__":
         p.add_argument(name, type=Path)
     p.add_argument("aspect", choices=("mf", "cc", "bp"))
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--ensemble", action="store_true", help="Run contains subdirectories for all ten seeds")
+    p.add_argument(
+        "--ensemble", action="store_true", help="Run contains subdirectories for all declared seeds"
+    )
+    p.add_argument("--recipe", type=Path, help="Method or PU-GO recipe YAML")
+    p.add_argument("--released", action="store_true", help="Replay released checkpoints from models.tar.gz")
     args = p.parse_args()
     print(json.dumps(evaluate(**vars(args)), indent=2))

@@ -23,10 +23,10 @@ def test_catalogue_covers_all_recipe_files():
     expected = {
         str(p.relative_to(ROOT))
         for p in (ROOT / "recipes").rglob("*.yaml")
-        if p.relative_to(ROOT).parts[1] not in ("pugo", "tale", "benchmarks")
+        if p.relative_to(ROOT).parts[1] not in ("pugo", "tale", "local") and p.name != "scores.yaml"
     }
     assert {run.recipe for run in RUNS.values()} == expected
-    assert len(expected) == 57
+    assert len(expected) == 65
     with pytest.raises(ValidationError):
         reproduce.Run(recipe="x", kind="shell", stages=["run"])
     with pytest.raises(ValidationError):
@@ -48,6 +48,11 @@ def test_recipe_stages(name, tmp_path):
             for p in recipe.predictors:
                 if p.id in run.train:
                     assert p.params["scorer"] == "flat" and p.params["loss"] == "bce"
+        return
+    if path.parent.name == "checks":
+        from deepgolab.paper_profiles import profile
+
+        assert profile(run.kind, path).kind == run.kind
         return
     spec = load_method(path)
     if run.kind == "method":
@@ -162,3 +167,116 @@ def test_partial_fri2_job_does_not_finish_training(tmp_path, monkeypatch):
         record = json.loads(p.read_text())
         assert not record["completed"] and record["paused_epoch"] == 7
     assert not (dest / "predict-mf.json").exists()
+
+
+def test_describe_and_variants(capsys, monkeypatch, tmp_path):
+    monkeypatch.chdir(ROOT)
+    reproduce.main(["deepgose", "--describe"])
+    cfg = yaml.safe_load(capsys.readouterr().out)
+    assert "train" in cfg["plan"]["stages"]
+    assert cfg["configuration"]["network"]["scorer"]["axiom_syntax"] == "deepgo2"
+    assert cfg["configuration"]["ensemble"]["keep"] == 6
+    assert cfg["benchmark"]["name"] == "deepgo_se-ensemble"
+    for name, entry in RUNS.items():
+        resolved = reproduce.describe(ROOT, entry)
+        assert resolved["configuration"] and resolved["recipe_sha256"], name
+    path = tmp_path / "example.yaml"
+    path.write_text("optimizer: adam")
+    reproduce.bind_recipe(tmp_path, RUNS["deepgose"], path)
+    path.write_text("# equivalent\noptimizer: adam")
+    reproduce.bind_recipe(tmp_path, RUNS["deepgose"], path)
+    path.write_text("optimizer: sgd")
+    with pytest.raises(ValueError, match="Recipe changed"):
+        reproduce.bind_recipe(tmp_path, RUNS["deepgose"], path)
+
+
+def test_paper_check_reads_selected_recipe(monkeypatch, tmp_path):
+    import subprocess
+
+    monkeypatch.chdir(ROOT)
+    profile = ROOT / "recipes/checks/wei2go.yaml"
+    record = {}
+
+    class Example:
+        stdout = ()
+        returncode = 0
+
+        def __init__(self, cmd, **kwargs):
+            assert cmd[-2:] == ["--recipe", str(profile)]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+    monkeypatch.setattr(subprocess, "Popen", Example)
+    reproduce.paper(RUNS["wei2go-paper"], profile, tmp_path, "run", [tmp_path], None, ROOT, None, record)
+    assert record["commands"][0][-1] == str(profile)
+
+
+def test_limited_checks_reject_ignored_settings():
+    from deepgolab.paper_profiles import check_archive
+
+    spec = load_method(ROOT / RUNS["dpfunc-paper"].recipe)
+    assert "attention_scale" in check_archive(spec)
+    spec.params["epochs"] += 1
+    with pytest.raises(ValueError, match="epochs"):
+        check_archive(spec)
+    spec = load_method(ROOT / RUNS["deepgose-released"].recipe)
+    spec.network.trainer["epochs"] -= 1
+    with pytest.raises(ValueError, match="fresh fits"):
+        plan(spec, "score", ROOT, ROOT, "mf", ROOT, released=True)
+
+
+def test_override_reaches_dispatch_and_locks_output(tmp_path, monkeypatch):
+    root = tmp_path / "project"
+    (root / "recipes/methods").mkdir(parents=True)
+    (root / "recipes/local").mkdir()
+    (root / "reproductions").mkdir()
+    run = RUNS["wei2go"]
+    (root / "reproductions/catalog.yaml").write_text(
+        yaml.safe_dump(dict(version=1, runs={"wei2go": run.model_dump()}))
+    )
+    (root / run.recipe).write_text((ROOT / run.recipe).read_text())
+    variant = root / "recipes/local/wei2go.yaml"
+    cfg = yaml.safe_load((ROOT / run.recipe).read_text())
+    cfg["params"]["sim_threshold"] = 0.8
+    variant.write_text(yaml.safe_dump(cfg))
+    (root / "inputs.yaml").write_text("transfer-validation: .")
+    seen = []
+
+    def execute(path, *args, **options):
+        seen.append(load_method(path).params["sim_threshold"])
+        return {}
+
+    monkeypatch.chdir(root)
+    monkeypatch.setattr(reproduce, "execute", execute)
+    flags = ["wei2go", "--inputs", "inputs.yaml", "--recipe", "recipes/local/wei2go.yaml"]
+    reproduce.main(flags)
+    assert seen == [0.8]
+    with pytest.raises(ValueError, match="Recipe changed"):
+        reproduce.main(flags[:3])
+    assert seen == [0.8]
+
+
+def test_replay_and_fit_descriptions_are_distinct():
+    for name in ("deepgose", "pfresgo-fit", "clean-fit", "protnote-fit", "deepgo-swiss"):
+        assert reproduce.describe(ROOT, RUNS[name])["purpose"] == "fresh training"
+    for name in ("deepgose-released", "clean", "pfresgo"):
+        assert reproduce.describe(ROOT, RUNS[name])["purpose"] == "inference with released weights"
+    for name in ("clean-replay", "pfresgo-replay", "deepgozero-table8", "protnote"):
+        assert reproduce.describe(ROOT, RUNS[name])["purpose"] == "saved predictions or scores"
+
+
+def test_new_ensemble_dataset_is_a_real_published_build():
+    from deepgolab.bench.builder import read_spec
+
+    path = ROOT / RUNS["deepgose"].recipe
+    spec = load_method(path)
+    definition, _ = read_spec(path)
+    assert definition["kind"] == "published"
+    assert definition["dataset"] == {"name": spec.dataset.name, "params": {"diamond": False}}
+    assert definition["split"]["fit_folds"] == [spec.dataset.train]
+    assert spec.dataset.test not in definition["split"]["fit_folds"]
+    assert definition["ontology"]["relations"] == spec.dataset.relations

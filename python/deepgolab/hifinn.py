@@ -79,6 +79,9 @@ __all__ = [
     "save_projector_npz",
 ]
 
+HIFINN_OPTIMIZERS: tuple[str, ...] = ("adamw", "adam", "sgd")
+HIFINN_SCHEDULERS: tuple[str, ...] = ("cosine", "none")
+
 DEFAULT_PARAMS: dict[str, Any] = {
     "embed_dim": 1280,
     "attention_heads": 20,
@@ -94,6 +97,8 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "confidence_threshold": 0.5,
     "exclude_self": False,
     "clip_cosine_in_loss": True,
+    "optimizer": "adamw",
+    "lr_scheduler": "cosine",
     "batch_size": 16,
     "eval_batch_size": 32,
     "epochs": 50,
@@ -105,6 +110,7 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "val_fraction": 0.1,
     "seed": 42,
     "train": False,
+    "evaluate_only": False,
     "device": "cpu",
 }
 
@@ -794,6 +800,8 @@ def fit_hifinn(
     min_learning_rate: float = 5e-5,
     weight_decay: float = 1e-2,
     warmup_epochs: int = 1,
+    optimizer_name: str = "adamw",
+    lr_scheduler: str = "cosine",
     gradient_clip_val: float = 0.1,
     clip_cosine: bool = True,
     val_fraction: float = 0.1,
@@ -848,31 +856,52 @@ def fit_hifinn(
 
     dev = torch.device(device)
     projector = projector.to(dev)
-    optimizer = torch.optim.AdamW(
-        projector.parameters(),
-        lr=float(learning_rate),
-        weight_decay=float(weight_decay),
-    )
-
-    warmup = max(0, min(int(warmup_epochs), int(epochs) - 1))
-    if warmup > 0:
-        sched_warm = torch.optim.lr_scheduler.LinearLR(optimizer, start_factor=0.5, total_iters=warmup)
-        sched_cos = torch.optim.lr_scheduler.CosineAnnealingLR(
-            optimizer,
-            T_max=max(1, int(epochs) - warmup),
-            eta_min=float(min_learning_rate),
+    opt_key = optimizer_name.lower()
+    if opt_key == "adamw":
+        optimizer: torch.optim.Optimizer = torch.optim.AdamW(
+            projector.parameters(),
+            lr=float(learning_rate),
+            weight_decay=float(weight_decay),
         )
-        scheduler: torch.optim.lr_scheduler.LRScheduler = torch.optim.lr_scheduler.SequentialLR(
-            optimizer,
-            schedulers=[sched_warm, sched_cos],
-            milestones=[warmup],
+    elif opt_key == "adam":
+        optimizer = torch.optim.Adam(
+            projector.parameters(),
+            lr=float(learning_rate),
+            weight_decay=float(weight_decay),
+        )
+    elif opt_key == "sgd":
+        optimizer = torch.optim.SGD(
+            projector.parameters(),
+            lr=float(learning_rate),
+            momentum=0.9,
+            weight_decay=float(weight_decay),
         )
     else:
-        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-            optimizer,
-            T_max=max(1, int(epochs)),
-            eta_min=float(min_learning_rate),
-        )
+        raise ValueError(f"Unsupported HiFi-NN optimizer {optimizer_name!r}; expected one of {HIFINN_OPTIMIZERS}")
+
+    scheduler: torch.optim.lr_scheduler.LRScheduler | None = None
+    if lr_scheduler == "cosine":
+        warmup = max(0, min(int(warmup_epochs), int(epochs) - 1))
+        if warmup > 0:
+            sched_warm = torch.optim.lr_scheduler.LinearLR(optimizer, start_factor=0.5, total_iters=warmup)
+            sched_cos = torch.optim.lr_scheduler.CosineAnnealingLR(
+                optimizer,
+                T_max=max(1, int(epochs) - warmup),
+                eta_min=float(min_learning_rate),
+            )
+            scheduler = torch.optim.lr_scheduler.SequentialLR(
+                optimizer,
+                schedulers=[sched_warm, sched_cos],
+                milestones=[warmup],
+            )
+        else:
+            scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+                optimizer,
+                T_max=max(1, int(epochs)),
+                eta_min=float(min_learning_rate),
+            )
+    elif lr_scheduler != "none":
+        raise ValueError(f"Unsupported lr_scheduler {lr_scheduler!r}; expected one of {HIFINN_SCHEDULERS}")
 
     def _batch_forward(coll: EmbeddingCollection, batch_indices: Sequence[int]) -> torch.Tensor:
         if coll.kind == "residue":
@@ -912,7 +941,8 @@ def fit_hifinn(
             epoch_loss_sum += float(loss.item())
             n_batches += 1
 
-        scheduler.step()
+        if scheduler is not None:
+            scheduler.step()
         final_train_loss = epoch_loss_sum / max(n_batches, 1)
         if initial_train_loss is None:
             initial_train_loss = final_train_loss
@@ -1628,6 +1658,8 @@ def _pad_csr_columns(mat: sp.csr_matrix, n_cols: int) -> sp.csr_matrix:
 
 
 def _resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     raw = dict(config or {})
     unknown = set(raw.keys()) - set(DEFAULT_PARAMS.keys())
     if unknown:
@@ -1635,7 +1667,7 @@ def _resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     cfg = dict(DEFAULT_PARAMS)
     cfg.update(raw)
 
-    for bool_key in ("per_residue", "normalize", "exclude_self", "clip_cosine_in_loss", "train"):
+    for bool_key in ("per_residue", "normalize", "exclude_self", "clip_cosine_in_loss", "train", "evaluate_only"):
         if not isinstance(cfg[bool_key], bool):
             raise ValueError(f"{bool_key} must be a boolean, got {cfg[bool_key]!r}")
     for int_key in (
@@ -1673,28 +1705,66 @@ def _resolve_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     if cfg["metric"] not in ("cosine", "l2"):
         raise ValueError(f"metric must be 'cosine' or 'l2', got {cfg['metric']!r}")
 
-    temp = float(cfg["temperature"])
-    if not np.isfinite(temp) or temp <= 0.0:
+    opt_key = str(cfg["optimizer"]).strip().lower()
+    if opt_key not in HIFINN_OPTIMIZERS:
+        raise ValueError(f"optimizer must be one of {HIFINN_OPTIMIZERS}, got {cfg['optimizer']!r}")
+    cfg["optimizer"] = opt_key
+
+    sched_key = str(cfg["lr_scheduler"]).strip().lower()
+    if sched_key not in HIFINN_SCHEDULERS:
+        raise ValueError(f"lr_scheduler must be one of {HIFINN_SCHEDULERS}, got {cfg['lr_scheduler']!r}")
+    cfg["lr_scheduler"] = sched_key
+
+    for fkey in ("temperature", "confidence_threshold", "learning_rate", "min_learning_rate", "weight_decay", "gradient_clip_val", "val_fraction"):
+        v = cfg[fkey]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(float(v)):
+            raise ValueError(f"{fkey} must be a finite number, got {v!r}")
+        cfg[fkey] = float(v)
+
+    if cfg["temperature"] <= 0.0:
         raise ValueError(f"temperature must be > 0, got {cfg['temperature']!r}")
-    cfg["temperature"] = temp
+    if cfg["learning_rate"] <= 0.0:
+        raise ValueError("learning_rate must be > 0")
+    if cfg["min_learning_rate"] < 0.0 or cfg["min_learning_rate"] > cfg["learning_rate"]:
+        raise ValueError("min_learning_rate must satisfy 0 <= min_learning_rate <= learning_rate")
+    if cfg["weight_decay"] < 0.0:
+        raise ValueError("weight_decay must be >= 0")
+    if cfg["gradient_clip_val"] < 0.0:
+        raise ValueError("gradient_clip_val must be >= 0")
 
     if cfg["distance_cutoff"] is not None:
+        if isinstance(cfg["distance_cutoff"], bool) or not isinstance(cfg["distance_cutoff"], (int, float)):
+            raise ValueError(f"distance_cutoff must be None or >= 0, got {cfg['distance_cutoff']!r}")
         dc = float(cfg["distance_cutoff"])
         if not np.isfinite(dc) or dc < 0.0:
             raise ValueError(f"distance_cutoff must be None or >= 0, got {cfg['distance_cutoff']!r}")
         cfg["distance_cutoff"] = dc
 
-    ct = float(cfg["confidence_threshold"])
-    if not np.isfinite(ct) or not (0.0 <= ct <= 1.0):
+    if not (0.0 <= cfg["confidence_threshold"] <= 1.0):
         raise ValueError(f"confidence_threshold must lie in [0, 1], got {cfg['confidence_threshold']!r}")
-    cfg["confidence_threshold"] = ct
-
-    vf = float(cfg["val_fraction"])
-    if not np.isfinite(vf) or not (0.0 <= vf < 1.0):
+    if not (0.0 <= cfg["val_fraction"] < 1.0):
         raise ValueError(f"val_fraction must lie in [0, 1), got {cfg['val_fraction']!r}")
-    cfg["val_fraction"] = vf
+    if not isinstance(cfg["device"], str) or not cfg["device"].strip():
+        raise ValueError("device must be a non-empty string")
+
+    if cfg["train"] and cfg["evaluate_only"]:
+        raise ValueError("Cannot set both train=True and evaluate_only=True")
+    if cfg["lr_scheduler"] == "none":
+        for skey in ("min_learning_rate", "warmup_epochs"):
+            if skey in raw and cfg[skey] != DEFAULT_PARAMS[skey]:
+                raise ValueError(f"{skey} has no effect when lr_scheduler='none'")
+    if cfg["evaluate_only"]:
+        allowed_eval = {"evaluate_only", "confidence_threshold", "device"}
+        ignored = sorted(k for k in raw if k not in allowed_eval and cfg[k] != DEFAULT_PARAMS[k])
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}"
+            )
 
     return cfg
+
+
+validate_params = _resolve_params
 
 
 def _hardware_info(device: str) -> dict[str, Any]:
@@ -1764,7 +1834,58 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
     if not out_path.is_dir():
         raise FileNotFoundError(f"Output directory {out_path} must already exist")
 
-    cfg = _resolve_params(config)
+    raw_cfg = dict(config or {})
+    cfg = _resolve_params(raw_cfg)
+    if cfg["evaluate_only"]:
+        pred_path = out_path / "predictions.npz"
+        if not pred_path.is_file():
+            alt = root_path / "predictions.npz"
+            if alt.is_file():
+                pred_path = alt
+            else:
+                raise FileNotFoundError(
+                    f"evaluate_only=True requires {pred_path} or {alt}"
+                )
+        with np.load(pred_path, allow_pickle=False) as pz:
+            ids_saved = [str(x) for x in pz["ids"].tolist()]
+            terms_saved = [str(x) for x in pz["terms"].tolist()]
+            scores_saved = sp.csr_matrix(np.asarray(pz["scores"], dtype=np.float32))
+            calls_saved = sp.csr_matrix(
+                (scores_saved.toarray() >= float(cfg["confidence_threshold"])).astype(np.uint8)
+            )
+            truth_saved = (
+                sp.csr_matrix(np.asarray(pz["truth"], dtype=np.uint8)) if "truth" in pz else None
+            )
+        metrics_rep = (
+            evaluate_ec_predictions(scores_saved, calls_saved, truth_saved)
+            if truth_saved is not None
+            else None
+        )
+        summary_rep: dict[str, Any] = {
+            "method": "hifinn",
+            "protocol": "reference",
+            "aspect": "ec",
+            "mode": "evaluate_only",
+            "counts": {
+                "queries": len(ids_saved),
+                "terms": len(terms_saved),
+                "binary_ec_calls": int(calls_saved.nnz),
+            },
+            "params": {k: (float(v) if isinstance(v, np.floating) else v) for k, v in cfg.items()},
+            "metrics": metrics_rep,
+            "training": None,
+            "hardware": _hardware_info(str(cfg["device"])),
+            "artifacts": ["summary.json"],
+            "elapsed_seconds": float(time.perf_counter() - t0),
+            "limitations": [
+                "Replay mode (evaluate_only=True): rescored pre-existing predictions.npz without running projector or k-NN search."
+            ],
+        }
+        (out_path / "summary.json").write_text(
+            json.dumps(summary_rep, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        return summary_rep
+
     if cfg["train"] and os.environ.get("PROTFUNC_NO_TRAIN"):
         raise RuntimeError("Training disabled with PROTFUNC_NO_TRAIN")
 
@@ -1892,6 +2013,8 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             min_learning_rate=float(cfg["min_learning_rate"]),
             weight_decay=float(cfg["weight_decay"]),
             warmup_epochs=int(cfg["warmup_epochs"]),
+            optimizer_name=str(cfg["optimizer"]),
+            lr_scheduler=str(cfg["lr_scheduler"]),
             gradient_clip_val=float(cfg["gradient_clip_val"]),
             clip_cosine=bool(cfg["clip_cosine_in_loss"]),
             val_fraction=float(cfg["val_fraction"]),
@@ -1913,6 +2036,16 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
             projector = load_projector_weights(weight_file, cfg=cfg)
             mode = "projected_knn_inference"
         else:
+            proj_only = sorted(
+                k
+                for k in ("embed_dim", "hidden_dim", "per_residue", "normalize")
+                if k in raw_cfg and cfg[k] != DEFAULT_PARAMS[k]
+            )
+            if proj_only:
+                raise ValueError(
+                    f"Pre-projected hifinn_embeddings are frozen and cannot apply projector overrides {proj_only}; "
+                    "supply raw PLM embeddings or set train=True"
+                )
             mode = "preprojected_knn_inference"
 
     # Project queries and lookup vectors (or validate pre-projected HiFi-NN vectors)
@@ -1932,6 +2065,10 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
 
     if q_vecs.shape[1] != l_vecs.shape[1]:
         raise ValueError(f"Projected query dimension {q_vecs.shape[1]} != lookup dimension {l_vecs.shape[1]}")
+    if "output_dim" in raw_cfg and q_vecs.shape[1] != int(cfg["output_dim"]):
+        raise ValueError(
+            f"Configured output_dim={cfg['output_dim']} does not match vector dimension {q_vecs.shape[1]}"
+        )
 
     # Establish canonical EC vocabulary order
     seed_terms: list[str] = []

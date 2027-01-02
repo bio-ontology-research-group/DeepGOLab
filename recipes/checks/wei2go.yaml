@@ -1,0 +1,5 @@
+benchmark: wei2go-curves
+# Score only the authors' curve files. Use methods/wei2go.yaml for prediction.
+kind: wei2go
+tables: [3, 4]
+aspects: [mf, bp, cc]

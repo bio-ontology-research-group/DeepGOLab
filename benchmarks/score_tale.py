@@ -1,4 +1,4 @@
-"""Score DIAMOND alone, then TALE and TALE+ once all three final checkpoints have produced scores."""
+"""Score DIAMOND alone, then TALE and TALE+ once all declared ensemble checkpoints have produced scores."""
 
 import argparse
 import json
@@ -8,6 +8,7 @@ import numpy as np
 import scipy.sparse as sp
 import yaml
 from check import HERE, QUEUE
+from deepgolab.pugo_config import TaleConfig, strip_tale_defaults
 from deepgolab.registry import resolve
 from deepgolab.types import ProteinTermMatrix, TermSpace
 
@@ -52,12 +53,29 @@ def bitscore_transfer(hits, labels, ntest, width):
     return sp.csr_matrix((values, columns, indptr), shape=(ntest, width), dtype=np.float32)
 
 
+def _load_tale_cfg(recipe, released):
+    raw = yaml.safe_load((recipe or HERE.parent / "recipes/tale/ours.yaml").read_text())
+    if not isinstance(raw, dict):
+        raise ValueError("Invalid TALE recipe YAML")
+    clean = {k: v for k, v in raw.items() if k not in ("method", "protocol", "no_hit")}
+    parsed = TaleConfig.model_validate(clean)
+    cfg = strip_tale_defaults(parsed.model_dump(exclude_none=True))
+    if released:
+        ours_raw = yaml.safe_load((HERE.parent / "recipes/tale/ours.yaml").read_text())
+        ours_clean = strip_tale_defaults(TaleConfig.model_validate(ours_raw).model_dump(exclude_none=True))
+        # Released checkpoints represent the 3 original TF models; network_weight is an evaluation mixing choice
+        # verified below only if recipe changed model/training settings.
+        if cfg != ours_clean:
+            raise ValueError("Released models require the original settings")
+    return parsed, cfg
+
+
 def score(data, runs, aspect, *, released=False, hits=None, equation=True, recipe=None, single=None):
-    if single is not None and (runs is None or single not in (1, 2, 3)):
-        raise ValueError("An individual comparison needs runs and member 1, 2 or 3")
-    if recipe and released:
-        raise ValueError("Released models require the original settings")
-    cfg = yaml.safe_load((recipe or HERE.parent / "recipes/tale/ours.yaml").read_text())
+    parsed, cfg = _load_tale_cfg(recipe, released)
+    n_members = len(parsed.aspects[aspect].regular_lambda)
+    valid_members = tuple(range(1, n_members + 1))
+    if single is not None and (runs is None or single not in valid_members):
+        raise ValueError(f"An individual comparison needs runs and member in 1..{n_members}")
     info = json.loads((data / f"{aspect}.json").read_text())
     with np.load(data / f"{aspect}-truth.npz") as inp:
         ids = inp["ids"]
@@ -96,13 +114,13 @@ def score(data, runs, aspect, *, released=False, hits=None, equation=True, recip
         return results
     checkpoints = json.loads((HERE / "tale-checkpoints.json").read_text()) if released else {}
     preds = []
-    for member in ((1, 2, 3) if single is None else (single,)):
+    for member in valid_members if single is None else (single,):
         folder = runs / f"{aspect}-{member}"
         run = json.loads((folder / "run.json").read_text())
         # Released predictions predate the benchmark field. Only those pinned
         # checkpoints use the original split, verified below against its data.
-        saved_recipe = run["recipe"]
-        if released and "benchmark" not in saved_recipe:
+        saved_recipe = strip_tale_defaults(run["recipe"]) if isinstance(run.get("recipe"), dict) else None
+        if released and isinstance(saved_recipe, dict) and "benchmark" not in saved_recipe:
             saved_recipe = {**saved_recipe, "benchmark": "tale-ours"}
         if (
             saved_recipe != cfg
@@ -110,7 +128,7 @@ def score(data, runs, aspect, *, released=False, hits=None, equation=True, recip
             or run["member"] != member
             or run["aspect"] != aspect
             or run.get("source", "retrained") != ("released" if released else "retrained")
-            or (not released and run.get("seed") != cfg["seed"] + member - 1)
+            or (not released and run.get("seed") != parsed.seed + member - 1)
             or (
                 released
                 and (
@@ -130,7 +148,7 @@ def score(data, runs, aspect, *, released=False, hits=None, equation=True, recip
         return {"member": single, **{m: resolve("metric", m)(mat, truth)["all"] for m in METRICS}}
     avg = np.mean(preds, axis=0)
     measure("TALE", avg)
-    w = cfg["aspects"][aspect]["network_weight"]
+    w = parsed.aspects[aspect].network_weight
     use = np.ones(len(ids), dtype=bool) if equation else np.diff(sim.indptr) > 0
     avg[use] = w * avg[use] + (1 - w) * sim[use].toarray()
     measure("TALE+", avg)
@@ -142,7 +160,7 @@ if __name__ == "__main__":
     parser.add_argument("data", type=Path)
     parser.add_argument("--runs", type=Path)
     parser.add_argument("--recipe", type=Path)
-    parser.add_argument("--member", type=int, choices=(1, 2, 3))
+    parser.add_argument("--member", type=int)
     parser.add_argument("--aspects", nargs="+", default=["mf", "cc", "bp"])
     parser.add_argument("--released", action="store_true", help="Require the pinned TensorFlow checkpoints")
     parser.add_argument("--hits", type=Path, help="Use a separate DIAMOND search directory")

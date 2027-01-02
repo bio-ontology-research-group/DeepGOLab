@@ -1,0 +1,9 @@
+kind: native
+name: wei2go-curves
+methods: [wei2go]
+task: go
+protocol: tables 3 and 4
+ontology: archived curves
+files: [wei.tar.gz]
+adapter: freeze
+scope: reported evaluation curves

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 
-def comparisons(method, aspect, report):
+def comparisons(method, aspect, report, *, tolerance=0.005):
     """Return only the preselected targets, never the best of multiple scoring variants."""
     if method == "protnote":
         pairs = [(key, report["targets"][key], report[key]) for key in ("macro_map", "micro_map")]
@@ -22,14 +22,23 @@ def comparisons(method, aspect, report):
         ]
     elif method == "pugo":
         pairs = [
-            (name + " Fmax", report[key]["target_fmax"], report[key]["raw_mean"]["fmax"])
-            for key, name in (("pu_ranking_multi", "PU-GO"), ("bce", "BCE"))
+            (
+                {"pu_ranking_multi": "PU-GO", "bce": "BCE"}.get(key, key)
+                + " Fmax"
+                + (
+                    f" ({row['selected_mode']})" if row.get("selected_mode", "raw_mean") != "raw_mean" else ""
+                ),
+                row["target_fmax"],
+                row.get("selected_scores", row["raw_mean"])["fmax"],
+            )
+            for key, row in report.items()
+            if isinstance(row, dict) and "raw_mean" in row and "target_fmax" in row
         ]
     elif method == "deepgo":
         row = report[aspect]
         pairs = [(key, target, row["rounded"][key]) for key, target in row["published"].items()]
     elif method == "deepgose":
-        pairs = [(k, report["published"][k], report["scores"][k]) for k in ("fmax", "smin", "aupr", "auc")]
+        pairs = [(k, report["published"][k], report["scores"][k]) for k in report["scores"]]
     elif method == "deepgozero":
         pairs = [
             (f"{term} {col}", ref, value)
@@ -40,7 +49,11 @@ def comparisons(method, aspect, report):
         row = report["branches"][aspect.upper()]
         pairs = [
             (name, entry["published"], entry["library"])
-            for name, entry in (("Fmax", row), ("Weighted Fmax", row["weighted"]))
+            for key, name, entry in (
+                ("cafa.fmax", "Fmax", row),
+                ("cafa.wfmax", "Weighted Fmax", row["weighted"]),
+            )
+            if key in row.get("selected_metrics", ("cafa.fmax", "cafa.wfmax"))
         ]
     elif method == "deepfri":
         row = report[aspect]
@@ -65,20 +78,25 @@ def comparisons(method, aspect, report):
                 reference=reference,
                 obtained=value,
                 difference=delta,
-                within_tolerance=None if delta is None else abs(delta) <= (0.05 if distance else 0.005),
+                within_tolerance=None if delta is None else abs(delta) <= (0.05 if distance else tolerance),
             )
         )
     return results
 
 
 def write_comparison(dest, spec, aspect, report, released):
-    rows = comparisons(spec.method, aspect, report)
-    source = "released weights" if released or spec.method == "clean" else "retraining"
+    tolerance = getattr(getattr(spec, "evaluation", None), "tolerance", 0.005)
+    rows = comparisons(spec.method, aspect, report, tolerance=tolerance)
+    source = (
+        "released weights"
+        if released or (spec.method == "clean" and not spec.training.enabled)
+        else "retraining"
+    )
     if spec.method == "deepgo":
         source = "archived predictions, historical threshold rounding"
     if spec.method == "deepgozero":
         source = "released ROC curves and predictions"
-    if spec.method == "protnote":
+    if spec.method == "protnote" and released:
         source = "released logits"
     if spec.method == "deepfri":
         source = report[aspect].get("training_source", source)
@@ -87,7 +105,7 @@ def write_comparison(dest, spec, aspect, report, released):
         "",
         "The absolute tolerance is 0.05 for Smin and 0.005 for the other scores."
         if spec.method == "deepgose"
-        else "Each match uses an absolute tolerance of 0.005. The individual measures are separate claims.",
+        else f"Each match uses an absolute tolerance of {tolerance:g}. The individual measures are separate claims.",
         "",
     ]
     if spec.method == "deepfri":
@@ -96,7 +114,7 @@ def write_comparison(dest, spec, aspect, report, released):
             "",
         ]
         if not released:
-            activation = "ReLU" if spec.graph_activation == "relu" else "ELU"
+            activation = {"relu": "ReLU", "elu": "ELU"}.get(spec.graph_activation, spec.graph_activation)
             pooling = "exclude padding" if spec.mask_padding else "include padding"
             lines += [
                 f"Training used {activation} graph layers. "

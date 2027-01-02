@@ -127,9 +127,9 @@ def pack(root, features, out):
     out.with_suffix(".json").write_text(json.dumps(meta, indent=2) + "\n")
 
 
-def evaluate(root, features, weights):
+def evaluate(root, features, weights, recipe=None):
     from deepgolab.dpfunc import DPFuncModel, load_checkpoint_into_model, load_split_npz, predict_dataset
-    from deepgolab.methods import load_method
+    from deepgolab.paper_profiles import parameters
 
     seqs, _, _, index = inputs(root)
     if digest(weights) not in {
@@ -141,7 +141,7 @@ def evaluate(root, features, weights):
     terms = re.findall(r"GO:[0-9]{7}", (root / "mf_go.mlb").read_bytes().decode("latin1"))
     if len(terms) != 6086 or sorted(set(terms)) != terms:
         raise ValueError("Unexpected vocabulary")
-    cfg = load_method(Path(__file__).resolve().parents[1] / "recipes/methods/dpfunc.yaml").params
+    cfg = parameters("dpfunc", recipe)
     with np.load(features, allow_pickle=False) as f:
         ids = f["ids"].tolist()
         if (
@@ -195,6 +195,7 @@ if __name__ == "__main__":
     parser.add_argument("--residues", type=Path)
     parser.add_argument("--features", type=Path)
     parser.add_argument("--weights", type=Path)
+    parser.add_argument("--recipe", type=Path)
     args = parser.parse_args()
     if args.prepare:
         prepare(args.root)
@@ -204,4 +205,4 @@ if __name__ == "__main__":
         if args.residues:
             pack(args.root, args.residues, args.features)
         if args.weights:
-            print(json.dumps(evaluate(args.root, args.features, args.weights), indent=2))
+            print(json.dumps(evaluate(args.root, args.features, args.weights, args.recipe), indent=2))

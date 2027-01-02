@@ -153,7 +153,11 @@ def build_native(spec, root, dest, hashes):
         if not link.exists():
             link.symlink_to(src.resolve())
     inputs = {str(p.relative_to(out)): digest(p) for p in sorted(out.rglob("*")) if p.is_file()}
-    check_inputs(spec, inputs)
+    if spec.get("kind") == "supplied":
+        if spec["adapter"] != "freeze":
+            raise ValueError("Supplied inputs can only be frozen, never passed to archive converters")
+    else:
+        check_inputs(spec, inputs)
     hashes.update({"inputs/" + k: v for k, v in inputs.items()})
     adapter = spec["adapter"]
     counts = {}

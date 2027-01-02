@@ -41,6 +41,7 @@ WEIGHTING_MODES = (
 NEGATIVE_MODES = ("all_other_train", "explicit_only")
 SCORE_SCALES = ("unit_interval", "discriminant")
 SOLVERS = ("cg", "direct")
+UNKNOWN_QUERY_POLICIES = ("prior", "zero")
 
 DEFAULT_PARAMS: dict[str, Any] = {
     "weighting": "auto",
@@ -50,9 +51,11 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "reg_scale": 1.0,
     "negative_mode": "all_other_train",
     "score_scale": "unit_interval",
+    "unknown_query_policy": "prior",
     "solver": "cg",
     "tol": 1e-10,
     "max_iters": 500,
+    "evaluate_only": False,
 }
 
 
@@ -77,6 +80,8 @@ def _check_no_train() -> None:
 
 
 def _validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     raw = dict(config or {})
     allowed = set(DEFAULT_PARAMS) | {"network_weights"}
     unknown = sorted(set(raw) - allowed)
@@ -87,13 +92,14 @@ def _validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
 
     if params["weighting"] not in WEIGHTING_MODES:
         raise ValueError(f"weighting must be one of {WEIGHTING_MODES}")
-    if not isinstance(params["normalize_networks"], bool):
-        raise ValueError("normalize_networks must be a boolean")
-    if not isinstance(params["normalize_composite"], bool):
-        raise ValueError("normalize_composite must be a boolean")
+    for bkey in ("normalize_networks", "normalize_composite", "evaluate_only"):
+        if not isinstance(params[bkey], bool):
+            raise ValueError(f"{bkey} must be a boolean")
     top_k = params["top_k"]
     if top_k is not None and (isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 0):
         raise ValueError("top_k must be None or a non-negative integer")
+    if isinstance(params["reg_scale"], bool) or not isinstance(params["reg_scale"], (int, float)):
+        raise ValueError("reg_scale must be finite and >= 0")
     reg_scale = float(params["reg_scale"])
     if not np.isfinite(reg_scale) or reg_scale < 0.0:
         raise ValueError("reg_scale must be finite and >= 0")
@@ -102,8 +108,12 @@ def _validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
         raise ValueError(f"negative_mode must be one of {NEGATIVE_MODES}")
     if params["score_scale"] not in SCORE_SCALES:
         raise ValueError(f"score_scale must be one of {SCORE_SCALES}")
+    if params["unknown_query_policy"] not in UNKNOWN_QUERY_POLICIES:
+        raise ValueError(f"unknown_query_policy must be one of {UNKNOWN_QUERY_POLICIES}")
     if params["solver"] not in SOLVERS:
         raise ValueError(f"solver must be one of {SOLVERS}")
+    if isinstance(params["tol"], bool) or not isinstance(params["tol"], (int, float)):
+        raise ValueError("tol must be > 0")
     tol = float(params["tol"])
     if not np.isfinite(tol) or tol <= 0.0:
         raise ValueError("tol must be > 0")
@@ -111,7 +121,35 @@ def _validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     max_iters = params["max_iters"]
     if isinstance(max_iters, bool) or not isinstance(max_iters, int) or max_iters < 1:
         raise ValueError("max_iters must be an integer >= 1")
+
+    if (
+        params["weighting"] in ("equal", "precomputed")
+        and "reg_scale" in raw
+        and params["reg_scale"] != DEFAULT_PARAMS["reg_scale"]
+    ):
+        raise ValueError("reg_scale has no effect when weighting is 'equal' or 'precomputed'")
+    if (
+        "network_weights" in raw
+        and raw["network_weights"] is not None
+        and params["weighting"] not in ("precomputed", "auto")
+    ):
+        raise ValueError("network_weights has no effect unless weighting is 'precomputed' or 'auto'")
+    if params["solver"] == "direct":
+        for skey in ("tol", "max_iters"):
+            if skey in raw and params[skey] != DEFAULT_PARAMS[skey]:
+                raise ValueError(f"{skey} has no effect when solver='direct'")
+    if params["evaluate_only"]:
+        ignored = sorted(
+            k for k in raw if k not in ("evaluate_only", "score_scale") and params[k] != DEFAULT_PARAMS.get(k)
+        )
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}"
+            )
     return params
+
+
+validate_params = _validate_params
 
 
 def _top_k_rows(mat: sp.csr_matrix, k: int) -> sp.csr_matrix:
@@ -935,7 +973,9 @@ class GeneMANIA:
             unlabeled_mask = np.ones(n_nodes, dtype=bool)
             unlabeled_mask[pos_sets[t_i]] = False
             unlabeled_mask[neg_sets[t_i]] = False
-            priors[t_i] = float(bias_vec[unlabeled_mask][0]) if np.any(unlabeled_mask) else 0.0
+            # A fully labeled graph has no spare node from which to read k.
+            # Its mean signed label is exactly (n_pos - n_neg) / (n_pos + n_neg).
+            priors[t_i] = float(bias_vec[unlabeled_mask][0] if np.any(unlabeled_mask) else bias_vec.mean())
 
             f_vec, steps, ok = propagate_labels(
                 comp,
@@ -964,7 +1004,10 @@ class GeneMANIA:
         if self.discriminants_all_ is None or self.priors_ is None:
             raise RuntimeError("Call fit() before predict_discriminants()")
         queries = _decode_str_array(np.asarray(query_ids, dtype=str), "query_ids")
-        out = np.tile(self.priors_, (queries.size, 1))
+        if self.params["unknown_query_policy"] == "zero":
+            out = np.full((queries.size, self.priors_.size), -1.0, dtype=np.float64)
+        else:
+            out = np.tile(self.priors_, (queries.size, 1))
         idx = np.array([self.node_index_.get(p, -1) for p in queries.tolist()], dtype=np.int64)
         in_net = idx >= 0
         out[in_net] = self.discriminants_all_[idx[in_net]]
@@ -998,13 +1041,59 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         JSON-serializable summary dictionary containing input counts, timing, hardware metadata,
         network weight summary, optional evaluation diagnostics and explicit method limitations.
     """
-    _check_no_train()
     started = time.perf_counter()
     root_path = Path(root)
     out_path = Path(out)
     out_path.mkdir(parents=True, exist_ok=True)
 
     params = _validate_params(config)
+    if params["evaluate_only"]:
+        pred_path = out_path / "predictions.npz"
+        if not pred_path.is_file():
+            alt = root_path / f"{aspect}_predictions.npz"
+            if alt.is_file():
+                pred_path = alt
+            else:
+                raise FileNotFoundError(
+                    f"evaluate_only=True requires {pred_path} or {alt}"
+                )
+        with np.load(pred_path, allow_pickle=False) as pz:
+            q_ids = [str(x) for x in pz["ids"].tolist()]
+            terms_saved = [str(x) for x in pz["terms"].tolist()]
+            if "discriminants" in pz:
+                disc_saved = np.asarray(pz["discriminants"], dtype=np.float64)
+                unit_saved = np.clip(0.5 * (disc_saved + 1.0), 0.0, 1.0)
+            else:
+                unit_saved = np.asarray(pz["scores"], dtype=np.float64)
+        dataset_rep = load_inputs(root_path, aspect)
+        metrics_rep = (
+            evaluate_predictions(dataset_rep.test_labels, unit_saved)
+            if dataset_rep.test_labels is not None
+            else None
+        )
+        serializable_rep = {
+            k: (list(v) if isinstance(v, (np.ndarray, tuple)) else v) for k, v in params.items()
+        }
+        summary_rep: dict[str, Any] = {
+            "method": "genemania",
+            "protocol": "reference",
+            "aspect": aspect,
+            "mode": "evaluate_only",
+            "params": serializable_rep,
+            "counts": {"test_proteins": len(q_ids), "terms": len(terms_saved)},
+            "metrics": metrics_rep,
+            "timing_seconds": float(time.perf_counter() - started),
+            "outputs": ["summary.json"],
+            "limitations": [
+                "Replay mode (evaluate_only=True): rescored pre-existing predictions.npz without fitting network weights."
+            ],
+        }
+        (out_path / "summary.json").write_text(
+            json.dumps(summary_rep, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        return summary_rep
+
+    _check_no_train()
     dataset = load_inputs(root_path, aspect)
 
     top_k = params["top_k"] if params["top_k"] else None
@@ -1088,6 +1177,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         "method": "genemania",
         "protocol": "reference",
         "aspect": aspect,
+        "mode": "fit_and_propagate",
         "params": serializable_params,
         "effective_weighting": model.effective_weighting_,
         "counts": {

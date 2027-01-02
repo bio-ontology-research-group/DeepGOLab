@@ -67,12 +67,18 @@ MODES: tuple[str, ...] = ("num", "dist")
 METRICS: tuple[str, ...] = ("euclidean", "cosine")
 CAFA_EVAL_THRESHOLDS: np.ndarray = np.linspace(0.01, 1.00, 100)
 
+TIE_POLICIES: tuple[str, ...] = ("include_ties", "exact_k")
+AGGREGATIONS: tuple[str, ...] = ("hit_count", "similarity_sum", "max")
+
 DEFAULT_PARAMS: dict[str, Any] = {
     "mode": "num",
     "k": 1,
     "k_candidates": [],
     "distance_cutoff": 0.0,
     "metric": "euclidean",
+    "euclidean_scale": 0.5,
+    "tie_policy": "include_ties",
+    "aggregation": "hit_count",
     "filter_unannotated_train": True,
     "exclude_self": False,
     "round_decimals": None,
@@ -191,6 +197,18 @@ def validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     if params["metric"] not in METRICS:
         raise ValueError(f"metric must be one of {METRICS}, got {params['metric']!r}")
 
+    if not _is_real_number(params["euclidean_scale"]):
+        raise ValueError("euclidean_scale must be a finite positive float")
+    escale = float(params["euclidean_scale"])
+    if not np.isfinite(escale) or escale <= 0.0:
+        raise ValueError("euclidean_scale must be finite and > 0.0")
+    params["euclidean_scale"] = escale
+
+    if params["tie_policy"] not in TIE_POLICIES:
+        raise ValueError(f"tie_policy must be one of {TIE_POLICIES}, got {params['tie_policy']!r}")
+    if params["aggregation"] not in AGGREGATIONS:
+        raise ValueError(f"aggregation must be one of {AGGREGATIONS}, got {params['aggregation']!r}")
+
     for flag in ("filter_unannotated_train", "exclude_self", "evaluate_only"):
         if not isinstance(params[flag], bool):
             raise ValueError(f"{flag} must be a boolean, got {params[flag]!r}")
@@ -204,6 +222,24 @@ def validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
     if not _is_strict_int(params["batch_size"]) or params["batch_size"] < 1:
         raise ValueError(f"batch_size must be an integer >= 1, got {params['batch_size']!r}")
     params["batch_size"] = int(params["batch_size"])
+
+    if params["mode"] == "num" and "distance_cutoff" in raw and params["distance_cutoff"] != DEFAULT_PARAMS["distance_cutoff"]:
+        raise ValueError("distance_cutoff has no effect when mode='num' (set mode='dist' to use distance_cutoff)")
+    if params["mode"] == "dist":
+        if "k" in raw and params["k"] != DEFAULT_PARAMS["k"]:
+            raise ValueError("k has no effect when mode='dist' (set mode='num' to use k)")
+        if "tie_policy" in raw and params["tie_policy"] != DEFAULT_PARAMS["tie_policy"]:
+            raise ValueError("tie_policy only applies when mode='num'")
+    if params["metric"] != "euclidean" and "euclidean_scale" in raw and params["euclidean_scale"] != DEFAULT_PARAMS["euclidean_scale"]:
+        raise ValueError("euclidean_scale only applies when metric='euclidean'")
+    if params["evaluate_only"]:
+        ignored = sorted(
+            k for k in raw if k != "evaluate_only" and params[k] != DEFAULT_PARAMS[k]
+        )
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}"
+            )
 
     return params
 
@@ -482,17 +518,23 @@ def pairwise_embedding_distances(
     raise ValueError(f"Unsupported metric {metric!r}; expected one of {METRICS}")
 
 
-def distance_to_similarity(distances: np.ndarray | float, metric: str = "euclidean") -> np.ndarray:
+def distance_to_similarity(
+    distances: np.ndarray | float,
+    metric: str = "euclidean",
+    *,
+    euclidean_scale: float = 0.5,
+) -> np.ndarray:
     """Convert embedding distance(s) into goPredSim per-neighbor reliability weights in ``[0, 1]``.
 
-    * ``metric="euclidean"`` (Littmann et al. 2021, Eqn. 5): ``0.5 / (0.5 + d)``.
+    * ``metric="euclidean"`` (Littmann et al. 2021, Eqn. 5): ``s / (s + d)`` with ``s = euclidean_scale`` (default ``0.5``).
     * ``metric="cosine"`` (upstream ``FunctionPrediction``): ``max(0, 1 - d)``.
     """
     d = np.asarray(distances, dtype=np.float64)
     if np.any(d < 0.0):
         raise ValueError("Distances must be non-negative")
     if metric == "euclidean":
-        return np.where(np.isinf(d), 0.0, 0.5 / (0.5 + d))
+        s = float(euclidean_scale)
+        return np.where(np.isinf(d), 0.0, s / (s + d))
     if metric == "cosine":
         return np.where(np.isinf(d), 0.0, np.clip(1.0 - d, 0.0, 1.0))
     raise ValueError(f"Unsupported metric {metric!r}; expected one of {METRICS}")
@@ -506,6 +548,9 @@ def _transfer_from_distance_block(
     k: int,
     distance_cutoff: float,
     metric: str,
+    euclidean_scale: float = 0.5,
+    tie_policy: str = "include_ties",
+    aggregation: str = "hit_count",
     round_decimals: int | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
     """Compute goPredSim scores for a block of precomputed query-to-lookup distances."""
@@ -528,9 +573,13 @@ def _transfer_from_distance_block(
         if mode == "num":
             k_eff = min(k, n_avail)
             kth_dist = float(np.partition(d_row, k_eff - 1)[k_eff - 1])
-            hit_idx = np.flatnonzero(d_row <= kth_dist)
-            if hit_idx.size > k_eff:
+            tied_idx = np.flatnonzero(d_row <= kth_dist)
+            if tied_idx.size > k_eff:
                 tie_queries += 1
+            if tie_policy == "exact_k":
+                hit_idx = np.argsort(d_row, kind="stable")[:k_eff]
+            else:
+                hit_idx = tied_idx
         elif mode == "dist":
             hit_idx = np.flatnonzero(d_row <= distance_cutoff)
         else:
@@ -541,9 +590,22 @@ def _transfer_from_distance_block(
         if m == 0:
             continue
 
-        sims = distance_to_similarity(d_row[hit_idx], metric=metric)
-        weights = sims / float(m)
-        row_scores = np.asarray(weights @ lookup_y[hit_idx]).ravel()
+        sims = distance_to_similarity(d_row[hit_idx], metric=metric, euclidean_scale=euclidean_scale)
+        if aggregation == "hit_count":
+            weights = sims / float(m)
+            row_scores = np.asarray(weights @ lookup_y[hit_idx]).ravel()
+        elif aggregation == "similarity_sum":
+            sim_sum = float(np.sum(sims))
+            if sim_sum > 0.0:
+                weights = sims / sim_sum
+                row_scores = np.asarray(weights @ lookup_y[hit_idx]).ravel()
+            else:
+                row_scores = np.zeros(n_terms, dtype=np.float64)
+        elif aggregation == "max":
+            sub_y = lookup_y[hit_idx].toarray()
+            row_scores = np.max(sims[:, None] * sub_y, axis=0)
+        else:
+            raise ValueError(f"Unsupported aggregation {aggregation!r}")
         row_scores = np.clip(row_scores, 0.0, 1.0)
         if round_decimals is not None:
             row_scores = np.round(row_scores, round_decimals)
@@ -562,27 +624,45 @@ class GoPredSimPredictor:
         k: int = 1,
         distance_cutoff: float = 0.0,
         metric: str = "euclidean",
+        euclidean_scale: float = 0.5,
+        tie_policy: str = "include_ties",
+        aggregation: str = "hit_count",
         filter_unannotated_train: bool = True,
         exclude_self: bool = False,
         round_decimals: int | None = None,
         batch_size: int = 256,
     ) -> None:
-        cfg = validate_params(
-            {
-                "mode": mode,
-                "k": k,
-                "distance_cutoff": distance_cutoff,
-                "metric": metric,
-                "filter_unannotated_train": filter_unannotated_train,
-                "exclude_self": exclude_self,
-                "round_decimals": round_decimals,
-                "batch_size": batch_size,
-            }
-        )
+        init_dict: dict[str, Any] = {
+            "mode": mode,
+            "metric": metric,
+            "euclidean_scale": euclidean_scale,
+            "aggregation": aggregation,
+            "filter_unannotated_train": filter_unannotated_train,
+            "exclude_self": exclude_self,
+            "round_decimals": round_decimals,
+            "batch_size": batch_size,
+        }
+        if mode == "num":
+            init_dict["k"] = k
+            init_dict["tie_policy"] = tie_policy
+            if distance_cutoff != 0.0:
+                init_dict["distance_cutoff"] = distance_cutoff
+        else:
+            init_dict["distance_cutoff"] = distance_cutoff
+            if k != 1:
+                init_dict["k"] = k
+            if tie_policy != "include_ties":
+                init_dict["tie_policy"] = tie_policy
+        if metric != "euclidean" and euclidean_scale == 0.5:
+            init_dict.pop("euclidean_scale", None)
+        cfg = validate_params(init_dict)
         self.mode: str = cfg["mode"]
         self.k: int = cfg["k"]
         self.distance_cutoff: float = cfg["distance_cutoff"]
         self.metric: str = cfg["metric"]
+        self.euclidean_scale: float = cfg["euclidean_scale"]
+        self.tie_policy: str = cfg["tie_policy"]
+        self.aggregation: str = cfg["aggregation"]
         self.filter_unannotated_train: bool = cfg["filter_unannotated_train"]
         self.exclude_self: bool = cfg["exclude_self"]
         self.round_decimals: int | None = cfg["round_decimals"]
@@ -668,6 +748,9 @@ class GoPredSimPredictor:
                 k=k_val,
                 distance_cutoff=self.distance_cutoff,
                 metric=self.metric,
+                euclidean_scale=self.euclidean_scale,
+                tie_policy=self.tie_policy,
+                aggregation=self.aggregation,
                 round_decimals=self.round_decimals,
             )
             fmax = float(evaluate_predictions(truth_dense, loo_scores)["fmax"])
@@ -736,6 +819,9 @@ class GoPredSimPredictor:
                 k=self.k,
                 distance_cutoff=self.distance_cutoff,
                 metric=self.metric,
+                euclidean_scale=self.euclidean_scale,
+                tie_policy=self.tie_policy,
+                aggregation=self.aggregation,
                 round_decimals=self.round_decimals,
             )
             all_scores[start:end] = b_scores
@@ -902,6 +988,7 @@ def _run_evaluate_only(
         "method": "gopredsim",
         "protocol": "reference",
         "aspect": aspect,
+        "mode": "evaluate_only",
         "namespace": ASPECT_NAMESPACES[aspect],
         "input_layout": "evaluate_only",
         "params": dict(params),
@@ -956,6 +1043,9 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         k=params["k"],
         distance_cutoff=params["distance_cutoff"],
         metric=params["metric"],
+        euclidean_scale=params["euclidean_scale"],
+        tie_policy=params["tie_policy"],
+        aggregation=params["aggregation"],
         filter_unannotated_train=params["filter_unannotated_train"],
         exclude_self=params["exclude_self"],
         round_decimals=params["round_decimals"],
@@ -988,6 +1078,7 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         "method": "gopredsim",
         "protocol": "reference",
         "aspect": aspect,
+        "mode": "knn_transfer",
         "namespace": ASPECT_NAMESPACES[aspect],
         "input_layout": dataset.layout,
         "params": dict(params),

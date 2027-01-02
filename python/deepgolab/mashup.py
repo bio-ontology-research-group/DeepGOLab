@@ -31,16 +31,21 @@ from sklearn.model_selection import KFold
 _TRAPEZOID = getattr(np, "trapezoid", None)
 _SVC_HAS_PROBABILITY = "probability" in inspect.signature(svm.SVC.__init__).parameters
 
+SVM_KERNELS: tuple[str, ...] = ("rbf", "linear", "cosine", "poly")
+SPLIT_MODES: tuple[str, ...] = ("auto", "explicit", "cv", "holdout")
+
 DEFAULT_PARAMS: dict[str, Any] = {
     "restart_prob": 0.5,
     "ndim": 500,
     "svd_approx": True,
     "max_iter": 1000,
+    "scale_embeddings": True,
     "svm_kernel": "rbf",
     "svm_c_grid": [0.01, 0.1, 1.0, 10.0, 100.0],
     "svm_gamma_grid": [0.001, 0.01, 0.1, 1.0],
     "cv_folds": 5,
     "top_k_f1": 3,
+    "decision_threshold": 0.5,
     "split": "auto",
     "use_precomputed_embeddings": False,
     "evaluate_only": False,
@@ -89,15 +94,106 @@ def check_training_allowed() -> None:
         )
 
 
-def resolve_params(config: Mapping[str, Any] | None, defaults: Mapping[str, Any]) -> dict[str, Any]:
-    """Merge recipe params with defaults and reject unknown parameter names."""
+def _validate_common_svm_and_replay_params(
+    merged: dict[str, Any],
+    raw: Mapping[str, Any],
+    defaults: Mapping[str, Any],
+) -> None:
+    for bkey in ("scale_embeddings", "use_precomputed_embeddings", "evaluate_only"):
+        if bkey in merged and not isinstance(merged[bkey], bool):
+            raise ValueError(f"{bkey} must be a boolean, got {merged[bkey]!r}")
+    if merged.get("evaluate_only") and merged.get("use_precomputed_embeddings"):
+        raise ValueError("Cannot set both evaluate_only=True and use_precomputed_embeddings=True")
+
+    if merged["svm_kernel"] not in SVM_KERNELS:
+        raise ValueError(f"svm_kernel must be one of {SVM_KERNELS}, got {merged['svm_kernel']!r}")
+    if merged["split"] not in SPLIT_MODES:
+        raise ValueError(f"split must be one of {SPLIT_MODES}, got {merged['split']!r}")
+
+    for grid_key in ("svm_c_grid", "svm_gamma_grid"):
+        g = merged[grid_key]
+        if isinstance(g, (str, bytes)) or not isinstance(g, Sequence) or len(g) == 0:
+            raise ValueError(f"{grid_key} must be a non-empty list of positive floats")
+        clean_g: list[float] = []
+        for item in g:
+            if isinstance(item, bool) or not isinstance(item, (int, float)) or not np.isfinite(float(item)) or float(item) <= 0.0:
+                raise ValueError(f"{grid_key} entries must be positive finite numbers, got {item!r}")
+            clean_g.append(float(item))
+        merged[grid_key] = clean_g
+
+    if isinstance(merged["cv_folds"], bool) or not isinstance(merged["cv_folds"], int) or merged["cv_folds"] < 2:
+        raise ValueError("cv_folds must be an integer >= 2")
+    if isinstance(merged["top_k_f1"], bool) or not isinstance(merged["top_k_f1"], int) or merged["top_k_f1"] < 1:
+        raise ValueError("top_k_f1 must be an integer >= 1")
+    if isinstance(merged["seed"], bool) or not isinstance(merged["seed"], int):
+        raise ValueError("seed must be an integer")
+
+    if "decision_threshold" in merged:
+        dt = merged["decision_threshold"]
+        if isinstance(dt, bool) or not isinstance(dt, (int, float)) or not np.isfinite(float(dt)) or not (0.0 <= float(dt) <= 1.0):
+            raise ValueError("decision_threshold must lie in [0, 1]")
+        merged["decision_threshold"] = float(dt)
+
+    if (
+        merged["svm_kernel"] in ("linear", "cosine")
+        and "svm_gamma_grid" in raw
+        and merged["svm_gamma_grid"] != list(defaults["svm_gamma_grid"])
+    ):
+        raise ValueError(f"svm_gamma_grid has no effect when svm_kernel={merged['svm_kernel']!r}")
+
+    if merged.get("evaluate_only"):
+        allowed_eval = {"evaluate_only", "top_k_f1", "decision_threshold", "device"}
+        ignored = sorted(
+            k for k in raw if k not in allowed_eval and merged[k] != defaults[k]
+        )
+        if ignored:
+            raise ValueError(
+                f"evaluate_only=True replays saved predictions and cannot apply {ignored}; "
+                "set evaluate_only=False to fit embeddings/SVMs"
+            )
+
+
+def resolve_params(config: Mapping[str, Any] | None, defaults: Mapping[str, Any] = DEFAULT_PARAMS) -> dict[str, Any]:
+    """Merge recipe params with defaults and reject unknown or invalid parameter values."""
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     raw = dict(config or {})
     unknown = sorted(set(raw) - set(defaults))
     if unknown:
         raise ValueError(f"Unknown configuration parameters: {unknown}")
-    merged = dict(defaults)
+    merged = {k: (list(v) if isinstance(v, list) else v) for k, v in defaults.items()}
     merged.update(raw)
+    _validate_common_svm_and_replay_params(merged, raw, defaults)
+
+    if "restart_prob" in merged:
+        rp = merged["restart_prob"]
+        if isinstance(rp, bool) or not isinstance(rp, (int, float)) or not np.isfinite(float(rp)) or not (0.0 < float(rp) <= 1.0):
+            raise ValueError("restart_prob must lie in (0, 1]")
+        merged["restart_prob"] = float(rp)
+    if "ndim" in merged:
+        if isinstance(merged["ndim"], bool) or not isinstance(merged["ndim"], int) or merged["ndim"] < 1:
+            raise ValueError("ndim must be a positive integer")
+    if "svd_approx" in merged:
+        if not isinstance(merged["svd_approx"], bool):
+            raise ValueError("svd_approx must be a boolean")
+    if "max_iter" in merged:
+        if isinstance(merged["max_iter"], bool) or not isinstance(merged["max_iter"], int) or merged["max_iter"] < 1:
+            raise ValueError("max_iter must be a positive integer")
+    if (
+        merged.get("svd_approx") is True
+        and "max_iter" in raw
+        and merged["max_iter"] != defaults["max_iter"]
+    ):
+        raise ValueError("max_iter only applies when svd_approx=False (L-BFGS optimization)")
+    if merged.get("use_precomputed_embeddings"):
+        for mkey in ("restart_prob", "svd_approx", "max_iter"):
+            if mkey in raw and merged[mkey] != defaults[mkey]:
+                raise ValueError(f"{mkey} has no effect when use_precomputed_embeddings=True")
     return merged
+
+
+def validate_params(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    return resolve_params(config, DEFAULT_PARAMS)
 
 
 def prepare_adjacency(adj: np.ndarray | sp.spmatrix) -> tuple[np.ndarray, int, int]:
@@ -280,13 +376,23 @@ def kernel_gram(
     kernel: str = "rbf",
     gamma: float = 0.1,
 ) -> np.ndarray:
-    """Compute precomputed RBF or linear kernel Gram matrix matching Mashup & deepNF."""
+    """Compute precomputed RBF, linear, cosine, or polynomial kernel Gram matrix."""
     xa = np.asarray(x, dtype=np.float64)
     ya = xa if y is None else np.asarray(y, dtype=np.float64)
     if kernel == "linear":
         return xa @ ya.T
+    if kernel == "cosine":
+        xn = np.linalg.norm(xa, axis=1, keepdims=True)
+        yn = np.linalg.norm(ya, axis=1, keepdims=True)
+        xa_u = np.divide(xa, xn, out=np.zeros_like(xa), where=xn > 0.0)
+        ya_u = np.divide(ya, yn, out=np.zeros_like(ya), where=yn > 0.0)
+        return xa_u @ ya_u.T
+    if kernel == "poly":
+        if gamma <= 0.0 or not np.isfinite(gamma):
+            raise ValueError(f"Polynomial gamma must be positive, got {gamma}")
+        return (float(gamma) * (xa @ ya.T) + 1.0) ** 2
     if kernel != "rbf":
-        raise ValueError(f"Unsupported SVM kernel {kernel!r}; expected 'rbf' or 'linear'")
+        raise ValueError(f"Unsupported SVM kernel {kernel!r}; expected one of {SVM_KERNELS}")
     if gamma <= 0.0 or not np.isfinite(gamma):
         raise ValueError(f"RBF gamma must be positive, got {gamma}")
     x_norm = np.sum(xa * xa, axis=1, keepdims=True)
@@ -986,16 +1092,18 @@ def evaluate_saved_predictions(
         terms = [str(t) for t in z["terms"].tolist()]
         scores = np.asarray(z["scores"], dtype=np.float64)
         labels = (np.asarray(z["labels"]) > 0).astype(np.uint8)
-        if "binary_predictions" in z:
+        thresh = float(params.get("decision_threshold", 0.5))
+        if "binary_predictions" in z and thresh == 0.5:
             preds = (np.asarray(z["binary_predictions"]) > 0).astype(np.uint8)
         else:
-            preds = (scores >= 0.5).astype(np.uint8)
+            preds = (scores >= thresh).astype(np.uint8)
 
     metrics = evaluate_multilabel(labels, scores, preds, top_k=int(params["top_k_f1"]))
     summary: dict[str, Any] = {
         "method": method_name,
         "protocol": "reference",
         "aspect": aspect,
+        "mode": "evaluate_only",
         "split_mode": "evaluate_only",
         "counts": {
             "evaluated_proteins": int(len(proteins)),
@@ -1048,7 +1156,8 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
     started = time.time()
     root_path, out_path = Path(root), Path(out)
     out_path.mkdir(parents=True, exist_ok=True)
-    params = resolve_params(config, DEFAULT_PARAMS)
+    raw_cfg = dict(config or {})
+    params = resolve_params(raw_cfg, DEFAULT_PARAMS)
 
     if bool(params["evaluate_only"]):
         return evaluate_saved_predictions(
@@ -1073,6 +1182,10 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
                 [str(n) for n in z["network_names"].tolist()]
                 if "network_names" in z
                 else ["precomputed"]
+            )
+        if "ndim" in raw_cfg and embeddings.shape[1] != int(params["ndim"]):
+            raise ValueError(
+                f"Configured ndim={params['ndim']} does not match precomputed embeddings width {embeddings.shape[1]}"
             )
         edges_by_net: dict[str, int] = {}
         isolated_by_net: dict[str, int] = {}
@@ -1102,7 +1215,9 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
                 seed=int(params["seed"]),
             )
 
-    scaled_embeddings = minmax_scale_columns(embeddings)
+    scaled_embeddings = (
+        minmax_scale_columns(embeddings) if bool(params["scale_embeddings"]) else embeddings.copy()
+    )
     annot = load_aspect_annotations(root_path, aspect, proteins)
     svm_result = select_and_evaluate_svm(
         scaled_embeddings,
@@ -1128,6 +1243,11 @@ def run(root: Path, out: Path, aspect: str, config: dict[str, Any]) -> dict[str,
         "method": "mashup",
         "protocol": "reference",
         "aspect": str(aspect),
+        "mode": (
+            "precomputed_embeddings_svm"
+            if bool(params["use_precomputed_embeddings"])
+            else "train_and_predict"
+        ),
         "split_mode": str(svm_result["split_mode"]),
         "embedding_mode": (
             "precomputed"
