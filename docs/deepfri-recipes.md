@@ -1,5 +1,7 @@
 # DeepFRI graph, sequence and structure recipes
 
+The published implementation fixes the residue representation, graph normalization and pooling in Python. For a new graph model, see [the PyTorch Geometric example](pfp.md#a-graph-is-an-input-choice).
+
 ## DeepFRI 1
 
 Start from [PDB training](../recipes/methods/deepfri-pdb.yaml) or [PDB with SWISS-MODEL](../recipes/methods/deepfri-merged.yaml). Both evaluate on GearNet95. Preparation reads TFRecords and the graph configuration. The training and inference paths use the authors’ DeepFRI layers and need the TensorFlow, legacy Keras and BioPython environment described in the [method guide](methods.md).

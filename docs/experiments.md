@@ -1,5 +1,7 @@
 # Cross-validation, later releases and new methods
 
+For a Python function that can run on a custom partition and later join a study, see [building a predictor](pfp.md).
+
 A study recipe describes one historical training population, a fold assignment and an optional independent test. DeepGO Lab builds the benchmark once. It uses that assignment for every model and reports the performance of individual members and the ensemble separately.
 
 ## Try it on the small example

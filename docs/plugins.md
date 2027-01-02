@@ -1,5 +1,7 @@
 # Writing a new prediction method
 
+For a first experiment, [bring your own split and model in Python](pfp.md). Registration is optional.
+
 A plugin is Python code that registers an implementation under a name. It can define a complete learning algorithm, change one part of an existing neural model or introduce a benchmark or evaluation function. DGL supplies the folds, historical labels, scoring panel and report.
 
 ## Run the example

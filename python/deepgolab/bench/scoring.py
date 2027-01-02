@@ -79,9 +79,14 @@ def evaluate(metrics, pred, truth, ontology, reference):
     results = {}
     go = []
     for item in metrics:
-        spec = component(item)
-        name, args = spec["name"], spec["params"]
-        if name in ("fmax", "aupr", "smin"):
+        if callable(item):
+            name = getattr(item, "__name__", type(item).__name__)
+            metric, args = item, {}
+        else:
+            spec = component(item)
+            name, args = spec["name"], spec["params"]
+            metric = None
+        if metric is None and name in ("fmax", "aupr", "smin"):
             if args:
                 raise ValueError(f"Use a registered metric for extra {name} parameters")
             if ontology:
@@ -93,7 +98,9 @@ def evaluate(metrics, pred, truth, ontology, reference):
             else:
                 raise ValueError("smin requires a GO ontology")
             continue
-        res = resolve("metric", name)(pred, truth, ontology, **args)
+        if metric is None:
+            metric = resolve("metric", name)
+        res = metric(pred, truth, ontology, **args)
         if isinstance(res, dict):
             for key, v in res.items():
                 if v is not None:

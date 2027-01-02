@@ -1,5 +1,7 @@
 # Neural part: embeddings, encoders, scorers, losses, NeuralPredictor
 
+To use an existing PyTorch module or a graph batch, start with [your own model in Python](pfp.md#bring-an-ordinary-pytorch-model).
+
 Install: `pip install deepgolab[nn]` (torch, transformers, safetensors). Everything runs on CPU; CUDA is used
 when present (`device="auto"`), nothing calls `.cuda()` explicitly.
 

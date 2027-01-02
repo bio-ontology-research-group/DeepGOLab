@@ -362,3 +362,37 @@ def test_tutorial_hybrid_recipe(tmp_path, monkeypatch):
     recipe = Recipe.load(out)
     assert recipe.combiner.components == ["diamond_score", "deepgocnn"]
     assert len(recipe.targets) == 18
+
+
+def test_python_fit_in_temporal_study(tmp_path):
+    from deepgolab import pfp
+    from deepgolab.registry import register
+
+    path, data = demo(tmp_path)
+    fitting_ids = []
+
+    def learn(train, valid):
+        fitting_ids.append(set(train.proteins.ids))
+        assert "P20" not in train.proteins.ids
+        assert "future" not in train.terms.terms
+        assert valid is None
+        sequences = train.proteins.view("sequence")
+        reference = [seq.count("A") for seq in sequences]
+
+        def predict(query):
+            rows = [np.argmin(np.abs(np.array(reference) - seq.count("A"))) for seq in query.view("sequence")]
+            return ProteinTermMatrix(query.ids, train.terms, train.labels.matrix[rows])
+
+        return predict
+
+    @register("predictor", "test_fit")
+    class MyModel(pfp.FunctionalPredictor):
+        def __init__(self, ontology=None):
+            super().__init__(learn, ontology)
+
+    data["method"] = "test_fit"
+    write(path, data)
+    result = run_study(path, tmp_path / "out")
+    assert len(fitting_ids) == 5
+    assert all(len(ids) == 16 for ids in fitting_ids)
+    assert result["independent_test"]["ensemble"]["coverage"]["missing_terms"] == ["future"]

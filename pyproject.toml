@@ -26,6 +26,7 @@ Documentation = "https://github.com/bio-ontology-research-group/DeepGOLab/blob/m
 
 [project.optional-dependencies]
 models = ["torch>=2.3", "safetensors"]
+graph = ["torch==2.8.*", "torch-geometric==2.8.1", "safetensors"]
 nn = ["torch>=2.3", "transformers>=4.44", "safetensors", "sentencepiece", "protobuf"]
 replay = ["h5py", "obonet", "networkx", "biopython", "fair-esm==2.0.1", "requests"]
 ml = [
@@ -50,6 +51,7 @@ features = ["pyo3/extension-module"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = ["slow: needs downloaded data or long runtime", "gpu: needs a GPU", "tools: needs external binaries (diamond, mmseqs)"]
 
 [tool.ruff]

@@ -114,9 +114,18 @@ def make_scheduler(opt, cfg: TrainerConfig):
 
 
 class Trainer:
-    def __init__(self, cfg: TrainerConfig):
+    def __init__(self, cfg: TrainerConfig, *, prepare_input=None, optimizer_factory=None):
+        if cfg.dense_graph and (prepare_input is not None or optimizer_factory is not None):
+            raise ValueError("Dense CUDA graphs require the standard input and optimizer")
+        self.prepare_input = prepare_input
+        self.optimizer_factory = optimizer_factory
         self.cfg = cfg
         self.device = resolve_device(cfg.device)
+
+    def _input(self, x):
+        if self.prepare_input is not None:
+            return self.prepare_input(x, self.device)
+        return x.to(self.device, non_blocking=True).float()
 
     def _autocast(self):
         if not self.cfg.amp:
@@ -162,6 +171,8 @@ class Trainer:
                 fused=True,
                 capturable=True,
             )
+        elif self.optimizer_factory is not None:
+            opt = self.optimizer_factory(net.parameters())
         else:
             opt = make_optimizer(net.parameters(), cfg)
         sched = make_scheduler(opt, cfg)
@@ -197,7 +208,7 @@ class Trainer:
             if graph is not None:
                 tot, cnt = graph.epoch(train_sampler), 1
             for x, y in () if graph is not None else train_loader:
-                x = x.to(self.device, non_blocking=True).float()
+                x = self._input(x)
                 y = y.to(self.device, non_blocking=True)
                 opt.zero_grad(set_to_none=True)
                 with self._autocast():
@@ -275,7 +286,7 @@ class Trainer:
         net.eval()
         tot, cnt = 0.0, 0
         for x, y in loader:
-            x = x.to(self.device).float()
+            x = self._input(x)
             y = y.to(self.device)
             with self._autocast():
                 logits = net(x)
